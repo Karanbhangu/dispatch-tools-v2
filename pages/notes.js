@@ -175,14 +175,14 @@ export default function NotesPage() {
                 className="material-icons-round"
                 style={{
                   fontSize: "48px",
-                  color: "var(--ios-blue)",
+                  color: "var(--ios-blue, #007aff)",
                   marginBottom: "16px",
                 }}
               >
                 lock
               </span>
               <h2>System Access</h2>
-              <p style={{ color: "var(--text-muted)", marginBottom: "32px" }}>
+              <p style={{ color: "var(--text-muted, #86868b)", marginBottom: "32px" }}>
                 Enter your authorization PIN
               </p>
               <input
@@ -215,14 +215,14 @@ export default function NotesPage() {
                   fontSize: "48px",
                   marginBottom: "16px",
                   color: confirmModal.isDanger
-                    ? "var(--ios-red)"
-                    : "var(--ios-blue)",
+                    ? "var(--ios-red, #ff3b30)"
+                    : "var(--ios-blue, #007aff)",
                 }}
               >
                 {confirmModal.icon}
               </span>
               <h2>{confirmModal.title}</h2>
-              <p style={{ color: "var(--text-muted)", marginBottom: "32px" }}>
+              <p style={{ color: "var(--text-muted, #86868b)", marginBottom: "32px" }}>
                 {confirmModal.message}
               </p>
               <div
@@ -247,8 +247,10 @@ export default function NotesPage() {
                   style={{
                     flex: 1,
                     background: confirmModal.isDanger
-                      ? "var(--ios-red)"
-                      : "var(--ios-blue)",
+                      ? "var(--ios-red, #ff3b30)"
+                      : "var(--ios-blue, #007aff)",
+                    color: "#ffffff",
+                    borderColor: "transparent"
                   }}
                   onClick={confirmModal.onConfirm}
                 >
