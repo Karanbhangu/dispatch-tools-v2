@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { motion, AnimatePresence } from 'framer-motion'; // <-- Import Framer Motion
 import styles from '../styles/Navbar.module.css';
 
 export default function Navbar() {
@@ -18,16 +19,15 @@ export default function Navbar() {
         }
 
         // Background Auth Listener
-        // This instantly detects when any page unlocks the app and reveals the navbar
         const checkAuth = () => {
             const authStatus = sessionStorage.getItem("isAppAuthenticated") === "true";
             setIsAuthenticated(authStatus);
         };
         
-        checkAuth(); // Check immediately on mount
-        const authInterval = setInterval(checkAuth, 150); // Silent background check
+        checkAuth();
+        const authInterval = setInterval(checkAuth, 150);
         
-        return () => clearInterval(authInterval); // Cleanup on unmount
+        return () => clearInterval(authInterval);
     }, []);
 
     const toggleTheme = () => {
@@ -49,7 +49,6 @@ export default function Navbar() {
         return router.pathname === path ? styles.active : "";
     };
 
-    // SYSTEM LOCK: Completely hide Navbar if not authenticated
     if (!isAuthenticated) return null;
 
     return (
@@ -78,9 +77,19 @@ export default function Navbar() {
                         onClick={toggleTheme} 
                         title="Toggle Theme"
                     >
-                        <span className="material-icons-round">
-                            {isDarkMode ? 'light_mode' : 'dark_mode'}
-                        </span>
+                        {/* FRAMER MOTION ANIMATED ICON */}
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.span 
+                                key={isDarkMode ? 'dark' : 'light'}
+                                initial={{ y: -20, opacity: 0, rotate: -90 }}
+                                animate={{ y: 0, opacity: 1, rotate: 0 }}
+                                exit={{ y: 20, opacity: 0, rotate: 90 }}
+                                transition={{ duration: 0.2 }}
+                                className="material-icons-round"
+                            >
+                                {isDarkMode ? 'light_mode' : 'dark_mode'}
+                            </motion.span>
+                        </AnimatePresence>
                     </button>
                 </div>
             </nav>
