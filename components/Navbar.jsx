@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -7,25 +5,29 @@ import styles from '../styles/Navbar.module.css';
 
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
-    const [mounted, setMounted] = useState(false);
-    const router = useRouter(); // Access the current route
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const router = useRouter();
 
     useEffect(() => {
-        setMounted(true);
-        const savedTheme = localStorage.getItem("app_theme") || "light";
-        if (savedTheme === "dark") {
-            setIsDarkMode(true);
-            document.body.classList.add("dark");
-        }
-    }, []);
-    useEffect(() => {
-        setMounted(true);
+        // Theme initialization
         const savedTheme = localStorage.getItem("app_theme") || "light";
         if (savedTheme === "dark") {
             setIsDarkMode(true);
             document.body.classList.add("dark");
             document.documentElement.classList.add("dark");
         }
+
+        // Background Auth Listener
+        // This instantly detects when any page unlocks the app and reveals the navbar
+        const checkAuth = () => {
+            const authStatus = sessionStorage.getItem("isAppAuthenticated") === "true";
+            setIsAuthenticated(authStatus);
+        };
+        
+        checkAuth(); // Check immediately on mount
+        const authInterval = setInterval(checkAuth, 150); // Silent background check
+        
+        return () => clearInterval(authInterval); // Cleanup on unmount
     }, []);
 
     const toggleTheme = () => {
@@ -34,19 +36,21 @@ export default function Navbar() {
         
         if (newTheme === "dark") {
             document.body.classList.add("dark");
+            document.documentElement.classList.add("dark");
         } else {
             document.body.classList.remove("dark");
+            document.documentElement.classList.remove("dark");
         }
         
         localStorage.setItem("app_theme", newTheme);
     };
 
-    if (!mounted) return null;
-
-    // Helper to dynamically assign the active class
     const getLinkClass = (path) => {
         return router.pathname === path ? styles.active : "";
     };
+
+    // SYSTEM LOCK: Completely hide Navbar if not authenticated
+    if (!isAuthenticated) return null;
 
     return (
         <div className={styles.navbarWrapper}>
