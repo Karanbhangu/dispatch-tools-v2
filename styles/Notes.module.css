@@ -1,0 +1,168 @@
+/* styles/Notes.module.css */
+
+.pageWrapper {
+    /* Base Light Mode Variables for Notes */
+    --bg-glass: rgba(255, 255, 255, 0.55);
+    --bg-input: rgba(255, 255, 255, 0.75);
+    --bg-hover: rgba(0, 0, 0, 0.03);
+    --border-glass: rgba(255, 255, 255, 0.8);
+    --border-light: rgba(0, 0, 0, 0.06);
+    --shadow-glass: 0 10px 40px -10px rgba(0,0,0,0.06), inset 0 1px 1px rgba(255,255,255,0.8), inset 0 0 0 1px rgba(255,255,255,0.4);
+    --shadow-hover: 0 20px 40px -10px rgba(0,0,0,0.1), inset 0 1px 1px rgba(255,255,255,1), inset 0 0 0 1px rgba(255,255,255,0.6);
+}
+
+/* Connects to the global dark mode class applied to the body */
+:global(.dark) .pageWrapper {
+    --bg-glass: rgba(30, 30, 32, 0.55);
+    --bg-input: rgba(50, 50, 53, 0.65);
+    --bg-hover: rgba(255, 255, 255, 0.08);
+    --border-glass: rgba(255, 255, 255, 0.12);
+    --border-light: rgba(255, 255, 255, 0.08);
+    --shadow-glass: 0 10px 40px -10px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.15), inset 0 0 0 1px rgba(255,255,255,0.05);
+    --shadow-hover: 0 20px 40px -10px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.25), inset 0 0 0 1px rgba(255,255,255,0.1);
+}
+
+.liquidCanvas {
+    position: fixed; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: -2; pointer-events: none;
+}
+
+.container {
+    max-width: 800px; margin: 0 auto; width: 92%; position: relative; z-index: 10;
+}
+
+.header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+}
+
+.header h1 {
+    font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text-main);
+}
+
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 24px; font-size: 0.95rem; font-weight: 600; 
+    border-radius: var(--radius-pill); cursor: pointer; border: none; 
+    transition: 0.3s var(--spring-bouncy); font-family: inherit;
+}
+.btnPrimary { background: var(--ios-blue); color: white; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2); }
+.btnPrimary:hover { background: var(--ios-blue-hover); transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 16px rgba(0, 122, 255, 0.3); }
+.btnPrimary:active { transform: scale(0.95); box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2); }
+
+.btnSecondary { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-light); backdrop-filter: blur(20px);}
+.btnSecondary:hover { background: var(--bg-hover); color: var(--text-main); transform: scale(1.02);}
+.btnSecondary:active { transform: scale(0.95); }
+
+/* Composer Area */
+.composeArea {
+    background: var(--bg-glass); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid var(--border-light); border-radius: var(--radius-card); padding: 24px; margin-bottom: 40px;
+    box-shadow: var(--shadow-glass); animation: popIn 0.5s var(--spring-bouncy) forwards; transform-origin: top center;
+}
+@keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(-20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+.composeArea textarea {
+    width: 100%; min-height: 120px; padding: 16px; background: var(--bg-input); border: 1px solid transparent;
+    border-radius: var(--radius-sm); color: var(--text-main); font-size: 1.05rem; line-height: 1.6; resize: vertical; 
+    outline: none; transition: 0.3s var(--spring); margin-bottom: 20px; font-family: inherit;
+}
+.composeArea textarea:focus { border-color: var(--ios-blue); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1); background: var(--bg-glass);}
+.composeArea textarea::placeholder { color: var(--text-muted); }
+
+.composeActions { display: flex; justify-content: flex-end; gap: 12px; }
+
+/* Notes Grid */
+.notesGrid { display: flex; flex-direction: column; gap: 16px; }
+
+.noteCard {
+    background: var(--bg-glass); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid var(--border-light); border-radius: var(--radius-card); padding: 20px 24px; 
+    box-shadow: var(--shadow-glass); transition: 0.4s var(--spring);
+    display: flex; flex-direction: row; align-items: flex-start; gap: 16px; animation: slideUpFade 0.5s var(--spring) both;
+}
+.noteCard:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px) scale(1.005); }
+
+@keyframes slideUpFade {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.noteArrow {
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; 
+    border-radius: 50%; background: var(--bg-input); color: var(--text-muted); transition: 0.3s var(--spring-bouncy);
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.03); border: 1px solid var(--border-light);
+}
+.noteArrow:hover { color: var(--text-main); transform: scale(1.1); background: var(--bg-glass); }
+.noteArrow:active { transform: scale(0.9); }
+.isCollapsed .noteArrow { transform: rotate(-90deg); }
+.isCollapsed .noteArrow:hover { transform: rotate(-90deg) scale(1.1); }
+
+.noteContent { flex-grow: 1; min-width: 0; cursor: text; }
+.noteTextContainer { width: 100%; transition: max-height 0.5s var(--spring); overflow: hidden; }
+.noteText { color: var(--text-main); font-size: 1.05rem; line-height: 1.6; word-wrap: break-word; overflow-wrap: break-word; padding-top: 4px; }
+
+.hiddenBadge {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    background: var(--border-light); color: var(--text-main); padding: 2px 8px; border-radius: 8px; margin-bottom: 6px;
+}
+
+.isCollapsed .noteTextContainer { max-height: 1.6em; }
+.isCollapsed .noteText { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-muted); }
+.isExpanded .noteTextContainer { max-height: 3000px; }
+.isExpanded .noteText { white-space: pre-wrap; }
+
+.noteActions { 
+    flex-shrink: 0; display: flex; gap: 6px; opacity: 0; 
+    transform: translateX(10px); transition: 0.4s var(--spring-bouncy); flex-wrap: nowrap; align-items: flex-start;
+}
+.noteCard:hover .noteActions { opacity: 1; transform: translateX(0); }
+
+.btnIcon { 
+    background: var(--bg-input); border: 1px solid var(--border-light); color: var(--text-muted); 
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer; transition: 0.3s var(--spring-bouncy); 
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.btnIcon:hover { background: var(--ios-blue); color: white; transform: scale(1.15); border-color: transparent;}
+.btnIcon:active { transform: scale(0.9); }
+.btnIconDanger:hover { background: var(--ios-red); color: white; border-color: transparent;}
+
+/* Empty State */
+.emptyState { text-align: center; padding: 80px 20px; }
+.emptyStateIcon { font-size: 56px; color: var(--text-muted); margin-bottom: 16px; opacity: 0.3;}
+.emptyState h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main);}
+.emptyState p { font-size: 1rem; color: var(--text-muted); }
+
+/* Modals & Auth */
+.modalOverlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.2);
+    backdrop-filter: blur(24px) saturate(200%); -webkit-backdrop-filter: blur(24px) saturate(200%);
+    display: flex; justify-content: center; align-items: center; z-index: 9999;
+}
+.loginCard {
+    background: var(--bg-glass); padding: 40px; border-radius: 32px; width: 90%; max-width: 380px; text-align: center; 
+    box-shadow: var(--shadow-hover); border: 1px solid var(--border-glass); animation: popIn 0.5s var(--spring-bouncy);
+}
+.loginCard h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 8px; color: var(--text-main); }
+.loginCard p { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 32px; }
+.loginCard input {
+    width: 100%; padding: 16px; margin-bottom: 24px; background: var(--bg-input); border: 1px solid transparent; border-radius: var(--radius-sm);
+    text-align: center; font-size: 1.5rem; letter-spacing: 12px; color: var(--text-main); outline: none; transition: 0.3s var(--spring); font-family: monospace;
+}
+.loginCard input:focus { border-color: var(--ios-blue); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); background: var(--bg-glass);}
+
+/* Toast */
+.toast {
+    position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-glass); backdrop-filter: blur(30px) saturate(200%); -webkit-backdrop-filter: blur(30px) saturate(200%);
+    color: var(--text-main); padding: 14px 28px; border-radius: var(--radius-pill); font-size: 0.95rem; font-weight: 600;
+    box-shadow: var(--shadow-hover); display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-glass);
+    z-index: 9999; transition: bottom 0.6s var(--spring-bouncy);
+}
+.toastShow { bottom: 40px; }
+
+@media (max-width: 768px) {
+    .noteActions { opacity: 1; transform: none; width: auto; justify-content: flex-start; margin-top: 10px;}
+    .noteCard { flex-direction: column; gap: 12px; }
+    .noteArrow { position: absolute; right: 24px; top: 20px; }
+}
