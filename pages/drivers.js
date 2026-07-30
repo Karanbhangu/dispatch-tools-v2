@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Head from "next/head";
+import { toast } from "sonner"; // <-- Imported Sonner
 import styles from "../styles/Drivers.module.css";
 
 export default function DriverConversion() {
@@ -10,11 +11,6 @@ export default function DriverConversion() {
   const [outputRows, setOutputRows] = useState([]);
   const [clipboardRawData, setClipboardRawData] = useState("");
   const [activeStep, setActiveStep] = useState(1);
-  const [toast, setToast] = useState({
-    show: false,
-    message: "",
-    type: "success",
-  });
 
   // Initialization
   useEffect(() => {
@@ -23,17 +19,12 @@ export default function DriverConversion() {
     }
   }, []);
 
-  const showToast = (message, type = "success") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message, type }), 3000);
-  };
-
   const tryUnlock = () => {
     if (passwordInput === "0099") {
       sessionStorage.setItem("isAppAuthenticated", "true");
       setIsAuthenticated(true);
     } else {
-      showToast("Oops! Incorrect PIN", "error");
+      toast.error("Oops! Incorrect PIN"); // <-- Sonner Error
       setPasswordInput("");
     }
   };
@@ -187,7 +178,7 @@ export default function DriverConversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setActiveStep(1);
-      showToast("No valid blocks found to convert", "error");
+      toast.error("No valid blocks found to convert"); // <-- Sonner Error
     }
   };
 
@@ -197,11 +188,11 @@ export default function DriverConversion() {
     navigator.clipboard
       .writeText(clipboardRawData)
       .then(() => {
-        showToast("Copied to clipboard!");
+        toast.success("Copied to clipboard!"); // <-- Sonner Success
         setActiveStep(3);
       })
       .catch(() => {
-        showToast("Failed to copy", "error");
+        toast.error("Failed to copy"); // <-- Sonner Error
       });
   };
 
@@ -475,22 +466,6 @@ export default function DriverConversion() {
               </table>
             </div>
           </div>
-        </div>
-
-        {/* Toast Notification */}
-        <div
-          className={`${styles.toast} ${toast.show ? styles.toastShow : ""}`}
-        >
-          <span
-            className="material-icons-round"
-            style={{
-              color:
-                toast.type === "error" ? "var(--danger)" : "var(--success)",
-            }}
-          >
-            {toast.type === "success" ? "check_circle" : "error_outline"}
-          </span>
-          <span>{toast.message}</span>
         </div>
       </div>
     </>
