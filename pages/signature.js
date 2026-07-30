@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import styles from '../styles/Signatures.module.css';
+
+// Dynamically import JoditEditor to prevent Next.js Server-Side Rendering crashes
+const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
 const DEFAULT_CORE_SIGS = {
     'sig-1': `
@@ -94,6 +96,7 @@ export default function Signatures() {
     // --- STATE ---
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [passwordInput, setPasswordInput] = useState("");
+    const [isDark, setIsDark] = useState(false);
     
     // Profiles
     const [profiles, setProfiles] = useState([]);
@@ -104,6 +107,7 @@ export default function Signatures() {
     // Core Editor
     const [coreModalOpen, setCoreModalOpen] = useState(false);
     const [coreSigSelect, setCoreSigSelect] = useState('sig-1');
+    const [coreContent, setCoreContent] = useState("");
     
     // Compose Editor
     const [composeModalOpen, setComposeModalOpen] = useState(false);
@@ -111,30 +115,10 @@ export default function Signatures() {
     const [composeNameInput, setComposeNameInput] = useState("");
     const [composeIcon, setComposeIcon] = useState("mark_email_read");
     const [editingCustomId, setEditingCustomId] = useState(null);
-    const [composePreviewHtml, setComposePreviewHtml] = useState("");
+    const [composeContent, setComposeContent] = useState("");
 
     // Templates
     const [customTemplates, setCustomTemplates] = useState([]);
-
-    // --- TIPTAP EDITORS ---
-    // 1. Core Editor (For editing the base signatures)
-    const coreEditor = useEditor({
-        extensions: [StarterKit],
-        content: "",
-        immediatelyRender: false,
-        editorProps: { attributes: { class: styles.tiptapEditorArea } },
-    });
-
-    // 2. Compose Editor (For building full custom emails)
-    const composeEditor = useEditor({
-        extensions: [StarterKit],
-        content: "",
-        immediatelyRender: false,
-        editorProps: { attributes: { class: styles.tiptapEditorArea } },
-        onUpdate: ({ editor }) => {
-            setComposePreviewHtml(editor.getHTML());
-        }
-    });
 
     // --- INITIALIZATION ---
     useEffect(() => {
@@ -142,7 +126,36 @@ export default function Signatures() {
             setIsAuthenticated(true);
             initProfiles();
         }
+
+        // Global Dark Mode listener for Jodit Editor Theme
+        setIsDark(document.documentElement.classList.contains('dark'));
+        const observer = new MutationObserver(() => {
+            setIsDark(document.documentElement.classList.contains('dark'));
+        });
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
     }, []);
+
+    // --- JODIT CONFIGURATION ---
+    const joditConfig = useMemo(() => ({
+        readonly: false,
+        theme: isDark ? 'dark' : 'default',
+        toolbarAdaptive: false,
+        buttons: [
+            'source', '|',
+            'bold', 'italic', 'underline', 'strikethrough', '|',
+            'font', 'fontsize', 'brush', '|',
+            'ul', 'ol', 'align', '|',
+            'table', 'link', 'hr', '|',
+            'undo', 'redo', 'fullsize'
+        ],
+        height: 380,
+        style: {
+            background: isDark ? 'rgba(28, 28, 30, 0.4)' : 'var(--bg-input)',
+            color: isDark ? '#f8fafc' : '#1d1d1f',
+            fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        }
+    }), [isDark]);
 
     const tryUnlock = () => {
         if (passwordInput === "0099") {
@@ -302,22 +315,18 @@ export default function Signatures() {
     // --- CORE SIG MODAL ---
     const openCoreSigEditor = () => {
         setCoreSigSelect('sig-1');
+        setCoreContent(getCoreHtml('sig-1'));
         setCoreModalOpen(true);
-        setTimeout(() => {
-            coreEditor?.commands.setContent(getCoreHtml('sig-1'));
-        }, 100);
     };
 
     const changeCoreSigSelect = (e) => {
         const val = e.target.value;
         setCoreSigSelect(val);
-        coreEditor?.commands.setContent(getCoreHtml(val));
+        setCoreContent(getCoreHtml(val));
     };
 
     const saveCoreSig = () => {
-        const editorHTML = coreEditor?.getHTML() || "";
-        const cleanHTML = sanitizeForEmail(editorHTML);
-        
+        const cleanHTML = sanitizeForEmail(coreContent);
         const updatedProfiles = profiles.map(p => {
             if (p.id === activeProfileId) {
                 return { ...p, customCore: { ...p.customCore, [coreSigSelect]: cleanHTML } };
@@ -342,8 +351,7 @@ export default function Signatures() {
             });
             setProfiles(updatedProfiles);
             localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
-            
-            coreEditor?.commands.setContent(DEFAULT_CORE_SIGS[coreSigSelect]);
+            setCoreContent(DEFAULT_CORE_SIGS[coreSigSelect]);
             toast.success("Restored to Default");
         }
     };
@@ -354,14 +362,9 @@ export default function Signatures() {
         setComposeTitle("Compose / Save Custom Email");
         setComposeNameInput("");
         setComposeIcon('mark_email_read');
+        const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><br></div>`;
+        setComposeContent(defaultBody + getCoreHtml('sig-3'));
         setComposeModalOpen(true);
-        
-        setTimeout(() => {
-            const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><p></p></div>`;
-            const content = defaultBody + getCoreHtml('sig-3');
-            composeEditor?.commands.setContent(content);
-            setComposePreviewHtml(content);
-        }, 100);
     };
 
     const editCustomTemplate = (id) => {
@@ -372,20 +375,14 @@ export default function Signatures() {
         setComposeTitle("Edit Saved Email");
         setComposeNameInput(tpl.name);
         setComposeIcon(tpl.icon || 'mark_email_read');
+        setComposeContent(tpl.fullHTML);
         setComposeModalOpen(true);
-        
-        setTimeout(() => {
-            composeEditor?.commands.setContent(tpl.fullHTML);
-            setComposePreviewHtml(tpl.fullHTML);
-        }, 100);
     };
 
     const loadStarterTemplate = (e) => {
         const sigId = e.target.value;
-        const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><p></p></div>`;
-        const content = defaultBody + getCoreHtml(sigId);
-        composeEditor?.commands.setContent(content);
-        setComposePreviewHtml(content);
+        const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><br></div>`;
+        setComposeContent(defaultBody + getCoreHtml(sigId));
     };
 
     const saveCustomTemplate = () => {
@@ -395,7 +392,7 @@ export default function Signatures() {
             return; 
         }
 
-        const fullHTML = sanitizeForEmail(composeEditor?.getHTML() || "");
+        const fullHTML = sanitizeForEmail(composeContent);
         let updatedTemplates = [...customTemplates];
         
         if (editingCustomId) {
@@ -511,7 +508,7 @@ export default function Signatures() {
     };
 
     const copyComposedMessage = () => {
-        const payload = applyProfileDataToHTML(composePreviewHtml, activeProfile);
+        const payload = applyProfileDataToHTML(composeContent, activeProfile);
         executeCopy(payload);
         setComposeModalOpen(false);
     };
@@ -519,65 +516,6 @@ export default function Signatures() {
     const copySignature = (htmlString) => {
         const payload = applyProfileDataToHTML(htmlString, activeProfile);
         executeCopy(payload);
-    };
-
-    // --- RENDER TIPTAP TOOLBAR ---
-    const renderTiptapToolbar = (editorInstance) => {
-        if (!editorInstance) return null;
-        return (
-            <div className={styles.editorToolbar}>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().toggleBold().run()}
-                    className={editorInstance.isActive('bold') ? styles.toolbarBtnActive : styles.toolbarBtn}
-                    title="Bold"
-                >
-                    <span className="material-icons-round">format_bold</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().toggleItalic().run()}
-                    className={editorInstance.isActive('italic') ? styles.toolbarBtnActive : styles.toolbarBtn}
-                    title="Italic"
-                >
-                    <span className="material-icons-round">format_italic</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().toggleStrike().run()}
-                    className={editorInstance.isActive('strike') ? styles.toolbarBtnActive : styles.toolbarBtn}
-                    title="Strikethrough"
-                >
-                    <span className="material-icons-round">format_strikethrough</span>
-                </button>
-                <div className={styles.toolbarDivider}></div>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().toggleBulletList().run()}
-                    className={editorInstance.isActive('bulletList') ? styles.toolbarBtnActive : styles.toolbarBtn}
-                    title="Bullet List"
-                >
-                    <span className="material-icons-round">format_list_bulleted</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().toggleOrderedList().run()}
-                    className={editorInstance.isActive('orderedList') ? styles.toolbarBtnActive : styles.toolbarBtn}
-                    title="Numbered List"
-                >
-                    <span className="material-icons-round">format_list_numbered</span>
-                </button>
-                <div className={styles.toolbarDivider}></div>
-                <button
-                    type="button"
-                    onClick={() => editorInstance.chain().focus().clearNodes().unsetAllMarks().run()}
-                    className={styles.toolbarBtn}
-                    title="Clear Formatting"
-                >
-                    <span className="material-icons-round">format_clear</span>
-                </button>
-            </div>
-        );
     };
 
     // Auth Overlay
@@ -769,12 +707,13 @@ export default function Signatures() {
                             </select>
                         </div>
 
-                        <div className={styles.inputGroup}>
-                            <label>Design Editor</label>
-                            {renderTiptapToolbar(coreEditor)}
-                            <div className={styles.editorWrapper}>
-                                <EditorContent editor={coreEditor} />
-                            </div>
+                        <div className={styles.inputGroup} style={{ color: 'black' }}>
+                            <JoditEditor
+                                value={coreContent}
+                                config={joditConfig}
+                                onBlur={newContent => setCoreContent(newContent)}
+                                onChange={() => {}}
+                            />
                         </div>
                         
                         <div style={{ display: 'flex', gap: '8px', marginTop: '24px' }}>
@@ -823,8 +762,8 @@ export default function Signatures() {
                         </div>
 
                         <div className={styles.inputGroup}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                                <label>Full Email Editor</label>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '8px' }}>
+                                <label style={{ margin: 0 }}>Full Email Editor</label>
                                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>Start with:</span>
                                     <select className={styles.formatSelect} defaultValue="sig-3" onChange={loadStarterTemplate}>
@@ -835,15 +774,20 @@ export default function Signatures() {
                                 </div>
                             </div>
                             
-                            {renderTiptapToolbar(composeEditor)}
-                            <div className={styles.editorWrapper}>
-                                <EditorContent editor={composeEditor} />
+                            {/* Jodit Editor Wrapper. We force text color to black inside so the WYSIWYG doesn't render dark-mode text in the email payload */}
+                            <div style={{ color: 'black' }}>
+                                <JoditEditor
+                                    value={composeContent}
+                                    config={joditConfig}
+                                    onBlur={newContent => setComposeContent(newContent)}
+                                    onChange={newContent => setComposeContent(newContent)}
+                                />
                             </div>
                         </div>
                         
                         <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-muted)', marginBottom: '6px', marginLeft: '4px' }}>Live Email Preview</label>
                         <div className={styles.composePreviewBox}>
-                            <div dangerouslySetInnerHTML={{ __html: applyProfileDataToHTML(composePreviewHtml, activeProfile) }}></div>
+                            <div dangerouslySetInnerHTML={{ __html: applyProfileDataToHTML(composeContent, activeProfile) }}></div>
                         </div>
                         
                         <div style={{ display: 'flex', gap: '8px', marginTop: '24px' }}>
