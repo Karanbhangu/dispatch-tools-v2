@@ -1,5 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
+import { toast } from 'sonner';
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import styles from '../styles/Signatures.module.css';
 
 const DEFAULT_CORE_SIGS = {
@@ -112,21 +115,26 @@ export default function Signatures() {
 
     // Templates
     const [customTemplates, setCustomTemplates] = useState([]);
-    const [toast, setToast] = useState({ show: false, message: "", type: "success" });
-    
-    // Editor State tracking
-    const [activeTools, setActiveTools] = useState({});
 
-    // --- REFS ---
-    const coreEditorRef = useRef(null);
-    const composeEditorRef = useRef(null);
-    const savedSelection = useRef(null);
-    
-    // Box model uncontrolled refs
-    const boxRefs = {
-        core: { mt: useRef(), mb: useRef(), ml: useRef(), mr: useRef(), pt: useRef(), pb: useRef(), pl: useRef(), pr: useRef(), bgc: useRef() },
-        comp: { mt: useRef(), mb: useRef(), ml: useRef(), mr: useRef(), pt: useRef(), pb: useRef(), pl: useRef(), pr: useRef(), bgc: useRef() }
-    };
+    // --- TIPTAP EDITORS ---
+    // 1. Core Editor (For editing the base signatures)
+    const coreEditor = useEditor({
+        extensions: [StarterKit],
+        content: "",
+        immediatelyRender: false,
+        editorProps: { attributes: { class: styles.tiptapEditorArea } },
+    });
+
+    // 2. Compose Editor (For building full custom emails)
+    const composeEditor = useEditor({
+        extensions: [StarterKit],
+        content: "",
+        immediatelyRender: false,
+        editorProps: { attributes: { class: styles.tiptapEditorArea } },
+        onUpdate: ({ editor }) => {
+            setComposePreviewHtml(editor.getHTML());
+        }
+    });
 
     // --- INITIALIZATION ---
     useEffect(() => {
@@ -136,18 +144,13 @@ export default function Signatures() {
         }
     }, []);
 
-    const showToast = (message, type = "success") => {
-        setToast({ show: true, message, type });
-        setTimeout(() => setToast({ show: false, message, type }), 2500);
-    };
-
     const tryUnlock = () => {
         if (passwordInput === "0099") {
             sessionStorage.setItem("isAppAuthenticated", "true");
             setIsAuthenticated(true);
             initProfiles();
         } else {
-            showToast("Authentication Failed", "error");
+            toast.error("Authentication Failed");
             setPasswordInput("");
         }
     };
@@ -196,7 +199,7 @@ export default function Signatures() {
 
     const saveProfile = () => {
         if(!profForm.mc || !profForm.name || !profForm.company) { 
-            showToast("Name, MC#, and Company are required", "error"); 
+            toast.error("Name, MC#, and Company are required"); 
             return; 
         }
         
@@ -210,7 +213,7 @@ export default function Signatures() {
         setProfiles(updatedProfiles);
         localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
         setProfileModalOpen(false);
-        showToast("Profile Updated");
+        toast.success("Profile Updated");
     };
 
     const createNewProfile = () => {
@@ -221,7 +224,7 @@ export default function Signatures() {
         localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
         localStorage.setItem('active_profile_id', newProfile.id);
         openProfileModal(newProfile);
-        showToast("New Profile Created");
+        toast.success("New Profile Created");
     };
 
     const deleteCurrentProfile = () => {
@@ -233,8 +236,14 @@ export default function Signatures() {
             localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
             localStorage.setItem('active_profile_id', updatedProfiles[0].id);
             setProfileModalOpen(false);
-            showToast("Profile Deleted");
+            toast.success("Profile Deleted");
         }
+    };
+
+    const switchProfile = (id) => {
+        setActiveProfileId(id);
+        localStorage.setItem('active_profile_id', id);
+        toast.success("Profile switched");
     };
 
     const resetAllData = () => {
@@ -290,175 +299,35 @@ export default function Signatures() {
         return DEFAULT_CORE_SIGS[sigId];
     };
 
-    // --- EDITOR SELECTION & FOCUS ENGINE ---
-    const saveSelectionObj = () => {
-        const sel = window.getSelection();
-        if (sel.getRangeAt && sel.rangeCount) {
-            savedSelection.current = sel.getRangeAt(0);
-        }
-        updateToolStates();
-    };
-
-    const restoreSelectionObj = () => {
-        if (savedSelection.current) {
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(savedSelection.current);
-        }
-    };
-
-    const updateToolStates = () => {
-        const tools = ['bold', 'italic', 'underline', 'strikeThrough', 'justifyLeft', 'justifyCenter', 'justifyRight', 'insertUnorderedList', 'insertOrderedList'];
-        let states = {};
-        tools.forEach(tool => {
-            states[tool] = document.queryCommandState(tool);
-        });
-        setActiveTools(states);
-    };
-
-    const formatText = (command, value=null, editorRef) => {
-        if(!editorRef.current) return;
-        restoreSelectionObj();
-        editorRef.current.focus();
-        document.execCommand(command, false, value);
-        updateToolStates();
-        if (editorRef === composeEditorRef) updateComposePreview();
-    };
-
-    const applyInlineStyle = (styleProp, value, editorRef) => {
-        if(!editorRef.current) return;
-        restoreSelectionObj();
-        editorRef.current.focus();
-        
-        const sel = window.getSelection();
-        if (sel.rangeCount > 0 && !sel.isCollapsed) {
-            let range = sel.getRangeAt(0);
-            let span = document.createElement("span");
-            span.style[styleProp] = value;
-            span.appendChild(range.extractContents());
-            range.insertNode(span);
-            
-            sel.removeAllRanges();
-            let newRange = document.createRange();
-            newRange.selectNodeContents(span);
-            sel.addRange(newRange);
-            
-            if(editorRef === composeEditorRef) updateComposePreview();
-        } else {
-            showToast("Please highlight text first", "error");
-        }
-    };
-
-    const applyBoxStyle = (editorRef, prefix) => {
-        restoreSelectionObj();
-        
-        const refs = boxRefs[prefix];
-        const mt = refs.mt.current?.value;
-        const mb = refs.mb.current?.value;
-        const pl = refs.pl.current?.value;
-        const pr = refs.pr.current?.value;
-        const pt = refs.pt.current?.value;
-        const pb = refs.pb.current?.value;
-        const ml = refs.ml.current?.value;
-        const mr = refs.mr.current?.value;
-        const bgc = refs.bgc.current?.value;
-
-        let sel = window.getSelection();
-        if(sel.rangeCount === 0 && editorRef.current) {
-            editorRef.current.focus();
-            sel = window.getSelection();
-        }
-
-        document.execCommand('formatBlock', false, 'DIV');
-        
-        sel = window.getSelection();
-        let node = sel.anchorNode;
-        if(node && node.nodeType === 3) node = node.parentNode;
-        
-        let block = node ? node.closest('div, p, li, h1, h2, h3, h4, h5, h6, ul, ol') : null;
-
-        if (block && !block.classList.contains(styles.richEditor)) {
-            if(mt) block.style.marginTop = mt + 'px';
-            if(mb) block.style.marginBottom = mb + 'px';
-            if(ml) block.style.marginLeft = ml + 'px';
-            if(mr) block.style.marginRight = mr + 'px';
-            if(pt) block.style.paddingTop = pt + 'px';
-            if(pb) block.style.paddingBottom = pb + 'px';
-            if(pl) block.style.paddingLeft = pl + 'px';
-            if(pr) block.style.paddingRight = pr + 'px';
-            if(bgc && bgc !== '#ffffff') block.style.backgroundColor = bgc;
-            
-            if(editorRef === composeEditorRef) updateComposePreview();
-            showToast("Box styling applied!");
-        } else {
-            showToast("Could not apply style. Try typing text first.", "error");
-        }
-    };
-
-    const insertLink = (editorRef) => {
-        restoreSelectionObj();
-        const sel = window.getSelection();
-        let linkText = sel.toString();
-        
-        if(!linkText) {
-            linkText = window.prompt("Enter text to display:");
-            if(!linkText) return;
-        }
-        
-        const url = window.prompt("Enter the link URL (e.g., https://google.com):", "https://");
-        if (url && url !== "https://") {
-            if(sel.toString()) {
-                document.execCommand('createLink', false, url);
-            } else {
-                const a = document.createElement('a');
-                a.href = url;
-                a.innerText = linkText;
-                if(sel.rangeCount > 0) sel.getRangeAt(0).insertNode(a);
-            }
-            if(editorRef === composeEditorRef) updateComposePreview();
-        }
-    };
-
-    const handleEditorKeyDown = (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.execCommand('insertLineBreak');
-        }
-    };
-
     // --- CORE SIG MODAL ---
     const openCoreSigEditor = () => {
         setCoreSigSelect('sig-1');
         setCoreModalOpen(true);
         setTimeout(() => {
-            if (coreEditorRef.current) {
-                coreEditorRef.current.innerHTML = getCoreHtml('sig-1');
-            }
+            coreEditor?.commands.setContent(getCoreHtml('sig-1'));
         }, 100);
     };
 
     const changeCoreSigSelect = (e) => {
         const val = e.target.value;
         setCoreSigSelect(val);
-        if (coreEditorRef.current) {
-            coreEditorRef.current.innerHTML = getCoreHtml(val);
-        }
+        coreEditor?.commands.setContent(getCoreHtml(val));
     };
 
     const saveCoreSig = () => {
-        if (!coreEditorRef.current) return;
-        const editorHTML = sanitizeForEmail(coreEditorRef.current.innerHTML);
+        const editorHTML = coreEditor?.getHTML() || "";
+        const cleanHTML = sanitizeForEmail(editorHTML);
         
         const updatedProfiles = profiles.map(p => {
             if (p.id === activeProfileId) {
-                return { ...p, customCore: { ...p.customCore, [coreSigSelect]: editorHTML } };
+                return { ...p, customCore: { ...p.customCore, [coreSigSelect]: cleanHTML } };
             }
             return p;
         });
         
         setProfiles(updatedProfiles);
         localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
-        showToast("Base Template Saved!");
+        toast.success("Base Template Saved!");
     };
 
     const restoreDefaultCoreSig = () => {
@@ -474,10 +343,8 @@ export default function Signatures() {
             setProfiles(updatedProfiles);
             localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
             
-            if (coreEditorRef.current) {
-                coreEditorRef.current.innerHTML = DEFAULT_CORE_SIGS[coreSigSelect];
-            }
-            showToast("Restored to Default");
+            coreEditor?.commands.setContent(DEFAULT_CORE_SIGS[coreSigSelect]);
+            toast.success("Restored to Default");
         }
     };
 
@@ -490,12 +357,10 @@ export default function Signatures() {
         setComposeModalOpen(true);
         
         setTimeout(() => {
-            if (composeEditorRef.current) {
-                // FIXED: Adding a proper initialized block to prevent the giant cursor glitch
-                const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><br></div>`;
-                composeEditorRef.current.innerHTML = defaultBody + getCoreHtml('sig-3');
-                updateComposePreview();
-            }
+            const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><p></p></div>`;
+            const content = defaultBody + getCoreHtml('sig-3');
+            composeEditor?.commands.setContent(content);
+            setComposePreviewHtml(content);
         }, 100);
     };
 
@@ -510,36 +375,27 @@ export default function Signatures() {
         setComposeModalOpen(true);
         
         setTimeout(() => {
-            if (composeEditorRef.current) {
-                composeEditorRef.current.innerHTML = tpl.fullHTML;
-                updateComposePreview();
-            }
+            composeEditor?.commands.setContent(tpl.fullHTML);
+            setComposePreviewHtml(tpl.fullHTML);
         }, 100);
     };
 
     const loadStarterTemplate = (e) => {
         const sigId = e.target.value;
-        if (composeEditorRef.current) {
-            const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><br></div>`;
-            composeEditorRef.current.innerHTML = defaultBody + getCoreHtml(sigId);
-            updateComposePreview();
-        }
-    };
-
-    const updateComposePreview = () => {
-        if (composeEditorRef.current) {
-            setComposePreviewHtml(composeEditorRef.current.innerHTML);
-        }
+        const defaultBody = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px;"><p></p></div>`;
+        const content = defaultBody + getCoreHtml(sigId);
+        composeEditor?.commands.setContent(content);
+        setComposePreviewHtml(content);
     };
 
     const saveCustomTemplate = () => {
         const tName = composeNameInput.trim();
         if (!tName) { 
-            showToast("Template Name is required to save", "error"); 
+            toast.error("Template Name is required to save"); 
             return; 
         }
 
-        const fullHTML = sanitizeForEmail(composeEditorRef.current.innerHTML);
+        const fullHTML = sanitizeForEmail(composeEditor?.getHTML() || "");
         let updatedTemplates = [...customTemplates];
         
         if (editingCustomId) {
@@ -560,7 +416,7 @@ export default function Signatures() {
         setCustomTemplates(updatedTemplates);
         localStorage.setItem('signature_custom_templates', JSON.stringify(updatedTemplates));
         setComposeModalOpen(false);
-        showToast(editingCustomId ? "Template Updated!" : "Template Saved!");
+        toast.success(editingCustomId ? "Template Updated!" : "Template Saved!");
     };
 
     const deleteCustomTemplate = (id) => {
@@ -568,7 +424,7 @@ export default function Signatures() {
             const updated = customTemplates.filter(t => t.id !== id);
             setCustomTemplates(updated);
             localStorage.setItem('signature_custom_templates', JSON.stringify(updated));
-            showToast("Template Deleted");
+            toast.success("Template Deleted");
         }
     };
 
@@ -621,7 +477,7 @@ export default function Signatures() {
                 })];
                 
                 await navigator.clipboard.write(data);
-                showToast("Copied flawlessly!");
+                toast.success("Copied flawlessly!");
                 return;
             } catch (err) {
                 console.warn("Clipboard API failed, using fallback.", err);
@@ -645,9 +501,9 @@ export default function Signatures() {
         
         try {
             document.execCommand('copy');
-            showToast("Copied flawlessly!");
+            toast.success("Copied flawlessly!");
         } catch (err) {
-            showToast("Failed to copy", "error");
+            toast.error("Failed to copy");
         }
         
         selection.removeAllRanges();
@@ -665,85 +521,64 @@ export default function Signatures() {
         executeCopy(payload);
     };
 
-    // --- RENDER HELPERS ---
-    const renderToolbar = (editorRef, prefix) => (
-        <div className={styles.editorToolbar}>
-            <div className={styles.pxInputWrapper} title="Font Size (px)">
-                <input type="number" min="8" max="100" placeholder="Size" onChange={(e) => {
-                    if(e.target.value){ applyInlineStyle('fontSize', e.target.value + 'px', editorRef); e.target.value=''; }
-                }} />
-                <span>px</span>
+    // --- RENDER TIPTAP TOOLBAR ---
+    const renderTiptapToolbar = (editorInstance) => {
+        if (!editorInstance) return null;
+        return (
+            <div className={styles.editorToolbar}>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().toggleBold().run()}
+                    className={editorInstance.isActive('bold') ? styles.toolbarBtnActive : styles.toolbarBtn}
+                    title="Bold"
+                >
+                    <span className="material-icons-round">format_bold</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().toggleItalic().run()}
+                    className={editorInstance.isActive('italic') ? styles.toolbarBtnActive : styles.toolbarBtn}
+                    title="Italic"
+                >
+                    <span className="material-icons-round">format_italic</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().toggleStrike().run()}
+                    className={editorInstance.isActive('strike') ? styles.toolbarBtnActive : styles.toolbarBtn}
+                    title="Strikethrough"
+                >
+                    <span className="material-icons-round">format_strikethrough</span>
+                </button>
+                <div className={styles.toolbarDivider}></div>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().toggleBulletList().run()}
+                    className={editorInstance.isActive('bulletList') ? styles.toolbarBtnActive : styles.toolbarBtn}
+                    title="Bullet List"
+                >
+                    <span className="material-icons-round">format_list_bulleted</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().toggleOrderedList().run()}
+                    className={editorInstance.isActive('orderedList') ? styles.toolbarBtnActive : styles.toolbarBtn}
+                    title="Numbered List"
+                >
+                    <span className="material-icons-round">format_list_numbered</span>
+                </button>
+                <div className={styles.toolbarDivider}></div>
+                <button
+                    type="button"
+                    onClick={() => editorInstance.chain().focus().clearNodes().unsetAllMarks().run()}
+                    className={styles.toolbarBtn}
+                    title="Clear Formatting"
+                >
+                    <span className="material-icons-round">format_clear</span>
+                </button>
             </div>
-            <select className={styles.formatSelect} defaultValue="" onChange={(e) => {
-                if(e.target.value){ applyInlineStyle('fontWeight', e.target.value, editorRef); e.target.value=''; }
-            }}>
-                <option value="" disabled hidden>Font Weight</option>
-                <option value="100">100 - Thin</option>
-                <option value="200">200 - Extra Light</option>
-                <option value="300">300 - Light</option>
-                <option value="400">400 - Regular</option>
-                <option value="500">500 - Medium</option>
-                <option value="600">600 - Semi-Bold</option>
-                <option value="700">700 - Bold</option>
-                <option value="800">800 - Extra Bold</option>
-                <option value="900">900 - Black</option>
-            </select>
-            <div className={styles.toolbarDivider}></div>
-            
-            <label className={styles.colorPickerLabel} title="Text Color" onMouseDown={e => e.preventDefault()}>
-                <span className="material-icons-round">format_color_text</span>
-                <input type="color" defaultValue="#0f172a" onChange={e => formatText('foreColor', e.target.value, editorRef)} />
-            </label>
-            <label className={styles.colorPickerLabel} title="Highlight Color" onMouseDown={e => e.preventDefault()}>
-                <span className="material-icons-round">format_color_fill</span>
-                <input type="color" defaultValue="#ffffff" onChange={e => formatText('hiliteColor', e.target.value, editorRef)} />
-            </label>
-            <div className={styles.toolbarDivider}></div>
-
-            <button type="button" className={`${styles.formatBtn} ${activeTools.bold ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('bold', null, editorRef)} title="Bold"><span className="material-icons-round">format_bold</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.italic ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('italic', null, editorRef)} title="Italic"><span className="material-icons-round">format_italic</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.underline ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('underline', null, editorRef)} title="Underline"><span className="material-icons-round">format_underlined</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.strikeThrough ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('strikeThrough', null, editorRef)} title="Strikethrough"><span className="material-icons-round">strikethrough_s</span></button>
-            <div className={styles.toolbarDivider}></div>
-
-            <button type="button" className={`${styles.formatBtn} ${activeTools.justifyLeft ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('justifyLeft', null, editorRef)} title="Align Left"><span className="material-icons-round">format_align_left</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.justifyCenter ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('justifyCenter', null, editorRef)} title="Align Center"><span className="material-icons-round">format_align_center</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.justifyRight ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('justifyRight', null, editorRef)} title="Align Right"><span className="material-icons-round">format_align_right</span></button>
-            <div className={styles.toolbarDivider}></div>
-
-            <button type="button" className={`${styles.formatBtn} ${activeTools.insertUnorderedList ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('insertUnorderedList', null, editorRef)} title="Bullet List"><span className="material-icons-round">format_list_bulleted</span></button>
-            <button type="button" className={`${styles.formatBtn} ${activeTools.insertOrderedList ? styles.formatBtnActive : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => formatText('insertOrderedList', null, editorRef)} title="Numbered List"><span className="material-icons-round">format_list_numbered</span></button>
-            
-            <div className={styles.toolbarDivider}></div>
-            <div className={styles.boxModelWrapper} style={{ position: 'relative' }}>
-                <button type="button" className={styles.formatBtn} title="Box Styling (Margins/Padding/BG)"><span className="material-icons-round">format_paint</span></button>
-                <div className={styles.boxModelPopup}>
-                    <label>Margin (px)</label>
-                    <div className={styles.row}>
-                        <div><input type="number" ref={boxRefs[prefix].mt} placeholder="Top" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].mb} placeholder="Bot" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].ml} placeholder="Lft" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].mr} placeholder="Rgt" /></div>
-                    </div>
-                    <label>Padding (px)</label>
-                    <div className={styles.row}>
-                        <div><input type="number" ref={boxRefs[prefix].pt} placeholder="Top" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].pb} placeholder="Bot" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].pl} placeholder="Lft" /></div>
-                        <div><input type="number" ref={boxRefs[prefix].pr} placeholder="Rgt" /></div>
-                    </div>
-                    <label>Block Background Color</label>
-                    <input type="color" ref={boxRefs[prefix].bgc} style={{width:'100%', height:'32px', border:'none', padding:0, cursor:'pointer'}} defaultValue="#ffffff" />
-                    <button type="button" className={styles.btnPrimary} style={{width:'100%', padding:'6px', fontSize:'0.8rem', marginTop:'8px'}} onMouseDown={e => e.preventDefault()} onClick={() => applyBoxStyle(editorRef, prefix)}>Apply Box Style</button>
-                </div>
-            </div>
-
-            <div className={styles.toolbarDivider}></div>
-            <button type="button" className={styles.formatBtn} onMouseDown={e => e.preventDefault()} onClick={() => insertLink(editorRef)} title="Insert Link"><span className="material-icons-round">link</span></button>
-            <button type="button" className={styles.formatBtn} onMouseDown={e => e.preventDefault()} onClick={() => formatText('unlink', null, editorRef)} title="Remove Link"><span className="material-icons-round">link_off</span></button>
-            <button type="button" className={styles.formatBtn} onMouseDown={e => e.preventDefault()} onClick={() => formatText('removeFormat', null, editorRef)} title="Clear Formatting"><span className="material-icons-round">format_clear</span></button>
-        </div>
-    );
+        );
+    };
 
     // Auth Overlay
     if (!isAuthenticated) {
@@ -916,7 +751,6 @@ export default function Signatures() {
             {/* Core Signatures Editor Modal */}
             {coreModalOpen && (
                 <div className={styles.modalOverlay}>
-                    {/* FIXED: Merging base profileCard with large override restores the background and scroll boundaries */}
                     <div className={`${styles.profileCard} ${styles.profileCardLarge}`}>
                         <div className={styles.modalHeader}>
                             <h2>Edit Base Templates</h2>
@@ -937,16 +771,10 @@ export default function Signatures() {
 
                         <div className={styles.inputGroup}>
                             <label>Design Editor</label>
-                            {renderToolbar(coreEditorRef, 'core')}
-                            <div 
-                                ref={coreEditorRef}
-                                className={styles.richEditor} 
-                                contentEditable={true} 
-                                placeholder="Design your base signature here..." 
-                                onMouseUp={saveSelectionObj} 
-                                onKeyUp={(e) => { handleEditorKeyDown(e); saveSelectionObj(); }} 
-                                onMouseLeave={saveSelectionObj}
-                            ></div>
+                            {renderTiptapToolbar(coreEditor)}
+                            <div className={styles.editorWrapper}>
+                                <EditorContent editor={coreEditor} />
+                            </div>
                         </div>
                         
                         <div style={{ display: 'flex', gap: '8px', marginTop: '24px' }}>
@@ -965,7 +793,6 @@ export default function Signatures() {
             {/* Compose Custom Email Modal */}
             {composeModalOpen && (
                 <div className={styles.modalOverlay}>
-                    {/* FIXED: Merging base profileCard restores the background and scroll boundaries */}
                     <div className={`${styles.profileCard} ${styles.profileCardLarge}`}>
                         <div className={styles.modalHeader}>
                             <h2 id="composeModalTitle">{composeTitle}</h2>
@@ -1008,17 +835,10 @@ export default function Signatures() {
                                 </div>
                             </div>
                             
-                            {renderToolbar(composeEditorRef, 'comp')}
-                            <div 
-                                ref={composeEditorRef}
-                                className={styles.richEditor} 
-                                contentEditable={true} 
-                                placeholder="Start typing your email here..." 
-                                onMouseUp={saveSelectionObj} 
-                                onKeyUp={(e) => { handleEditorKeyDown(e); saveSelectionObj(); }} 
-                                onInput={updateComposePreview}
-                                onMouseLeave={saveSelectionObj}
-                            ></div>
+                            {renderTiptapToolbar(composeEditor)}
+                            <div className={styles.editorWrapper}>
+                                <EditorContent editor={composeEditor} />
+                            </div>
                         </div>
                         
                         <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-muted)', marginBottom: '6px', marginLeft: '4px' }}>Live Email Preview</label>
@@ -1038,15 +858,7 @@ export default function Signatures() {
                     </div>
                 </div>
             )}
-
-            {/* Toast Notification */}
-            <div className={`${styles.toast} ${toast.show ? styles.toastShow : ''}`}>
-                <span className={`material-icons-round ${toast.type === 'error' ? styles.toastIconError : styles.toastIcon}`}>
-                    {toast.type === 'success' ? 'check_circle' : 'error_outline'}
-                </span>
-                <span>{toast.message}</span>
-            </div>
-        </div></>
-
+        </div>
+        </>
     );
 }
