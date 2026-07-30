@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Head from "next/head";
+import { toast } from "sonner"; // <-- Imported Sonner
 import styles from "../styles/Delivery.module.css";
 
 export default function DeliveryConversion() {
@@ -8,11 +9,6 @@ export default function DeliveryConversion() {
   const [passwordInput, setPasswordInput] = useState("");
   const [inputData, setInputData] = useState("");
   const [dayData, setDayData] = useState(null);
-  const [toast, setToast] = useState({
-    show: false,
-    message: "",
-    type: "success",
-  });
 
   const daysOrder = [
     "MONDAY",
@@ -30,33 +26,34 @@ export default function DeliveryConversion() {
     }
   }, []);
 
-  const showToast = (message, type = "success") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message, type }), 3000);
-  };
-
   const tryUnlock = () => {
     if (passwordInput === "0099") {
       sessionStorage.setItem("isAppAuthenticated", "true");
       setIsAuthenticated(true);
     } else {
-      showToast("Oops! Incorrect PIN", "error");
+      toast.error("Oops! Incorrect PIN"); // <-- Sonner Error
       setPasswordInput("");
     }
   };
 
   const handleConvert = () => {
     const raw = inputData.trim();
-    if (!raw) return;
+    if (!raw) {
+        toast.error("Please paste some data first"); // <-- Added safety toast
+        return;
+    }
 
     let parsedDayData = {};
     daysOrder.forEach((d) => (parsedDayData[d] = []));
 
     const rows = raw.split(/\n/);
+    let validRowsProcessed = 0;
 
     rows.forEach((row) => {
       const parts = row.split(/\t/);
       if (parts.length < 15) return;
+      
+      validRowsProcessed++;
 
       const workOrder = parts[0].trim();
       const driverId = parts[11].trim();
@@ -162,7 +159,12 @@ export default function DeliveryConversion() {
       }
     });
 
-    setDayData(parsedDayData);
+    if (validRowsProcessed === 0) {
+        toast.error("No valid data rows found to process");
+    } else {
+        setDayData(parsedDayData);
+        toast.success("Data processed successfully!");
+    }
   };
 
   const copyToClipboard = (day) => {
@@ -175,10 +177,10 @@ export default function DeliveryConversion() {
     navigator.clipboard
       .writeText(clipboardString)
       .then(() => {
-        showToast(`${day} copied flawlessly! ✨`);
+        toast.success(`${day} copied flawlessly! ✨`); // <-- Sonner Success
       })
       .catch(() => {
-        showToast("Failed to copy", "error");
+        toast.error("Failed to copy"); // <-- Sonner Error
       });
   };
 
@@ -505,20 +507,6 @@ export default function DeliveryConversion() {
               })
             )}
           </div>
-        </div>
-
-        {/* Toast Notification */}
-        <div
-          className={`${styles.toast} ${toast.show ? styles.toastShow : ""}`}
-        >
-          <span
-            className={`material-icons-round ${
-              toast.type === "error" ? styles.toastIconError : styles.toastIcon
-            }`}
-          >
-            {toast.type === "success" ? "check_circle" : "error_outline"}
-          </span>
-          <span>{toast.message}</span>
         </div>
       </div>
     </>
