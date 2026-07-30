@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import Head from "next/head";
+import { toast } from "sonner";
 import styles from "../styles/Notes.module.css";
 
 export default function NotesPage() {
@@ -15,11 +16,6 @@ export default function NotesPage() {
   const [editingIndex, setEditingIndex] = useState(-1);
 
   // UI State
-  const [toast, setToast] = useState({
-    show: false,
-    message: "",
-    type: "success",
-  });
   const [confirmModal, setConfirmModal] = useState({
     show: false,
     title: "",
@@ -29,7 +25,6 @@ export default function NotesPage() {
     onConfirm: null,
   });
 
-  const canvasRef = useRef(null);
   const noteInputRef = useRef(null);
 
   // Initialization (Auth & Load Notes)
@@ -40,152 +35,30 @@ export default function NotesPage() {
     loadNotes();
   }, []);
 
-  // WebGL Fluid Background Engine (Raw WebGL - No dependencies needed)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const gl =
-      canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (!gl) return;
-
-    const vsSource = `attribute vec2 a_position; void main() { gl_Position = vec4(a_position, 0.0, 1.0); }`;
-    const fsSource = `
-            precision highp float;
-            uniform vec2 u_resolution;
-            uniform float u_time;
-            uniform float u_theme; 
-
-            void main() {
-                vec2 st = gl_FragCoord.xy / u_resolution.xy;
-                st.x *= u_resolution.x / u_resolution.y;
-
-                vec2 p = st * 3.0;
-                
-                float len;
-                for (int i = 0; i < 3; i++) {
-                    len = length(p);
-                    p.x += cos(p.y + u_time * 0.05 + float(i)) / float(i + 1) + 0.3;
-                    p.y += sin(p.x + u_time * 0.08 + float(i)) / float(i + 1) - 1.4;
-                }
-
-                // SUBTLE Light Theme Colors
-                vec3 lightBase = vec3(0.97, 0.97, 0.98);
-                vec3 lightBlob1 = vec3(0.92, 0.94, 0.98); 
-                vec3 lightBlob2 = vec3(0.98, 0.92, 0.95); 
-                vec3 lightBlob3 = vec3(0.95, 0.93, 0.98); 
-
-                // SUBTLE Dark Theme Colors
-                vec3 darkBase = vec3(0.04, 0.04, 0.05);
-                vec3 darkBlob1 = vec3(0.06, 0.08, 0.12); 
-                vec3 darkBlob2 = vec3(0.10, 0.05, 0.08); 
-                vec3 darkBlob3 = vec3(0.08, 0.06, 0.12); 
-
-                vec3 col1 = mix(lightBlob1, darkBlob1, u_theme);
-                vec3 col2 = mix(lightBlob2, darkBlob2, u_theme);
-                vec3 col3 = mix(lightBlob3, darkBlob3, u_theme);
-                vec3 baseCol = mix(lightBase, darkBase, u_theme);
-
-                vec3 finalColor = baseCol;
-                finalColor = mix(finalColor, col1, clamp(sin(p.x) * 0.5 + 0.5, 0.0, 1.0));
-                finalColor = mix(finalColor, col2, clamp(cos(p.y) * 0.5 + 0.5, 0.0, 1.0));
-                finalColor = mix(finalColor, col3, clamp(sin(p.x + p.y) * 0.5 + 0.5, 0.0, 1.0));
-
-                gl_FragColor = vec4(finalColor, 1.0);
-            }
-        `;
-
-    function createShader(gl, type, source) {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      return shader;
-    }
-
-    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
-    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
-    gl.useProgram(program);
-
-    const positionBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([
-        -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0,
-      ]),
-      gl.STATIC_DRAW
-    );
-
-    const positionLocation = gl.getAttribLocation(program, "a_position");
-    gl.enableVertexAttribArray(positionLocation);
-    gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-
-    const timeLocation = gl.getUniformLocation(program, "u_time");
-    const resolutionLocation = gl.getUniformLocation(program, "u_resolution");
-    const themeLocation = gl.getUniformLocation(program, "u_theme");
-
-    let animationFrameId;
-    let currentThemeValue = document.body.classList.contains("dark")
-      ? 1.0
-      : 0.0;
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-    }
-
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
-
-    function renderWebGL(time) {
-      // Smoothly transition background theme on the fly
-      const targetThemeValue = document.body.classList.contains("dark")
-        ? 1.0
-        : 0.0;
-      currentThemeValue += (targetThemeValue - currentThemeValue) * 0.05;
-
-      gl.uniform1f(timeLocation, time * 0.001);
-      gl.uniform1f(themeLocation, currentThemeValue);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      animationFrameId = requestAnimationFrame(renderWebGL);
-    }
-    renderWebGL(0);
-
-    return () => {
-      window.removeEventListener("resize", resizeCanvas);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, [isAuthenticated]); // Re-run if auth state changes so canvas attaches properly
-
   // Helpers
-  const showToast = (message, type = "success") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message, type }), 2500);
-  };
-
   const tryUnlock = () => {
     if (passwordInput === "0099") {
       sessionStorage.setItem("isAppAuthenticated", "true");
       setIsAuthenticated(true);
     } else {
-      showToast("Authentication Failed", "error");
+      toast.error("Authentication Failed");
       setPasswordInput("");
     }
   };
 
   const loadNotes = () => {
-    let rawNotes = JSON.parse(localStorage.getItem("m_notes") || "[]");
-    const standardized = rawNotes.map((note) => {
-      if (typeof note === "string")
-        return { text: note, collapsed: true, hidden: false };
-      return { ...note, hidden: note.hidden || false };
-    });
-    setNotes(standardized);
+    try {
+      let rawNotes = JSON.parse(localStorage.getItem("m_notes") || "[]");
+      const standardized = rawNotes.map((note) => {
+        if (typeof note === "string")
+          return { text: note, collapsed: true, hidden: false };
+        return { ...note, hidden: note.hidden || false };
+      });
+      setNotes(standardized);
+    } catch (error) {
+      console.error("Failed to parse notes from local storage.");
+      setNotes([]);
+    }
   };
 
   // Notes Actions
@@ -207,10 +80,10 @@ export default function NotesPage() {
     let updatedNotes = [...notes];
     if (editingIndex > -1) {
       updatedNotes[editingIndex].text = text;
-      showToast("Note updated securely");
+      toast.success("Note updated securely");
     } else {
       updatedNotes.unshift({ text, collapsed: true, hidden: false });
-      showToast("Note saved");
+      toast.success("Note saved");
     }
 
     localStorage.setItem("m_notes", JSON.stringify(updatedNotes));
@@ -254,9 +127,7 @@ export default function NotesPage() {
         localStorage.setItem("m_notes", JSON.stringify(updated));
         setNotes(updated);
         setConfirmModal((prev) => ({ ...prev, show: false }));
-        showToast(
-          `Note ${currentlyHidden ? "unhidden" : "hidden"} successfully`
-        );
+        toast.success(`Note ${currentlyHidden ? "unhidden" : "hidden"} successfully`);
       },
     });
   };
@@ -275,7 +146,7 @@ export default function NotesPage() {
         localStorage.setItem("m_notes", JSON.stringify(updated));
         setNotes(updated);
         setConfirmModal((prev) => ({ ...prev, show: false }));
-        showToast("Note deleted");
+        toast.success("Note deleted");
       },
     });
   };
@@ -283,7 +154,8 @@ export default function NotesPage() {
   const copyNote = (idx) => {
     navigator.clipboard
       .writeText(notes[idx].text)
-      .then(() => showToast("Copied to clipboard"));
+      .then(() => toast.success("Copied to clipboard"))
+      .catch(() => toast.error("Failed to copy to clipboard"));
   };
 
   const visibleNotes = notes.filter((n) => !n.hidden || isShowingHidden);
@@ -294,8 +166,7 @@ export default function NotesPage() {
         <title>Notes</title>
       </Head>
       <div className={styles.pageWrapper}>
-        <canvas ref={canvasRef} className={styles.liquidCanvas}></canvas>
-
+        
         {/* Auth Overlay */}
         {!isAuthenticated && (
           <div className={styles.modalOverlay}>
@@ -538,22 +409,6 @@ export default function NotesPage() {
             </div>
           </div>
         )}
-
-        {/* Toast Notification */}
-        <div
-          className={`${styles.toast} ${toast.show ? styles.toastShow : ""}`}
-        >
-          <span
-            className="material-icons-round"
-            style={{
-              color:
-                toast.type === "error" ? "var(--ios-red)" : "var(--ios-blue)",
-            }}
-          >
-            {toast.type === "success" ? "check_circle" : "error_outline"}
-          </span>
-          <span>{toast.message}</span>
-        </div>
       </div>
     </>
   );
