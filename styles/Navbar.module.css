@@ -125,3 +125,30 @@
     background: rgba(255, 255, 255, 0.15);
     color: #f8fafc;
 }
+
+/* --- THEME TOGGLE BUTTON --- */
+.themeToggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted, #86868b); /* Hooks into your dynamic variables */
+    transition: all 0.3s ease; /* Smooth color crossfade */
+    overflow: hidden; /* Keeps the animation clean inside the button */
+}
+
+.themeToggle:hover {
+    background: var(--border-light, rgba(0, 0, 0, 0.05));
+    color: var(--text-main, #1d1d1f);
+}
+
+/* Dark Mode Overrides for the button hover */
+:global(.dark) .themeToggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+}
