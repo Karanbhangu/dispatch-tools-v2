@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
+import { toast } from 'sonner';
 import styles from '../styles/Home.module.css';
 
 export default function LoadDispatchPro() {
@@ -29,32 +30,30 @@ export default function LoadDispatchPro() {
     // Output & Saved Formats State
     const [output, setOutput] = useState("");
     const [savedFormats, setSavedFormats] = useState([]);
-    const [toast, setToast] = useState({ show: false, message: "", type: "success" });
     
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
 
-    // Initialization
+    // Initialization with safety checks
     useEffect(() => {
         if (sessionStorage.getItem("isAppAuthenticated") === "true") {
             setIsAuthenticated(true);
         }
-        setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
-        setRoutes(JSON.parse(localStorage.getItem('saved_rts')) || []);
-        setSavedFormats(JSON.parse(localStorage.getItem("saved_dispatch_formats")) || []);
+        try {
+            setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
+            setRoutes(JSON.parse(localStorage.getItem('saved_rts')) || []);
+            setSavedFormats(JSON.parse(localStorage.getItem("saved_dispatch_formats")) || []);
+        } catch (error) {
+            console.error("Failed to parse local storage data.");
+        }
     }, []);
-
-    const showToast = (message, type = "success") => {
-        setToast({ show: true, message, type });
-        setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3000);
-    };
 
     const tryUnlock = () => {
         if (passwordInput === "0099") {
             sessionStorage.setItem("isAppAuthenticated", "true");
             setIsAuthenticated(true);
         } else {
-            showToast("Incorrect Password", "error");
+            toast.error("Incorrect Password");
             setPasswordInput("");
         }
     };
@@ -81,7 +80,7 @@ export default function LoadDispatchPro() {
             localStorage.setItem('saved_locs', JSON.stringify(items));
             setCheckInLocs(items);
             setSelectedCheckIn(val);
-            showToast("Location Saved!");
+            toast.success("Location Saved!");
         }
     };
 
@@ -93,7 +92,7 @@ export default function LoadDispatchPro() {
             localStorage.setItem('saved_rts', JSON.stringify(items));
             setRoutes(items);
             setSelectedRoute(val);
-            showToast("Route Saved!");
+            toast.success("Route Saved!");
         }
     };
 
@@ -129,7 +128,7 @@ export default function LoadDispatchPro() {
     const copyOutput = () => {
         if (!output) return;
         navigator.clipboard.writeText(output).then(() => {
-            showToast("Dispatch copied to clipboard!");
+            toast.success("Dispatch copied to clipboard!");
         });
     };
 
@@ -168,11 +167,15 @@ export default function LoadDispatchPro() {
 
         const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob); 
+        const url = URL.createObjectURL(blob);
+        a.href = url; 
         a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
         a.click();
         
-        showToast("Format saved successfully!");
+        // Clean up memory
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        
+        toast.success("Format saved successfully!");
     };
 
     const applyFormat = (data) => {
@@ -206,7 +209,7 @@ export default function LoadDispatchPro() {
             }
             setSelectedRoute(data.route);
         }
-        showToast(`Loaded format: ${data.name || 'File'}`);
+        toast.success(`Loaded format: ${data.name || 'File'}`);
     };
 
     const deleteFormat = (e, index) => {
@@ -217,7 +220,7 @@ export default function LoadDispatchPro() {
             updated.splice(index, 1);
             setSavedFormats(updated);
             localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
-            showToast("Format deleted");
+            toast.success("Format deleted");
         }
     };
 
@@ -230,7 +233,7 @@ export default function LoadDispatchPro() {
                 const d = JSON.parse(ev.target.result);
                 applyFormat(d);
             } catch (err) {
-                showToast("Invalid format file", "error");
+                toast.error("Invalid format file");
             }
         };
         reader.readAsText(file);
@@ -381,7 +384,9 @@ export default function LoadDispatchPro() {
                     <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
                     <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                     <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
-                    <input type="file" ref={fileInputRef} className={styles.hidden} accept=".txt" onChange={handleFileUpload} />
+                    
+                    {/* INVISIBLE FILE INPUT: Explicit inline styling forces it to stay hidden */}
+                    <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFileUpload} />
                 </div>
 
                 <div className={styles.savedFormatsSection}>
@@ -414,14 +419,6 @@ export default function LoadDispatchPro() {
                         <div className={styles.output}>{output}</div>
                     </div>
                 )}
-            </div>
-
-            {/* Toast Notification */}
-            <div className={`${styles.toast} ${toast.show ? styles.toastShow : ''} ${toast.type === 'error' ? styles.toastError : styles.toastSuccess}`}>
-                <span className={`material-icons-round ${styles.icon}`}>
-                    {toast.type === 'success' ? 'check_circle' : 'error_outline'}
-                </span>
-                <span>{toast.message}</span>
             </div>
         </>
     );
