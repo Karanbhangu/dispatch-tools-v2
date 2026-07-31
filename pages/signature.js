@@ -94,8 +94,6 @@ const TEMPLATE_ICONS = [
 
 export default function Signatures() {
     // --- STATE ---
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [passwordInput, setPasswordInput] = useState("");
     const [isDark, setIsDark] = useState(false);
     
     // Profiles
@@ -122,10 +120,7 @@ export default function Signatures() {
 
     // --- INITIALIZATION ---
     useEffect(() => {
-        if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-            setIsAuthenticated(true);
-            initProfiles();
-        }
+        initProfiles();
 
         // Global Dark Mode listener for Jodit Editor Theme
         setIsDark(document.documentElement.classList.contains('dark'));
@@ -156,17 +151,6 @@ export default function Signatures() {
             fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
         }
     }), [isDark]);
-
-    const tryUnlock = () => {
-        if (passwordInput === "0099") {
-            sessionStorage.setItem("isAppAuthenticated", "true");
-            setIsAuthenticated(true);
-            initProfiles();
-        } else {
-            toast.error("Authentication Failed");
-            setPasswordInput("");
-        }
-    };
 
     // --- PROFILES ENGINE ---
     const initProfiles = () => {
@@ -517,31 +501,6 @@ export default function Signatures() {
         const payload = applyProfileDataToHTML(htmlString, activeProfile);
         executeCopy(payload);
     };
-
-    // Auth Overlay
-    if (!isAuthenticated) {
-        return (
-            <div className={styles.modalOverlay}>
-                <div className={styles.loginCard}>
-                    <span className="material-icons-round" style={{ fontSize: '48px', color: 'var(--ios-blue)', marginBottom: '16px', display: 'inline-block' }}>lock_person</span>
-                    <h2 style={{ color: 'var(--text-main)' }}>System Access</h2>
-                    <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '0.95rem' }}>Enter your authorization PIN to access signatures.</p>
-                    <input 
-                        type="password" 
-                        placeholder="••••" 
-                        maxLength={4} 
-                        autoFocus 
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && tryUnlock()}
-                    />
-                    <button onClick={tryUnlock} className={styles.btnPrimary} style={{ width: '100%' }}>
-                        Unlock Signatures
-                    </button>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <>
