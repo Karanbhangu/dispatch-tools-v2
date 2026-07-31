@@ -2,11 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
-import dynamic from 'next/dynamic';
 import styles from '../styles/Navbar.module.css';
-
-// FIREWALL: Dynamically import the 3D blob so Vercel's server ignores it!
-const LiquidBlob = dynamic(() => import('./LiquidBlob'), { ssr: false });
 
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
@@ -89,24 +85,20 @@ export default function Navbar() {
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                     >
-                                        {/* 3D WEBGL ACTIVE BLOB */}
+                                        {/* Solid Blue Liquid Active Blob with Animated Border */}
                                         {isActive && (
                                             <motion.div
                                                 layoutId="active-blob"
                                                 className={styles.activeBlob}
                                                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                                            >
-                                                {/* Safely loads only on the client */}
-                                                <div style={{ position: 'absolute', inset: -20, pointerEvents: 'none' }}>
-                                                    <LiquidBlob isDarkMode={isDarkMode} />
-                                                </div>
-                                            </motion.div>
+                                            />
                                         )}
 
                                         <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>
                                             {item.icon}
                                         </motion.span>
 
+                                        {/* EXPANDING TEXT CONTAINER */}
                                         <AnimatePresence initial={false}>
                                             {showText && (
                                                 <motion.div
@@ -132,6 +124,7 @@ export default function Navbar() {
                 
                 <div className={styles.divider}></div>
 
+                {/* Tactile Switch */}
                 <button 
                     className={styles.fancySwitch} 
                     onClick={toggleTheme} 
