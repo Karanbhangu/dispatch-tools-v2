@@ -14,42 +14,45 @@
 
 .navbar {
     pointer-events: auto;
-    background: var(--bg-nav, rgba(255, 255, 255, 0.75));
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border: 0.5px solid var(--border-light, rgba(0, 0, 0, 0.08));
-    padding: 10px 14px 10px 24px;
+    background: var(--bg-nav, rgba(255, 255, 255, 0.65));
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid var(--border-light, rgba(0, 0, 0, 0.08));
+    padding: 8px 12px 8px 24px;
     border-radius: var(--radius-pill, 999px);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 100%;
-    max-width: 1100px;
-    box-shadow: var(--shadow-nav, 0 4px 24px rgba(0, 0, 0, 0.06));
-    animation: slideDownNav 0.6s var(--spring, cubic-bezier(0.25, 1, 0.5, 1)) forwards;
+    width: auto; /* Hugs the content inside */
+    min-width: 300px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 1px rgba(255,255,255,0.6);
+    animation: slideDownNav 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+:global(.dark) .navbar {
+    background: rgba(28, 28, 30, 0.55);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255,255,255,0.05);
 }
 
 @keyframes slideDownNav {
-    from {
-        transform: translateY(-40px);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
+    from { transform: translateY(-40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
 }
 
 .brand {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 1.05rem;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     color: var(--text-main, #1d1d1f);
     user-select: none;
+    margin-right: 24px;
 }
+
+:global(.dark) .brand { color: #ffffff; }
 
 .brandIcon {
     font-size: 20px;
@@ -61,70 +64,78 @@
     align-items: center;
 }
 
-.navLinks {
+/* THE DYNAMIC DOCK CONTAINER */
+.navLinksContainer {
     display: flex;
     gap: 4px;
     align-items: center;
-    margin-left: 20px;
+    background: var(--bg-input, rgba(0, 0, 0, 0.04));
+    padding: 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border-light, rgba(0, 0, 0, 0.04));
 }
 
-.navLinks a {
-    color: var(--text-muted, #86868b);
-    text-decoration: none;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 8px 16px;
-    border-radius: var(--radius-pill, 999px);
-    transition: 0.3s var(--spring, cubic-bezier(0.25, 1, 0.5, 1));
+:global(.dark) .navLinksContainer {
+    background: rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.05);
 }
 
-.navLinks a:hover {
-    background: var(--border-light, rgba(0, 0, 0, 0.08));
-    color: var(--text-main, #1d1d1f);
-}
-
-.themeToggle {
-    background: var(--bg-surface, #ffffff);
-    border: 0.5px solid var(--border-light, rgba(0, 0, 0, 0.08));
-    color: var(--text-main, #1d1d1f);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+.navItem {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    color: var(--text-muted, #86868b);
+    text-decoration: none;
+    padding: 8px 12px;
+    border-radius: 999px;
     cursor: pointer;
-    transition: 0.3s var(--spring, cubic-bezier(0.25, 1, 0.5, 1));
-    margin-left: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    z-index: 1;
 }
 
-.themeToggle:hover {
-    transform: scale(1.05);
+.navIcon {
+    font-size: 18px !important;
+    z-index: 2;
+    position: relative;
 }
 
-@media (max-width: 768px) {
-    .navbar {
-        padding: 12px 20px;
-        border-radius: 20px;
-    }
-    .navLinks {
-        display: none;
-    }
-}
-/* Add this right below .navLinks a:hover */
-
-.navLinks a.active {
-    background: var(--border-light, rgba(0, 0, 0, 0.08));
-    color: var(--text-main, #1d1d1f);
+.navLabel {
+    font-size: 0.85rem;
     font-weight: 600;
+    white-space: nowrap;
+    z-index: 2;
+    position: relative;
 }
 
-/* Ensure the active state looks good in dark mode too */
-:global(.dark) .navLinks a.active {
-    background: rgba(255, 255, 255, 0.15);
-    color: #f8fafc;
+.navItem:hover:not(.active) {
+    color: var(--text-main, #1d1d1f);
 }
+
+:global(.dark) .navItem:hover:not(.active) { color: #f8fafc; }
+
+.active {
+    color: #ffffff !important;
+}
+
+/* THE LIQUID ACTIVE BACKGROUND */
+.activeBackground {
+    position: absolute;
+    inset: 0;
+    background: var(--ios-blue, #007aff);
+    border-radius: 999px;
+    z-index: 0;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+}
+
+.divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border-light, rgba(0,0,0,0.1));
+    margin: 0 12px;
+}
+
+:global(.dark) .divider { background: rgba(255,255,255,0.1); }
 
 /* --- THEME TOGGLE BUTTON --- */
 .themeToggle {
@@ -137,18 +148,27 @@
     border: none;
     cursor: pointer;
     background: transparent;
-    color: var(--text-muted, #86868b); /* Hooks into your dynamic variables */
-    transition: all 0.3s ease; /* Smooth color crossfade */
-    overflow: hidden; /* Keeps the animation clean inside the button */
+    color: var(--text-muted, #86868b);
+    transition: all 0.3s ease;
+    overflow: hidden;
 }
 
 .themeToggle:hover {
-    background: var(--border-light, rgba(0, 0, 0, 0.05));
+    background: var(--bg-hover, rgba(0, 0, 0, 0.05));
     color: var(--text-main, #1d1d1f);
 }
 
-/* Dark Mode Overrides for the button hover */
 :global(.dark) .themeToggle:hover {
     background: rgba(255, 255, 255, 0.1);
     color: #f8fafc;
+}
+
+@media (max-width: 850px) {
+    .brandText { display: none; }
+}
+
+@media (max-width: 768px) {
+    .navLinksContainer { display: none; }
+    .divider { display: none; }
+    .navbar { padding: 12px 20px; border-radius: 24px; min-width: auto; }
 }
