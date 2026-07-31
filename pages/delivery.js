@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Head from "next/head";
-import { toast } from "sonner"; // <-- Imported Sonner
+import { toast } from "sonner";
 import styles from "../styles/Delivery.module.css";
 
 export default function DeliveryConversion() {
   // State
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [passwordInput, setPasswordInput] = useState("");
   const [inputData, setInputData] = useState("");
   const [dayData, setDayData] = useState(null);
 
@@ -20,26 +18,10 @@ export default function DeliveryConversion() {
     "SUNDAY",
   ];
 
-  useEffect(() => {
-    if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const tryUnlock = () => {
-    if (passwordInput === "0099") {
-      sessionStorage.setItem("isAppAuthenticated", "true");
-      setIsAuthenticated(true);
-    } else {
-      toast.error("Oops! Incorrect PIN"); // <-- Sonner Error
-      setPasswordInput("");
-    }
-  };
-
   const handleConvert = () => {
     const raw = inputData.trim();
     if (!raw) {
-        toast.error("Please paste some data first"); // <-- Added safety toast
+        toast.error("Please paste some data first");
         return;
     }
 
@@ -177,10 +159,10 @@ export default function DeliveryConversion() {
     navigator.clipboard
       .writeText(clipboardString)
       .then(() => {
-        toast.success(`${day} copied flawlessly! ✨`); // <-- Sonner Success
+        toast.success(`${day} copied flawlessly! ✨`);
       })
       .catch(() => {
-        toast.error("Failed to copy"); // <-- Sonner Error
+        toast.error("Failed to copy");
       });
   };
 
@@ -188,62 +170,6 @@ export default function DeliveryConversion() {
   const activeDays = dayData
     ? daysOrder.filter((day) => dayData[day] && dayData[day].length > 0)
     : [];
-
-  // Auth Overlay
-  if (!isAuthenticated) {
-    return (
-      <div className={styles.modalOverlay}>
-        <div className={styles.loginCard}>
-          <span
-            className="material-icons-round"
-            style={{
-              fontSize: "54px",
-              color: "var(--primary)",
-              marginBottom: "16px",
-              display: "inline-block",
-            }}
-          >
-            lock_person
-          </span>
-          <h2
-            style={{
-              fontFamily: '"Poppins", sans-serif',
-              color: "var(--text-main)",
-              marginBottom: "8px",
-            }}
-          >
-            Secure Access
-          </h2>
-          <p
-            style={{
-              color: "var(--text-muted)",
-              marginBottom: "24px",
-              fontSize: "0.95rem",
-            }}
-          >
-            Authentication required to enter.
-          </p>
-          <input
-            type="password"
-            className={styles.loginInput}
-            placeholder="••••"
-            maxLength={4}
-            autoFocus
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && tryUnlock()}
-          />
-          <button
-            onClick={tryUnlock}
-            className={styles.btnPrimary}
-            style={{ width: "100%" }}
-          >
-            Unlock Dashboard
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <>
