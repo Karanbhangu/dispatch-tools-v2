@@ -1,1 +1,249 @@
 
+/* LoginScreen.module.css */
+
+.loginWrapper {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    z-index: 99999;
+    background: var(--bg-input, #ffffff);
+    overflow: hidden;
+}
+
+/* =========================================
+   LEFT PANEL (DARK BRANDING)
+   ========================================= */
+.brandPanel {
+    flex: 1;
+    background-color: #0b1121; /* Deep enterprise navy */
+    color: #ffffff;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle tech-grid background pattern */
+.brandBackgroundPattern {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(#2d3748 1px, transparent 1px);
+    background-size: 32px 32px;
+    opacity: 0.15;
+    z-index: 0;
+}
+
+.brandHeader, .brandContent, .statsRow {
+    position: relative;
+    z-index: 10;
+}
+
+.brandHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brandName {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.eyebrow {
+    color: #007aff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+}
+
+.headline {
+    font-size: 3.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 24px;
+    letter-spacing: -1px;
+}
+
+.subhead {
+    font-size: 1.1rem;
+    color: #94a3b8;
+    line-height: 1.6;
+    max-width: 80%;
+}
+
+.statsRow {
+    display: flex;
+    gap: 48px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 32px;
+}
+
+.statBlock h3 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.statBlock p {
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+/* =========================================
+   RIGHT PANEL (FORM)
+   ========================================= */
+.formPanel {
+    flex: 1;
+    max-width: 650px;
+    background: var(--bg-input, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+}
+
+:global(.dark) .formPanel {
+    background: #1c1c1e;
+}
+
+.formContainer {
+    width: 100%;
+    max-width: 400px;
+}
+
+.formContainer h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--text-main, #1d1d1f);
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+}
+
+.formSubtitle {
+    color: var(--text-muted, #64748b);
+    font-size: 0.95rem;
+    margin-bottom: 40px;
+}
+
+.inputGroup {
+    margin-bottom: 20px;
+}
+
+.inputWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.inputIcon {
+    position: absolute;
+    left: 16px;
+    color: var(--text-muted, #94a3b8);
+    font-size: 20px;
+}
+
+.dummyInput, .activeInput {
+    width: 100%;
+    padding: 16px 16px 16px 48px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light, #e2e8f0);
+    background: var(--bg-glass, #f8fafc);
+    color: var(--text-main, #1d1d1f);
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+:global(.dark) .dummyInput, :global(.dark) .activeInput {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.dummyInput {
+    color: var(--text-muted, #94a3b8);
+    cursor: not-allowed;
+    user-select: none;
+}
+
+.activeInput:focus {
+    border-color: #007aff;
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+    background: var(--bg-input, #ffffff);
+}
+
+.forgotPassword {
+    display: flex;
+    justify-content: flex-start;
+    margin-bottom: 32px;
+}
+
+.forgotPassword span {
+    color: #007aff;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.forgotPassword span:hover {
+    text-decoration: underline;
+}
+
+.submitBtn {
+    width: 100%;
+    background: #007aff;
+    color: white;
+    border: none;
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    transition: 0.2s ease;
+}
+
+.submitBtn:hover {
+    background: #0056b3;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+}
+
+.submitBtn:active {
+    transform: translateY(0);
+}
+
+.footerLinks {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 48px;
+    color: var(--text-muted, #94a3b8);
+    font-size: 0.75rem;
+}
+
+.dot {
+    font-size: 10px;
+}
+
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 900px) {
+    .brandPanel {
+        display: none; /* Hide branding on small screens */
+    }
+    .formPanel {
+        max-width: 100%;
+    }
+}
