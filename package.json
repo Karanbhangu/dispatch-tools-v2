@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@react-three/drei": "^9.121.3",
-    "@react-three/fiber": "^8.17.14",
+    "@react-three/fiber": "alpha", 
     "framer-motion": "^12.43.0",
     "jodit-react": "^4.1.2",
     "next": "16.2.12",
