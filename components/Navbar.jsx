@@ -10,7 +10,6 @@ const NAV_ITEMS = [
     { path: '/drivers', label: 'Drivers', icon: 'badge' },
     { path: '/drivers2', label: 'Drivers 2', icon: 'groups' },
     { path: '/delivery', label: 'Delivery', icon: 'inventory_2' },
-    // Using a safer ligature icon to prevent font-metric layout bugs
     { path: '/notes', label: 'Notes', icon: 'description' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
@@ -18,7 +17,8 @@ const NAV_ITEMS = [
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [hoveredPath, setHoveredPath] = useState(null);
+    // Track hover state for the ENTIRE navbar
+    const [isNavHovered, setIsNavHovered] = useState(false);
     const router = useRouter();
 
     useEffect(() => {
@@ -61,7 +61,9 @@ export default function Navbar() {
             <motion.nav 
                 layout 
                 className={styles.dynamicIsland}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                onMouseEnter={() => setIsNavHovered(true)}
+                onMouseLeave={() => setIsNavHovered(false)}
+                transition={{ type: "spring", stiffness: 400, damping: 32 }}
             >
                 <div className={styles.brand}>
                     <span className={`material-icons-round ${styles.brandIcon}`}>
@@ -74,19 +76,17 @@ export default function Navbar() {
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
-                            const isHovered = hoveredPath === item.path;
-                            const showText = isActive || isHovered;
+                            // Expansion logic: Always show active, OR show all if navbar is hovered
+                            const showText = isActive || isNavHovered;
 
                             return (
                                 <Link href={item.path} key={item.path} passHref legacyBehavior>
                                     <motion.a
                                         layout
                                         className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
-                                        onMouseEnter={() => setHoveredPath(item.path)}
-                                        onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                     >
-                                        {/* Premium Liquid Active Blob */}
+                                        {/* Solid Blue Liquid Active Blob */}
                                         {isActive && (
                                             <motion.div
                                                 layoutId="active-blob"
@@ -99,7 +99,7 @@ export default function Navbar() {
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* PERFECTED EXPANDING TEXT CONTAINER */}
+                                        {/* EXPANDING TEXT CONTAINER */}
                                         <AnimatePresence initial={false}>
                                             {showText && (
                                                 <motion.div
@@ -108,7 +108,7 @@ export default function Navbar() {
                                                     initial={{ width: 0, opacity: 0 }}
                                                     animate={{ width: "auto", opacity: 1 }}
                                                     exit={{ width: 0, opacity: 0 }}
-                                                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                                                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
                                                 >
                                                     <span className={styles.islandLabel}>
                                                         {item.label}
@@ -125,7 +125,7 @@ export default function Navbar() {
                 
                 <div className={styles.divider}></div>
 
-                {/* Tactile iOS-Style Switch Animation */}
+                {/* Tactile Switch */}
                 <button 
                     className={styles.fancySwitch} 
                     onClick={toggleTheme} 
