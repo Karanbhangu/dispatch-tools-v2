@@ -2,8 +2,9 @@ import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
+import LoginScreen from '../components/LoginScreen';
 import NProgress from 'nprogress';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import 'nprogress/nprogress.css';
 import '../styles/globals.css';
 
@@ -26,16 +27,30 @@ export default function MyApp({ Component, pageProps }) {
   const prevPath = useRef(router.pathname);
   const [isDark, setIsDark] = useState(false);
 
+  // --- GLOBAL AUTH STATE ---
+  const [isMounted, setIsMounted] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [passwordInput, setPasswordInput] = useState("");
+
   useEffect(() => {
+    // 1. Tell Next.js we are safely in the browser
+    setIsMounted(true);
+    
+    // 2. Check for an active session
+    if (sessionStorage.getItem("isAppAuthenticated") === "true") {
+      setIsAuthenticated(true);
+    }
+
+    // 3. Setup Dark Mode
     setIsDark(document.documentElement.classList.contains('dark'));
     const observer = new MutationObserver(() => {
       setIsDark(document.documentElement.classList.contains('dark'));
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
+    // 4. Setup Route Listeners
     const handleStart = (url) => {
       NProgress.start();
-      
       const currentPath = prevPath.current.split('?')[0];
       const nextPath = url.split('?')[0];
       
@@ -64,31 +79,29 @@ export default function MyApp({ Component, pageProps }) {
     };
   }, [router]);
 
-  const pageVariants = {
-    initial: (dir) => ({
-      opacity: 0,
-      x: dir > 0 ? 30 : -30,
-    }),
-    animate: {
-      opacity: 1,
-      x: 0,
-    },
-    exit: (dir) => ({
-      opacity: 0,
-      x: dir > 0 ? -30 : 30,
-    }),
+  // Global Unlock Function
+  const tryUnlock = () => {
+    if (passwordInput === "0099") {
+      sessionStorage.setItem("isAppAuthenticated", "true");
+      setIsAuthenticated(true);
+      toast.success("Welcome back, Dispatcher.");
+    } else {
+      toast.error("Invalid PIN. Please try again.");
+      setPasswordInput("");
+    }
   };
+
+  const pageVariants = {
+    initial: (dir) => ({ opacity: 0, x: dir > 0 ? 30 : -30 }),
+    animate: { opacity: 1, x: 0 },
+    exit: (dir) => ({ opacity: 0, x: dir > 0 ? -30 : 30 }),
+  };
+
+  // Prevent UI flashes before the browser has mounted
+  if (!isMounted) return null;
 
   return (
     <>
-      <Navbar />
-      
-      {/* 
-        FIXED TOASTS
-        - richColors: Instantly restores vibrant Green (success) and Red (error)
-        - width: 'max-content': Shrink-wraps the pill so there's no ugly empty space
-        - padding: Tighter and more balanced
-      */}
       <Toaster 
         position="top-center"
         richColors 
@@ -109,21 +122,39 @@ export default function MyApp({ Component, pageProps }) {
         }}
       />
 
-      <AnimatePresence mode="wait" custom={direction}>
-        <motion.div
-          key={router.pathname}
-          custom={direction}
-          variants={pageVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          transition={{ 
-            duration: 0.35, 
-            ease: [0.22, 1, 0.36, 1] 
-          }}
-        >
-          <Component {...pageProps} />
-        </motion.div>
+      <AnimatePresence mode="wait">
+        {!isAuthenticated ? (
+          /* SHOW LOGIN SCREEN GLOBALLY */
+          <LoginScreen 
+            key="global-login"
+            passwordInput={passwordInput}
+            setPasswordInput={setPasswordInput}
+            tryUnlock={tryUnlock}
+          />
+        ) : (
+          /* SHOW THE REST OF THE APP */
+          <motion.div 
+            key="global-app"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4 }}
+          >
+            <Navbar />
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={router.pathname}
+                custom={direction}
+                variants={pageVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Component {...pageProps} />
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+        )}
       </AnimatePresence>
     </>
   );
