@@ -1,11 +1,9 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { AnimatePresence, motion } from 'framer-motion';
-import NProgress from 'nprogress';
+import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import styles from '../styles/Navbar.module.css';
 
-// The navigation map with dedicated icons
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/load', label: 'Load', icon: 'upload_file' },
@@ -23,7 +21,6 @@ export default function Navbar() {
     const router = useRouter();
 
     useEffect(() => {
-        // Theme initialization
         const savedTheme = localStorage.getItem("app_theme") || "light";
         if (savedTheme === "dark") {
             setIsDarkMode(true);
@@ -31,7 +28,6 @@ export default function Navbar() {
             document.documentElement.classList.add("dark");
         }
 
-        // Background Auth Listener
         const checkAuth = () => {
             const authStatus = sessionStorage.getItem("isAppAuthenticated") === "true";
             setIsAuthenticated(authStatus);
@@ -39,7 +35,6 @@ export default function Navbar() {
         
         checkAuth();
         const authInterval = setInterval(checkAuth, 150);
-        
         return () => clearInterval(authInterval);
     }, []);
 
@@ -64,8 +59,8 @@ export default function Navbar() {
         <div className={styles.navbarWrapper}>
             <motion.nav 
                 layout 
-                className={styles.navbar}
-                transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
+                className={styles.dynamicIsland}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
                 <div className={styles.brand}>
                     <span className={`material-icons-round ${styles.brandIcon}`}>
@@ -74,47 +69,44 @@ export default function Navbar() {
                     <span className={styles.brandText}>Dispatch Pro</span>
                 </div>
                 
-                <div className={styles.rightContainer}>
-                    {/* DYNAMIC DOCK */}
-                    <motion.div layout className={styles.navLinksContainer}>
+                <LayoutGroup>
+                    <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
                             const isHovered = hoveredPath === item.path;
+                            const showText = isActive || isHovered;
 
                             return (
                                 <Link href={item.path} key={item.path} passHref legacyBehavior>
                                     <motion.a
                                         layout
-                                        className={`${styles.navItem} ${isActive ? styles.active : ''}`}
+                                        className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
                                         onMouseEnter={() => setHoveredPath(item.path)}
                                         onMouseLeave={() => setHoveredPath(null)}
-                                        whileHover={{ scale: 1.05 }}
-                                        whileTap={{ scale: 0.95 }}
-                                        transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                                        whileTap={{ scale: 0.9 }}
                                     >
-                                        {/* Background Liquid Indicator */}
+                                        {/* The Liquid Active Blob */}
                                         {isActive && (
                                             <motion.div
-                                                layoutId="activeNavBackground"
-                                                className={styles.activeBackground}
-                                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                                layoutId="active-blob"
+                                                className={styles.activeBlob}
+                                                transition={{ type: "spring", stiffness: 500, damping: 35 }}
                                             />
                                         )}
 
-                                        <motion.span layout className={`material-icons-round ${styles.navIcon}`}>
+                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* Expanding Text Label */}
-                                        <AnimatePresence mode="popLayout">
-                                            {(isActive || isHovered) && (
+                                        {/* Expanding text that perfectly hides its overflow */}
+                                        <AnimatePresence>
+                                            {showText && (
                                                 <motion.span
-                                                    layout
-                                                    initial={{ opacity: 0, width: 0, paddingLeft: 0, filter: "blur(4px)" }}
-                                                    animate={{ opacity: 1, width: "auto", paddingLeft: 6, filter: "blur(0px)" }}
-                                                    exit={{ opacity: 0, width: 0, paddingLeft: 0, filter: "blur(4px)" }}
-                                                    transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
-                                                    className={styles.navLabel}
+                                                    className={styles.islandLabel}
+                                                    initial={{ width: 0, opacity: 0, marginLeft: 0 }}
+                                                    animate={{ width: "auto", opacity: 1, marginLeft: 6 }}
+                                                    exit={{ width: 0, opacity: 0, marginLeft: 0 }}
+                                                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
                                                 >
                                                     {item.label}
                                                 </motion.span>
@@ -124,29 +116,45 @@ export default function Navbar() {
                                 </Link>
                             );
                         })}
-                    </motion.div>
-                    
-                    <div className={styles.divider}></div>
+                    </div>
+                </LayoutGroup>
+                
+                <div className={styles.divider}></div>
 
-                    <button 
-                        className={styles.themeToggle} 
-                        onClick={toggleTheme} 
-                        title="Toggle Theme"
+                {/* Tactile iOS-Style Switch Animation */}
+                <button 
+                    className={styles.fancySwitch} 
+                    onClick={toggleTheme} 
+                    title="Toggle Theme"
+                >
+                    <motion.div 
+                        className={styles.switchTrack}
+                        animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }}
                     >
-                        <AnimatePresence mode="wait" initial={false}>
-                            <motion.span 
-                                key={isDarkMode ? 'dark' : 'light'}
-                                initial={{ y: -20, opacity: 0, rotate: -90 }}
-                                animate={{ y: 0, opacity: 1, rotate: 0 }}
-                                exit={{ y: 20, opacity: 0, rotate: 90 }}
-                                transition={{ duration: 0.2 }}
-                                className="material-icons-round"
-                            >
-                                {isDarkMode ? 'light_mode' : 'dark_mode'}
-                            </motion.span>
-                        </AnimatePresence>
-                    </button>
-                </div>
+                        <motion.div 
+                            className={styles.switchKnob}
+                            animate={{ 
+                                x: isDarkMode ? 26 : 0,
+                                backgroundColor: isDarkMode ? '#000000' : '#ffffff'
+                            }}
+                            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                        >
+                            <AnimatePresence mode="popLayout" initial={false}>
+                                <motion.span 
+                                    key={isDarkMode ? 'dark' : 'light'}
+                                    initial={{ scale: 0.2, opacity: 0, rotate: -180 }}
+                                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                                    exit={{ scale: 0.2, opacity: 0, rotate: 180 }}
+                                    transition={{ duration: 0.25 }}
+                                    className={`material-icons-round ${styles.switchIcon}`}
+                                    style={{ color: isDarkMode ? '#ffffff' : '#1d1d1f' }}
+                                >
+                                    {isDarkMode ? 'dark_mode' : 'light_mode'}
+                                </motion.span>
+                            </AnimatePresence>
+                        </motion.div>
+                    </motion.div>
+                </button>
             </motion.nav>
         </div>
     );
