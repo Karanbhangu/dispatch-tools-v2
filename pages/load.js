@@ -3,10 +3,6 @@ import Head from 'next/head';
 import styles from '../styles/NewLoad.module.css';
 
 export default function NewLoad() {
-    // Auth State
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [passwordInput, setPasswordInput] = useState("");
-
     // Form State
     const [brokerLoad, setBrokerLoad] = useState("");
     const [broker, setBroker] = useState("");
@@ -34,25 +30,12 @@ export default function NewLoad() {
 
     // Initialization
     useEffect(() => {
-        if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-            setIsAuthenticated(true);
-        }
         setSavedFormats(JSON.parse(localStorage.getItem("saved_load_formats")) || []);
     }, []);
 
     const showToast = (message, type = "success") => {
         setToast({ show: true, message, type });
         setTimeout(() => setToast({ show: false, message, type }), 3000);
-    };
-
-    const tryUnlock = () => {
-        if (passwordInput === "0099") {
-            sessionStorage.setItem("isAppAuthenticated", "true");
-            setIsAuthenticated(true);
-        } else {
-            showToast("Incorrect PIN", "error");
-            setPasswordInput("");
-        }
     };
 
     // --- MULTI-DROP LOGIC ---
@@ -189,32 +172,6 @@ export default function NewLoad() {
             showToast("Format deleted");
         }
     };
-
-    // Render Auth Overlay
-    if (!isAuthenticated) {
-        return (
-            <div className={styles.modalOverlay}>
-                <div className={styles.loginCard}>
-                    <span className="material-icons-round" style={{ fontSize: '48px', color: 'var(--primary, #4f46e5)', marginBottom: '10px', display: 'inline-block' }}>lock_outline</span>
-                    <h2 style={{ fontFamily: '"Poppins", sans-serif', color: 'var(--text-main)' }}>Secure Access</h2>
-                    <p style={{ color: 'var(--text-muted)', marginBottom: '24px', fontSize: '0.95rem' }}>Authentication required to enter.</p>
-                    <input 
-                        type="password" 
-                        className={styles.loginInput}
-                        placeholder="••••" 
-                        maxLength={4} 
-                        autoFocus 
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && tryUnlock()}
-                    />
-                    <button onClick={tryUnlock} className={`${styles.btn} ${styles.btnPrimary}`} style={{ width: '100%' }}>
-                        Unlock Dashboard
-                    </button>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <>
