@@ -1,12 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { motion, AnimatePresence } from 'framer-motion'; // <-- Import Framer Motion
+import { AnimatePresence, motion } from 'framer-motion';
+import NProgress from 'nprogress';
 import styles from '../styles/Navbar.module.css';
+
+// The navigation map with dedicated icons
+const NAV_ITEMS = [
+    { path: '/', label: 'Home', icon: 'home' },
+    { path: '/load', label: 'Load', icon: 'upload_file' },
+    { path: '/drivers', label: 'Drivers', icon: 'badge' },
+    { path: '/drivers2', label: 'Drivers 2', icon: 'groups' },
+    { path: '/delivery', label: 'Delivery', icon: 'inventory_2' },
+    { path: '/notes', label: 'Notes', icon: 'edit_document' },
+    { path: '/signature', label: 'Signatures', icon: 'draw' }
+];
 
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [hoveredPath, setHoveredPath] = useState(null);
     const router = useRouter();
 
     useEffect(() => {
@@ -45,39 +58,81 @@ export default function Navbar() {
         localStorage.setItem("app_theme", newTheme);
     };
 
-    const getLinkClass = (path) => {
-        return router.pathname === path ? styles.active : "";
-    };
-
     if (!isAuthenticated) return null;
 
     return (
         <div className={styles.navbarWrapper}>
-            <nav className={styles.navbar}>
+            <motion.nav 
+                layout 
+                className={styles.navbar}
+                transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
+            >
                 <div className={styles.brand}>
                     <span className={`material-icons-round ${styles.brandIcon}`}>
                         local_shipping
                     </span>
-                    Dispatch Pro
+                    <span className={styles.brandText}>Dispatch Pro</span>
                 </div>
                 
                 <div className={styles.rightContainer}>
-                    <div className={styles.navLinks}>
-                        <Link href="/" className={getLinkClass('/')}>Home</Link>
-                        <Link href="/load" className={getLinkClass('/load')}>Load</Link>
-                        <Link href="/drivers" className={getLinkClass('/drivers')}>Drivers</Link>
-                        <Link href="/drivers2" className={getLinkClass('/drivers2')}>Drivers 2</Link>
-                        <Link href="/delivery" className={getLinkClass('/delivery')}>Delivery</Link>
-                        <Link href="/notes" className={getLinkClass('/notes')}>Notes</Link>
-                        <Link href="/signature" className={getLinkClass('/signature')}>Signatures</Link>
-                    </div>
+                    {/* DYNAMIC DOCK */}
+                    <motion.div layout className={styles.navLinksContainer}>
+                        {NAV_ITEMS.map((item) => {
+                            const isActive = router.pathname === item.path;
+                            const isHovered = hoveredPath === item.path;
+
+                            return (
+                                <Link href={item.path} key={item.path} passHref legacyBehavior>
+                                    <motion.a
+                                        layout
+                                        className={`${styles.navItem} ${isActive ? styles.active : ''}`}
+                                        onMouseEnter={() => setHoveredPath(item.path)}
+                                        onMouseLeave={() => setHoveredPath(null)}
+                                        whileHover={{ scale: 1.05 }}
+                                        whileTap={{ scale: 0.95 }}
+                                        transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                                    >
+                                        {/* Background Liquid Indicator */}
+                                        {isActive && (
+                                            <motion.div
+                                                layoutId="activeNavBackground"
+                                                className={styles.activeBackground}
+                                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                            />
+                                        )}
+
+                                        <motion.span layout className={`material-icons-round ${styles.navIcon}`}>
+                                            {item.icon}
+                                        </motion.span>
+
+                                        {/* Expanding Text Label */}
+                                        <AnimatePresence mode="popLayout">
+                                            {(isActive || isHovered) && (
+                                                <motion.span
+                                                    layout
+                                                    initial={{ opacity: 0, width: 0, paddingLeft: 0, filter: "blur(4px)" }}
+                                                    animate={{ opacity: 1, width: "auto", paddingLeft: 6, filter: "blur(0px)" }}
+                                                    exit={{ opacity: 0, width: 0, paddingLeft: 0, filter: "blur(4px)" }}
+                                                    transition={{ type: "spring", bounce: 0.15, duration: 0.4 }}
+                                                    className={styles.navLabel}
+                                                >
+                                                    {item.label}
+                                                </motion.span>
+                                            )}
+                                        </AnimatePresence>
+                                    </motion.a>
+                                </Link>
+                            );
+                        })}
+                    </motion.div>
                     
+                    <div className={styles.divider}></div>
+
                     <button 
                         className={styles.themeToggle} 
                         onClick={toggleTheme} 
                         title="Toggle Theme"
                     >
-                        {/* FRAMER MOTION ANIMATED ICON */}
                         <AnimatePresence mode="wait" initial={false}>
                             <motion.span 
                                 key={isDarkMode ? 'dark' : 'light'}
@@ -92,7 +147,7 @@ export default function Navbar() {
                         </AnimatePresence>
                     </button>
                 </div>
-            </nav>
+            </motion.nav>
         </div>
     );
 }
