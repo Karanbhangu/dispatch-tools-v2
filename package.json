@@ -8,9 +8,9 @@
     "start": "next start",
     "lint": "eslint"
   },
-  "dependencies": {
+ "dependencies": {
     "@react-three/drei": "^9.121.3",
-    "@react-three/fiber": "alpha", 
+    "@react-three/fiber": "rc",
     "framer-motion": "^12.43.0",
     "jodit-react": "^4.1.2",
     "next": "16.2.12",
