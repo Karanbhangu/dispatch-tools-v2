@@ -12,26 +12,32 @@
     pointer-events: none;
 }
 
-/* The Core Island */
+/* The Core Island - Deep Frost Glass */
 .dynamicIsland {
     pointer-events: auto;
-    background: var(--bg-nav, rgba(255, 255, 255, 0.7));
-    backdrop-filter: blur(48px) saturate(200%);
-    -webkit-backdrop-filter: blur(48px) saturate(200%);
-    border: 1px solid var(--border-light, rgba(0, 0, 0, 0.08));
+    background: rgba(255, 255, 255, 0.35); /* Translucent base */
+    backdrop-filter: blur(48px) saturate(250%);
+    -webkit-backdrop-filter: blur(48px) saturate(250%);
+    border: 1px solid rgba(255, 255, 255, 0.5); /* Frosty white border */
     padding: 6px 12px 6px 24px;
     border-radius: 999px;
     display: flex;
     align-items: center;
     width: max-content;
-    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.15), inset 0 1px 1px rgba(255,255,255,0.8);
+    box-shadow: 
+        0 24px 48px -12px rgba(0, 0, 0, 0.15), 
+        inset 0 1px 2px rgba(255,255,255,0.8), /* Top glass bevel */
+        inset 0 -1px 1px rgba(0,0,0,0.05); /* Bottom depth */
     animation: slideDownNav 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 :global(.dark) .dynamicIsland {
-    background: rgba(28, 28, 30, 0.75);
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255,255,255,0.08);
+    background: rgba(20, 20, 22, 0.45);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 
+        0 24px 48px -12px rgba(0, 0, 0, 0.6), 
+        inset 0 1px 1px rgba(255,255,255,0.2),
+        inset 0 -1px 1px rgba(0,0,0,0.3);
 }
 
 @keyframes slideDownNav {
@@ -86,10 +92,6 @@
     position: relative;
 }
 
-/* 
-   THE FIX: Separate the wrapper from the text. 
-   Framer Motion perfectly measures the hidden span width now. 
-*/
 .labelWrapper {
     overflow: hidden;
     display: flex;
@@ -102,7 +104,7 @@
 .islandLabel {
     font-size: 0.9rem;
     font-weight: 600;
-    padding-left: 8px; /* Padding applied inside, so width=0 fully collapses */
+    padding-left: 8px; 
     display: block;
 }
 
@@ -120,19 +122,19 @@
     color: #ffffff !important;
 }
 
-/* Premium Fluid Blob Background */
+/* Clean, Solid Blue Active Blob */
 .activeBlob {
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, #007aff 0%, #0056b3 100%);
+    background: var(--ios-blue, #007aff);
     border-radius: 999px;
     z-index: 0;
-    box-shadow: 0 4px 14px rgba(0, 122, 255, 0.35), inset 0 1px 1px rgba(255,255,255,0.25);
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35);
 }
 
 :global(.dark) .activeBlob {
-    background: linear-gradient(135deg, #0a84ff 0%, #0062cc 100%);
-    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.4), inset 0 1px 1px rgba(255,255,255,0.15);
+    background: var(--ios-blue, #0a84ff);
+    box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35);
 }
 
 .divider {
