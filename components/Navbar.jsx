@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { MeshTransmissionMaterial, Environment, Sphere } from '@react-three/drei';
 import styles from '../styles/Navbar.module.css';
 
 const NAV_ITEMS = [
@@ -14,10 +16,51 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
+/* 
+  =========================================
+  3D LIQUID GLASS BLOB COMPONENT
+  =========================================
+*/
+function LiquidGlassMesh({ isDarkMode }) {
+    const meshRef = useRef();
+
+    // Animates the glass droplet constantly, giving it a subtle breathing/liquid motion
+    useFrame((state) => {
+        const t = state.clock.getElapsedTime();
+        meshRef.current.rotation.y = Math.sin(t / 2) * 0.15;
+        meshRef.current.rotation.x = Math.cos(t / 2) * 0.15;
+        meshRef.current.position.y = Math.sin(t * 3) * 0.05;
+    });
+
+    return (
+        <>
+            {/* Hidden lighting environment so the glass has something to reflect */}
+            <Environment preset="city" />
+            
+            {/* The physical 3D shape, squashed into a pill */}
+            <Sphere ref={meshRef} args={[1.2, 64, 64]} scale={[1.8, 0.7, 0.5]}>
+                <MeshTransmissionMaterial
+                    backside
+                    samples={4}
+                    thickness={2}
+                    chromaticAberration={0.06} /* Adds the rainbow splitting effect at the edges */
+                    anisotropy={0.1}
+                    distortion={0.3} /* The liquid melting factor */
+                    distortionScale={0.5}
+                    temporalDistortion={0.1} /* Animates the internal distortion */
+                    color={isDarkMode ? '#0a84ff' : '#007aff'}
+                    transmission={1} /* 100% Glass */
+                    roughness={0.15} /* Slight frostiness */
+                    ior={1.5} /* Index of Refraction (standard glass) */
+                />
+            </Sphere>
+        </>
+    );
+}
+
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    // Track hover state for individual items
     const [hoveredPath, setHoveredPath] = useState(null);
     const router = useRouter();
 
@@ -74,7 +117,6 @@ export default function Navbar() {
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
-                            // Reverted to individual expansion logic
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
 
@@ -87,20 +129,27 @@ export default function Navbar() {
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                     >
-                                        {/* Solid Blue Liquid Active Blob with Animated Border */}
+                                        {/* 3D WEBGL ACTIVE BLOB */}
                                         {isActive && (
                                             <motion.div
                                                 layoutId="active-blob"
                                                 className={styles.activeBlob}
                                                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                                            />
+                                            >
+                                                {/* The Canvas creates a WebGL context perfectly sized to the active tab */}
+                                                <div style={{ position: 'absolute', inset: -20, pointerEvents: 'none' }}>
+                                                    <Canvas camera={{ position: [0, 0, 4], fov: 40 }}>
+                                                        <LiquidGlassMesh isDarkMode={isDarkMode} />
+                                                    </Canvas>
+                                                </div>
+                                            </motion.div>
                                         )}
 
                                         <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* EXPANDING TEXT CONTAINER with better spacing */}
+                                        {/* EXPANDING TEXT CONTAINER */}
                                         <AnimatePresence initial={false}>
                                             {showText && (
                                                 <motion.div
