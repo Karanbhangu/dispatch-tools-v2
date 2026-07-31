@@ -10,7 +10,8 @@ const NAV_ITEMS = [
     { path: '/drivers', label: 'Drivers', icon: 'badge' },
     { path: '/drivers2', label: 'Drivers 2', icon: 'groups' },
     { path: '/delivery', label: 'Delivery', icon: 'inventory_2' },
-    { path: '/notes', label: 'Notes', icon: 'edit_document' },
+    // Using a safer ligature icon to prevent font-metric layout bugs
+    { path: '/notes', label: 'Notes', icon: 'description' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
@@ -83,14 +84,14 @@ export default function Navbar() {
                                         className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
                                         onMouseEnter={() => setHoveredPath(item.path)}
                                         onMouseLeave={() => setHoveredPath(null)}
-                                        whileTap={{ scale: 0.9 }}
+                                        whileTap={{ scale: 0.92 }}
                                     >
-                                        {/* The Liquid Active Blob */}
+                                        {/* Premium Liquid Active Blob */}
                                         {isActive && (
                                             <motion.div
                                                 layoutId="active-blob"
                                                 className={styles.activeBlob}
-                                                transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                                transition={{ type: "spring", stiffness: 400, damping: 30 }}
                                             />
                                         )}
 
@@ -98,18 +99,21 @@ export default function Navbar() {
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* Expanding text that perfectly hides its overflow */}
-                                        <AnimatePresence>
+                                        {/* PERFECTED EXPANDING TEXT CONTAINER */}
+                                        <AnimatePresence initial={false}>
                                             {showText && (
-                                                <motion.span
-                                                    className={styles.islandLabel}
-                                                    initial={{ width: 0, opacity: 0, marginLeft: 0 }}
-                                                    animate={{ width: "auto", opacity: 1, marginLeft: 6 }}
-                                                    exit={{ width: 0, opacity: 0, marginLeft: 0 }}
-                                                    transition={{ type: "spring", stiffness: 500, damping: 35 }}
+                                                <motion.div
+                                                    layout
+                                                    className={styles.labelWrapper}
+                                                    initial={{ width: 0, opacity: 0 }}
+                                                    animate={{ width: "auto", opacity: 1 }}
+                                                    exit={{ width: 0, opacity: 0 }}
+                                                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
                                                 >
-                                                    {item.label}
-                                                </motion.span>
+                                                    <span className={styles.islandLabel}>
+                                                        {item.label}
+                                                    </span>
+                                                </motion.div>
                                             )}
                                         </AnimatePresence>
                                     </motion.a>
@@ -129,25 +133,26 @@ export default function Navbar() {
                 >
                     <motion.div 
                         className={styles.switchTrack}
-                        animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }}
+                        animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }}
+                        transition={{ duration: 0.3 }}
                     >
                         <motion.div 
                             className={styles.switchKnob}
                             animate={{ 
-                                x: isDarkMode ? 26 : 0,
-                                backgroundColor: isDarkMode ? '#000000' : '#ffffff'
+                                x: isDarkMode ? 28 : 0,
+                                backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff'
                             }}
-                            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 35 }}
                         >
                             <AnimatePresence mode="popLayout" initial={false}>
                                 <motion.span 
                                     key={isDarkMode ? 'dark' : 'light'}
-                                    initial={{ scale: 0.2, opacity: 0, rotate: -180 }}
+                                    initial={{ scale: 0.5, opacity: 0, rotate: -90 }}
                                     animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                                    exit={{ scale: 0.2, opacity: 0, rotate: 180 }}
-                                    transition={{ duration: 0.25 }}
+                                    exit={{ scale: 0.5, opacity: 0, rotate: 90 }}
+                                    transition={{ duration: 0.2 }}
                                     className={`material-icons-round ${styles.switchIcon}`}
-                                    style={{ color: isDarkMode ? '#ffffff' : '#1d1d1f' }}
+                                    style={{ color: isDarkMode ? '#ffffff' : '#007aff' }}
                                 >
                                     {isDarkMode ? 'dark_mode' : 'light_mode'}
                                 </motion.span>
