@@ -12,13 +12,13 @@
     pointer-events: none;
 }
 
-/* The Core Island - Deep Frost Glass */
+/* Frosty Glass Island */
 .dynamicIsland {
     pointer-events: auto;
-    background: rgba(255, 255, 255, 0.35); /* Translucent base */
-    backdrop-filter: blur(48px) saturate(250%);
-    -webkit-backdrop-filter: blur(48px) saturate(250%);
-    border: 1px solid rgba(255, 255, 255, 0.5); /* Frosty white border */
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(48px) saturate(200%);
+    -webkit-backdrop-filter: blur(48px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
     padding: 6px 12px 6px 24px;
     border-radius: 999px;
     display: flex;
@@ -26,13 +26,13 @@
     width: max-content;
     box-shadow: 
         0 24px 48px -12px rgba(0, 0, 0, 0.15), 
-        inset 0 1px 2px rgba(255,255,255,0.8), /* Top glass bevel */
-        inset 0 -1px 1px rgba(0,0,0,0.05); /* Bottom depth */
+        inset 0 1px 2px rgba(255,255,255,0.8), 
+        inset 0 -1px 1px rgba(0,0,0,0.05); 
     animation: slideDownNav 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 :global(.dark) .dynamicIsland {
-    background: rgba(20, 20, 22, 0.45);
+    background: rgba(20, 20, 22, 0.55);
     border-color: rgba(255, 255, 255, 0.15);
     box-shadow: 
         0 24px 48px -12px rgba(0, 0, 0, 0.6), 
@@ -92,6 +92,7 @@
     position: relative;
 }
 
+/* Spacing fix: added more padding-left so it isn't so close to the icon */
 .labelWrapper {
     overflow: hidden;
     display: flex;
@@ -104,7 +105,7 @@
 .islandLabel {
     font-size: 0.9rem;
     font-weight: 600;
-    padding-left: 8px; 
+    padding-left: 12px; /* Increased from 8px for better breathing room */
     display: block;
 }
 
@@ -122,7 +123,7 @@
     color: #ffffff !important;
 }
 
-/* Clean, Solid Blue Active Blob */
+/* Clean, Solid Blue Active Blob with Animated Darker Border */
 .activeBlob {
     position: absolute;
     inset: 0;
@@ -130,11 +131,26 @@
     border-radius: 999px;
     z-index: 0;
     box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35);
+    border: 1px solid #0056b3; /* Darker blue initial state */
+    animation: breathingBorder 2.5s infinite alternate ease-in-out;
 }
 
 :global(.dark) .activeBlob {
-    background: var(--ios-blue, #0a84ff);
+    background: #0a84ff;
     box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35);
+    border: 1px solid #005bb5;
+    animation: breathingBorderDark 2.5s infinite alternate ease-in-out;
+}
+
+/* The Animated Border Keyframes */
+@keyframes breathingBorder {
+    0% { border-color: #0056b3; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35), 0 0 0px rgba(0, 86, 179, 0); }
+    100% { border-color: #003d82; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.35), 0 0 8px rgba(0, 61, 130, 0.6); }
+}
+
+@keyframes breathingBorderDark {
+    0% { border-color: #005bb5; box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35), 0 0 0px rgba(0, 91, 181, 0); }
+    100% { border-color: #003d82; box-shadow: 0 4px 12px rgba(10, 132, 255, 0.35), 0 0 8px rgba(0, 61, 130, 0.8); }
 }
 
 .divider {
