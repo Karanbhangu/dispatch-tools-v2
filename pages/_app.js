@@ -101,6 +101,11 @@ export default function MyApp({ Component, pageProps }) {
       <Toaster 
         position="top-center"
         toastOptions={{
+          // Maps internal states to your custom CSS in globals.css
+          classNames: {
+            success: 'sonner-toast-success',
+            error: 'sonner-toast-error',
+          },
           style: {
             background: isDark ? 'rgba(30, 30, 32, 0.75)' : 'rgba(255, 255, 255, 0.85)',
             backdropFilter: 'blur(24px) saturate(200%)',
