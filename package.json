@@ -8,9 +8,7 @@
     "start": "next start",
     "lint": "eslint"
   },
- "dependencies": {
-    "@react-three/drei": "^9.121.3",
-    "@react-three/fiber": "rc",
+  "dependencies": {
     "framer-motion": "^12.43.0",
     "jodit-react": "^4.1.2",
     "next": "16.2.12",
@@ -18,8 +16,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-icons": "^5.7.0",
-    "sonner": "^1.5.0",
-    "three": "^0.172.0"
+    "sonner": "^1.5.0"
   },
   "devDependencies": {
     "eslint": "^9",
