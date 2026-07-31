@@ -4,10 +4,6 @@ import { toast } from 'sonner';
 import styles from '../styles/Home.module.css';
 
 export default function LoadDispatchPro() {
-    // Auth State
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [passwordInput, setPasswordInput] = useState("");
-
     // Form State
     const [pickupDate, setPickupDate] = useState("");
     const [pickupTime, setPickupTime] = useState("");
@@ -36,9 +32,6 @@ export default function LoadDispatchPro() {
 
     // Initialization with safety checks
     useEffect(() => {
-        if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-            setIsAuthenticated(true);
-        }
         try {
             setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
             setRoutes(JSON.parse(localStorage.getItem('saved_rts')) || []);
@@ -47,16 +40,6 @@ export default function LoadDispatchPro() {
             console.error("Failed to parse local storage data.");
         }
     }, []);
-
-    const tryUnlock = () => {
-        if (passwordInput === "0099") {
-            sessionStorage.setItem("isAppAuthenticated", "true");
-            setIsAuthenticated(true);
-        } else {
-            toast.error("Incorrect Password");
-            setPasswordInput("");
-        }
-    };
 
     // Drop Handlers
     const addDrop = () => {
@@ -239,30 +222,6 @@ export default function LoadDispatchPro() {
         reader.readAsText(file);
         e.target.value = null; // Reset input
     };
-
-    // Render Auth Overlay if not authenticated
-    if (!isAuthenticated) {
-        return (
-            <div className={styles.modalOverlay}>
-                <div className={styles.loginCard}>
-                    <span className="material-icons-round" style={{ fontSize: '48px', color: 'var(--primary)', marginBottom: '10px' }}>lock_outline</span>
-                    <h2>System Access</h2>
-                    <input 
-                        type="password" 
-                        className={`${styles.input} ${styles.loginInput}`}
-                        placeholder="••••" 
-                        autoFocus 
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        onKeyPress={(e) => e.key === 'Enter' && tryUnlock()}
-                    />
-                    <button onClick={tryUnlock} className={styles.mainBtn} style={{ width: '100%', background: 'var(--text-main)' }}>
-                        Unlock Dashboard
-                    </button>
-                </div>
-            </div>
-        );
-    }
 
     return (
         <>
