@@ -17,8 +17,8 @@ const NAV_ITEMS = [
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    // Track hover state for the ENTIRE navbar
-    const [isNavHovered, setIsNavHovered] = useState(false);
+    // Track hover state for individual items
+    const [hoveredPath, setHoveredPath] = useState(null);
     const router = useRouter();
 
     useEffect(() => {
@@ -61,9 +61,7 @@ export default function Navbar() {
             <motion.nav 
                 layout 
                 className={styles.dynamicIsland}
-                onMouseEnter={() => setIsNavHovered(true)}
-                onMouseLeave={() => setIsNavHovered(false)}
-                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
                 <div className={styles.brand}>
                     <span className={`material-icons-round ${styles.brandIcon}`}>
@@ -76,17 +74,20 @@ export default function Navbar() {
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
-                            // Expansion logic: Always show active, OR show all if navbar is hovered
-                            const showText = isActive || isNavHovered;
+                            // Reverted to individual expansion logic
+                            const isHovered = hoveredPath === item.path;
+                            const showText = isActive || isHovered;
 
                             return (
                                 <Link href={item.path} key={item.path} passHref legacyBehavior>
                                     <motion.a
                                         layout
                                         className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
+                                        onMouseEnter={() => setHoveredPath(item.path)}
+                                        onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                     >
-                                        {/* Solid Blue Liquid Active Blob */}
+                                        {/* Solid Blue Liquid Active Blob with Animated Border */}
                                         {isActive && (
                                             <motion.div
                                                 layoutId="active-blob"
@@ -99,7 +100,7 @@ export default function Navbar() {
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* EXPANDING TEXT CONTAINER */}
+                                        {/* EXPANDING TEXT CONTAINER with better spacing */}
                                         <AnimatePresence initial={false}>
                                             {showText && (
                                                 <motion.div
