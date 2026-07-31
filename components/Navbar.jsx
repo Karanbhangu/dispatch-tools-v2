@@ -1,10 +1,12 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { MeshTransmissionMaterial, Environment, Sphere } from '@react-three/drei';
+import dynamic from 'next/dynamic';
 import styles from '../styles/Navbar.module.css';
+
+// FIREWALL: Dynamically import the 3D blob so Vercel's server ignores it!
+const LiquidBlob = dynamic(() => import('./LiquidBlob'), { ssr: false });
 
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
@@ -15,48 +17,6 @@ const NAV_ITEMS = [
     { path: '/notes', label: 'Notes', icon: 'description' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
-
-/* 
-  =========================================
-  3D LIQUID GLASS BLOB COMPONENT
-  =========================================
-*/
-function LiquidGlassMesh({ isDarkMode }) {
-    const meshRef = useRef();
-
-    // Animates the glass droplet constantly, giving it a subtle breathing/liquid motion
-    useFrame((state) => {
-        const t = state.clock.getElapsedTime();
-        meshRef.current.rotation.y = Math.sin(t / 2) * 0.15;
-        meshRef.current.rotation.x = Math.cos(t / 2) * 0.15;
-        meshRef.current.position.y = Math.sin(t * 3) * 0.05;
-    });
-
-    return (
-        <>
-            {/* Hidden lighting environment so the glass has something to reflect */}
-            <Environment preset="city" />
-            
-            {/* The physical 3D shape, squashed into a pill */}
-            <Sphere ref={meshRef} args={[1.2, 64, 64]} scale={[1.8, 0.7, 0.5]}>
-                <MeshTransmissionMaterial
-                    backside
-                    samples={4}
-                    thickness={2}
-                    chromaticAberration={0.06} /* Adds the rainbow splitting effect at the edges */
-                    anisotropy={0.1}
-                    distortion={0.3} /* The liquid melting factor */
-                    distortionScale={0.5}
-                    temporalDistortion={0.1} /* Animates the internal distortion */
-                    color={isDarkMode ? '#0a84ff' : '#007aff'}
-                    transmission={1} /* 100% Glass */
-                    roughness={0.15} /* Slight frostiness */
-                    ior={1.5} /* Index of Refraction (standard glass) */
-                />
-            </Sphere>
-        </>
-    );
-}
 
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
@@ -136,11 +96,9 @@ export default function Navbar() {
                                                 className={styles.activeBlob}
                                                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
                                             >
-                                                {/* The Canvas creates a WebGL context perfectly sized to the active tab */}
+                                                {/* Safely loads only on the client */}
                                                 <div style={{ position: 'absolute', inset: -20, pointerEvents: 'none' }}>
-                                                    <Canvas camera={{ position: [0, 0, 4], fov: 40 }}>
-                                                        <LiquidGlassMesh isDarkMode={isDarkMode} />
-                                                    </Canvas>
+                                                    <LiquidBlob isDarkMode={isDarkMode} />
                                                 </div>
                                             </motion.div>
                                         )}
@@ -149,7 +107,6 @@ export default function Navbar() {
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* EXPANDING TEXT CONTAINER */}
                                         <AnimatePresence initial={false}>
                                             {showText && (
                                                 <motion.div
@@ -175,7 +132,6 @@ export default function Navbar() {
                 
                 <div className={styles.divider}></div>
 
-                {/* Tactile Switch */}
                 <button 
                     className={styles.fancySwitch} 
                     onClick={toggleTheme} 
