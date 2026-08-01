@@ -1,0 +1,46 @@
+.clockDock {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 9000;
+    pointer-events: none;
+}
+
+.clockCard {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-light, rgba(0,0,0,0.1));
+    padding: 10px 16px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    box-shadow: 0 8px 24px -6px rgba(0,0,0,0.1);
+    pointer-events: auto;
+}
+
+:global(.dark) .clockCard {
+    background: rgba(28, 28, 30, 0.85);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 24px -6px rgba(0,0,0,0.4);
+}
+
+.clockName {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #007aff;
+    margin-bottom: 2px;
+}
+
+.clockTime {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-main, #1d1d1f);
+    font-variant-numeric: tabular-nums;
+}
+:global(.dark) .clockTime { color: #ffffff; }
