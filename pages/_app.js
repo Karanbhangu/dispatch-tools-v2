@@ -51,6 +51,7 @@ export default function MyApp({ Component, pageProps }) {
     }
   };
 
+  // 1. AUTHENTICATION CHECK (Only runs once on initial load)
   useEffect(() => {
     setIsMounted(true);
     
@@ -67,6 +68,13 @@ export default function MyApp({ Component, pageProps }) {
     // Listen for live updates from Profile Settings
     window.addEventListener('preferencesUpdated', loadPreferences);
 
+    return () => {
+      window.removeEventListener('preferencesUpdated', loadPreferences);
+    };
+  }, []); // <-- Empty array means this ONLY runs once!
+
+  // 2. ROUTER & ANIMATION LOGIC (Runs on page changes)
+  useEffect(() => {
     const handleStart = (url) => {
       NProgress.start();
       const currentPath = prevPath.current.split('?')[0];
@@ -84,7 +92,6 @@ export default function MyApp({ Component, pageProps }) {
     router.events.on('routeChangeError', handleStop);
 
     return () => {
-      window.removeEventListener('preferencesUpdated', loadPreferences);
       router.events.off('routeChangeStart', handleStart);
       router.events.off('routeChangeComplete', handleStop);
       router.events.off('routeChangeError', handleStop);
