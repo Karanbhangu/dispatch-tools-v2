@@ -28,25 +28,29 @@ export default function FloatingClocks() {
     return (
         <motion.div 
             className={styles.clockDock}
-            initial={{ y: 50, opacity: 0, x: '-50%' }}
-            animate={{ y: 0, opacity: 1, x: '-50%' }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            initial={{ y: 50, opacity: 0, x: '-50%', scale: 0.9 }}
+            animate={{ y: 0, opacity: 1, x: '-50%', scale: 1 }}
+            transition={{ type: "spring", stiffness: 400, damping: 25 }}
         >
             <AnimatePresence>
                 {timezones.map((tz, index) => {
+                    // Handle both new custom object format and old string format safely
+                    const zoneId = typeof tz === 'object' ? tz.id : tz;
+                    const displayName = typeof tz === 'object' ? tz.name : (tz.split('/')[1]?.replace('_', ' ') || tz);
+
                     const timeString = new Intl.DateTimeFormat('en-US', {
-                        timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true
+                        timeZone: zoneId, hour: '2-digit', minute: '2-digit', hour12: true
                     }).format(currentTime);
 
-                    const cleanName = tz.split('/')[1]?.replace('_', ' ') || tz;
-
                     return (
-                        <Fragment key={tz}>
+                        <Fragment key={zoneId}>
                             <div className={styles.clockItem}>
-                                <span className={styles.clockName}>{cleanName}</span>
+                                <div className={styles.clockNameRow}>
+                                    <span className={styles.pulseDot}></span>
+                                    <span className={styles.clockName}>{displayName}</span>
+                                </div>
                                 <span className={styles.clockTime}>{timeString}</span>
                             </div>
-                            {/* Add a divider between clocks, but not after the last one */}
                             {index < timezones.length - 1 && <div className={styles.divider}></div>}
                         </Fragment>
                     );
