@@ -1,4 +1,3 @@
-
 /* LoginScreen.module.css */
 
 .loginWrapper {
@@ -13,11 +12,11 @@
 }
 
 /* =========================================
-   LEFT PANEL (DARK BRANDING)
+   LEFT PANEL (BRANDING & DRIFTING ICONS)
    ========================================= */
 .brandPanel {
-    flex: 1;
-    background-color: #0b1121; /* Deep enterprise navy */
+    flex: 1.1;
+    background-color: #070d1a;
     color: #ffffff;
     padding: 48px;
     display: flex;
@@ -27,17 +26,41 @@
     overflow: hidden;
 }
 
-/* Subtle tech-grid background pattern */
 .brandBackgroundPattern {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(#2d3748 1px, transparent 1px);
-    background-size: 32px 32px;
-    opacity: 0.15;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
     z-index: 0;
 }
 
-.brandHeader, .brandContent, .statsRow {
+/* Drifting Icon Animations */
+.animationLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.driftingIconWrapper {
+    position: absolute;
+    animation: floatIcon ease-in-out infinite alternate;
+    opacity: 0.2;
+}
+
+.driftingIcon {
+    font-size: 42px;
+    color: #007aff;
+    filter: drop-shadow(0 0 10px rgba(0, 122, 255, 0.4));
+}
+
+@keyframes floatIcon {
+    0% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+    100% { transform: translateY(-40px) translateX(25px) rotate(10deg); }
+}
+
+.brandHeader, .brandContent, .brandFooter {
     position: relative;
     z-index: 10;
 }
@@ -45,96 +68,117 @@
 .brandHeader {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
 }
 
 .brandName {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-}
-
-.eyebrow {
-    color: #007aff;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    margin-bottom: 16px;
+    letter-spacing: 1px;
     text-transform: uppercase;
 }
 
 .headline {
-    font-size: 3.5rem;
+    font-size: 3rem;
     font-weight: 700;
-    line-height: 1.1;
-    margin-bottom: 24px;
+    line-height: 1.15;
+    margin-bottom: 28px;
     letter-spacing: -1px;
+    background: linear-gradient(to right, #ffffff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    max-width: 540px;
 }
 
-.subhead {
-    font-size: 1.1rem;
-    color: #94a3b8;
-    line-height: 1.6;
-    max-width: 80%;
-}
-
-.statsRow {
+.featureList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
-    gap: 48px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 32px;
+    flex-direction: column;
+    gap: 14px;
 }
 
-.statBlock h3 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin-bottom: 4px;
+.featureList li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.05rem;
+    color: #cbd5e1;
+    font-weight: 500;
 }
 
-.statBlock p {
-    color: #94a3b8;
+.featureList span {
+    color: #007aff;
+    background: rgba(0, 122, 255, 0.12);
+    padding: 6px;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+.brandFooter {
     font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 500;
 }
 
 /* =========================================
-   RIGHT PANEL (FORM)
+   RIGHT PANEL (COMPACT FORM)
    ========================================= */
 .formPanel {
-    flex: 1;
-    max-width: 650px;
+    flex: 0.9;
     background: var(--bg-input, #ffffff);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 48px;
+    padding: 40px;
+    position: relative;
+    z-index: 20;
 }
 
 :global(.dark) .formPanel {
     background: #1c1c1e;
 }
 
+/* Controlled, balanced form size */
 .formContainer {
     width: 100%;
-    max-width: 400px;
+    max-width: 400px; 
+}
+
+.mobileBrandHeader {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
 }
 
 .formContainer h2 {
     font-size: 2rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--text-main, #1d1d1f);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     letter-spacing: -0.5px;
 }
 
 .formSubtitle {
     color: var(--text-muted, #64748b);
     font-size: 0.95rem;
-    margin-bottom: 40px;
+    margin-bottom: 36px;
 }
 
 .inputGroup {
-    margin-bottom: 20px;
+    margin-bottom: 22px;
+}
+
+.inputLabel {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .inputWrapper {
@@ -152,12 +196,13 @@
 
 .dummyInput, .activeInput {
     width: 100%;
-    padding: 16px 16px 16px 48px;
-    border-radius: 8px;
-    border: 1px solid var(--border-light, #e2e8f0);
+    padding: 14px 16px 14px 46px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-light, #e2e8f0);
     background: var(--bg-glass, #f8fafc);
     color: var(--text-main, #1d1d1f);
     font-size: 1rem;
+    font-weight: 500;
     outline: none;
     transition: all 0.2s ease;
     font-family: inherit;
@@ -172,6 +217,11 @@
     color: var(--text-muted, #94a3b8);
     cursor: not-allowed;
     user-select: none;
+    border-color: transparent !important;
+}
+
+.activeInput {
+    letter-spacing: 3px;
 }
 
 .activeInput:focus {
@@ -180,70 +230,42 @@
     background: var(--bg-input, #ffffff);
 }
 
-.forgotPassword {
-    display: flex;
-    justify-content: flex-start;
-    margin-bottom: 32px;
-}
-
-.forgotPassword span {
-    color: #007aff;
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.forgotPassword span:hover {
-    text-decoration: underline;
-}
-
 .submitBtn {
     width: 100%;
     background: #007aff;
     color: white;
     border: none;
-    padding: 16px;
-    border-radius: 8px;
+    padding: 14px;
+    border-radius: 10px;
     font-size: 1rem;
     font-weight: 600;
+    letter-spacing: 0.5px;
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 8px;
+    margin-top: 12px;
     transition: 0.2s ease;
 }
 
 .submitBtn:hover {
     background: #0056b3;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+    box-shadow: 0 6px 16px rgba(0, 122, 255, 0.25);
 }
 
 .submitBtn:active {
     transform: translateY(0);
 }
 
-.footerLinks {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin-top: 48px;
-    color: var(--text-muted, #94a3b8);
-    font-size: 0.75rem;
-}
-
-.dot {
-    font-size: 10px;
-}
-
 /* Tablet & Mobile Breakpoints */
 @media (max-width: 900px) {
-    .brandPanel {
-        display: none; /* Hide branding on small screens */
+    .brandPanel { display: none; }
+    .formPanel { 
+        flex: 1; 
+        max-width: 100%; 
+        padding: 24px;
     }
-    .formPanel {
-        max-width: 100%;
-    }
+    .mobileBrandHeader { display: flex; }
 }

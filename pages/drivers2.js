@@ -1,33 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Head from "next/head";
-import { toast } from "sonner"; // <-- Imported Sonner
+import { toast } from "sonner";
 import styles from "../styles/Drivers2.module.css";
 
 export default function Drivers2Conversion() {
   // State
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [passwordInput, setPasswordInput] = useState("");
   const [inputData, setInputData] = useState("");
   const [outputRows, setOutputRows] = useState([]);
   const [clipboardRawData, setClipboardRawData] = useState("");
   const [activeStep, setActiveStep] = useState(1);
-
-  // Initialization
-  useEffect(() => {
-    if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const tryUnlock = () => {
-    if (passwordInput === "0099") {
-      sessionStorage.setItem("isAppAuthenticated", "true");
-      setIsAuthenticated(true);
-    } else {
-      toast.error("Oops! Incorrect PIN"); // <-- Sonner Error
-      setPasswordInput("");
-    }
-  };
 
   // --- LOGIC ENGINE ---
   const highwayTrucks = [
@@ -244,7 +225,7 @@ export default function Drivers2Conversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setActiveStep(1);
-      toast.error("No valid blocks found to convert"); // <-- Sonner Error
+      toast.error("No valid blocks found to convert"); 
     }
   };
 
@@ -254,11 +235,11 @@ export default function Drivers2Conversion() {
     navigator.clipboard
       .writeText(clipboardRawData)
       .then(() => {
-        toast.success("Copied to clipboard!"); // <-- Sonner Success
+        toast.success("Copied to clipboard!");
         setActiveStep(3);
       })
       .catch(() => {
-        toast.error("Failed to copy"); // <-- Sonner Error
+        toast.error("Failed to copy"); 
       });
   };
 
@@ -268,50 +249,11 @@ export default function Drivers2Conversion() {
     }
   };
 
-  // Render Auth Overlay
-  if (!isAuthenticated) {
-    return (
-      <div className={styles.modalOverlay}>
-        <div className={styles.loginCard}>
-          <span
-            className="material-icons-round"
-            style={{
-              fontSize: "48px",
-              color: "var(--primary, #4f46e5)",
-              marginBottom: "10px",
-              display: "inline-block",
-            }}
-          >
-            lock_outline
-          </span>
-          <h2>System Access</h2>
-          <input
-            type="password"
-            className={styles.loginInput}
-            placeholder="••••"
-            maxLength={4}
-            autoFocus
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && tryUnlock()}
-          />
-          <button
-            onClick={tryUnlock}
-            className={`${styles.btn} ${styles.btnPrimary}`}
-            style={{ width: "100%" }}
-          >
-            Unlock System
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
       <Head>
         <title>Driver's Data 2</title>
-      </Head>{" "}
+      </Head>
       <div className={styles.pageWrapper}>
         <div className={styles.containerHero}>
           <div className={styles.mainCard}>

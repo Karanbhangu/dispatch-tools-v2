@@ -27,28 +27,27 @@ export default function MyApp({ Component, pageProps }) {
   const prevPath = useRef(router.pathname);
   const [isDark, setIsDark] = useState(false);
 
-  // --- GLOBAL AUTH STATE ---
+  // Global Auth State
   const [isMounted, setIsMounted] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
 
   useEffect(() => {
-    // 1. Tell Next.js we are safely in the browser
     setIsMounted(true);
     
-    // 2. Check for an active session
-    if (sessionStorage.getItem("isAppAuthenticated") === "true") {
-      setIsAuthenticated(true);
-    }
+    // SECURE CHECK: Ping the server to verify the HttpOnly cookie
+    fetch('/api/check')
+        .then(res => {
+            if (res.ok) setIsAuthenticated(true);
+        })
+        .catch(() => setIsAuthenticated(false));
 
-    // 3. Setup Dark Mode
     setIsDark(document.documentElement.classList.contains('dark'));
     const observer = new MutationObserver(() => {
       setIsDark(document.documentElement.classList.contains('dark'));
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
-    // 4. Setup Route Listeners
     const handleStart = (url) => {
       NProgress.start();
       const currentPath = prevPath.current.split('?')[0];
@@ -79,15 +78,24 @@ export default function MyApp({ Component, pageProps }) {
     };
   }, [router]);
 
-  // Global Unlock Function
-  const tryUnlock = () => {
-    if (passwordInput === "0099") {
-      sessionStorage.setItem("isAppAuthenticated", "true");
-      setIsAuthenticated(true);
-      toast.success("Welcome back, Dispatcher.");
-    } else {
-      toast.error("Invalid PIN. Please try again.");
-      setPasswordInput("");
+  // SECURE LOGIN: Sends the PIN to the server for bcrypt validation
+  const tryUnlock = async () => {
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: passwordInput })
+        });
+
+        if (res.ok) {
+            setIsAuthenticated(true);
+            toast.success("Welcome back, Dispatcher.");
+        } else {
+            toast.error("Invalid PIN. Please try again.");
+            setPasswordInput("");
+        }
+    } catch (error) {
+        toast.error("Server connection error.");
     }
   };
 
@@ -97,7 +105,6 @@ export default function MyApp({ Component, pageProps }) {
     exit: (dir) => ({ opacity: 0, x: dir > 0 ? -30 : 30 }),
   };
 
-  // Prevent UI flashes before the browser has mounted
   if (!isMounted) return null;
 
   return (
@@ -124,7 +131,6 @@ export default function MyApp({ Component, pageProps }) {
 
       <AnimatePresence mode="wait">
         {!isAuthenticated ? (
-          /* SHOW LOGIN SCREEN GLOBALLY */
           <LoginScreen 
             key="global-login"
             passwordInput={passwordInput}
@@ -132,7 +138,6 @@ export default function MyApp({ Component, pageProps }) {
             tryUnlock={tryUnlock}
           />
         ) : (
-          /* SHOW THE REST OF THE APP */
           <motion.div 
             key="global-app"
             initial={{ opacity: 0 }}

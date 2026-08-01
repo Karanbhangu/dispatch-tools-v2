@@ -2,6 +2,16 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import styles from '../styles/LoginScreen.module.css';
 
+// Pure background drifting icons (no chunky text capsules)
+const DRIFTING_ICONS = [
+    { icon: 'local_shipping', top: '15%', left: '12%', duration: '14s', delay: '0s' },
+    { icon: 'description', top: '75%', left: '18%', duration: '18s', delay: '2s' },
+    { icon: 'mail', top: '35%', left: '75%', duration: '16s', delay: '1s' },
+    { icon: 'inventory_2', top: '65%', left: '80%', duration: '20s', delay: '3s' },
+    { icon: 'alt_route', top: '20%', left: '45%', duration: '15s', delay: '4s' },
+    { icon: 'badge', top: '85%', left: '50%', duration: '17s', delay: '2.5s' },
+];
+
 export default function LoginScreen({ passwordInput, setPasswordInput, tryUnlock }) {
     return (
         <motion.div 
@@ -11,9 +21,27 @@ export default function LoginScreen({ passwordInput, setPasswordInput, tryUnlock
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
         >
-            {/* LEFT PANEL: Branding & Marketing */}
+            {/* LEFT PANEL: Clean Branding & Drifting Icons */}
             <div className={styles.brandPanel}>
                 <div className={styles.brandBackgroundPattern}></div>
+                
+                {/* Floating Background Light Icons */}
+                <div className={styles.animationLayer}>
+                    {DRIFTING_ICONS.map((item, i) => (
+                        <div 
+                            key={i} 
+                            className={styles.driftingIconWrapper}
+                            style={{ 
+                                top: item.top, 
+                                left: item.left, 
+                                animationDuration: item.duration,
+                                animationDelay: item.delay
+                            }}
+                        >
+                            <span className={`material-icons-round ${styles.driftingIcon}`}>{item.icon}</span>
+                        </div>
+                    ))}
+                </div>
                 
                 <div className={styles.brandHeader}>
                     <span className="material-icons-round" style={{ fontSize: '28px', color: '#007aff' }}>
@@ -23,38 +51,34 @@ export default function LoginScreen({ passwordInput, setPasswordInput, tryUnlock
                 </div>
 
                 <div className={styles.brandContent}>
-                    <h4 className={styles.eyebrow}>AI FREIGHT OPERATIONS</h4>
-                    <h1 className={styles.headline}>Every load, every truck, <br/>one clear board.</h1>
-                    <p className={styles.subhead}>
-                        Dispatch, accounting, and safety teams run the whole fleet from a single workspace — with intelligent matching and live ETAs surfaced automatically.
-                    </p>
+                    <h1 className={styles.headline}>Dispatch Pro - All your dispatch needs in one place.</h1>
+                    <ul className={styles.featureList}>
+                        <li><span className="material-icons-round">bolt</span> Generate Dispatches</li>
+                        <li><span className="material-icons-round">description</span> Track Notes</li>
+                        <li><span className="material-icons-round">mail</span> Make Mails</li>
+                    </ul>
                 </div>
 
-                <div className={styles.statsRow}>
-                    <div className={styles.statBlock}>
-                        <h3>2,400+</h3>
-                        <p>loads moved weekly</p>
-                    </div>
-                    <div className={styles.statBlock}>
-                        <h3>98.2%</h3>
-                        <p>on-time ETA accuracy</p>
-                    </div>
-                    <div className={styles.statBlock}>
-                        <h3>11hrs</h3>
-                        <p>saved per dispatcher / wk</p>
-                    </div>
+                <div className={styles.brandFooter}>
+                    <span>Internal Fleet Operations</span>
                 </div>
             </div>
 
-            {/* RIGHT PANEL: The Form */}
+            {/* RIGHT PANEL: Balanced, Comfortable Form */}
             <div className={styles.formPanel}>
                 <div className={styles.formContainer}>
-                    <h2>Sign in to your account</h2>
-                    <p className={styles.formSubtitle}>Welcome back. Pick up right where your fleet left off.</p>
+                    <div className={styles.mobileBrandHeader}>
+                        <span className="material-icons-round" style={{ fontSize: '28px', color: '#007aff' }}>local_shipping</span>
+                        <span className={styles.brandName}>Dispatch Pro</span>
+                    </div>
+
+                    <h2>Sign In</h2>
+                    <p className={styles.formSubtitle}>Enter your 4-digit PIN to access the system.</p>
 
                     <div className={styles.inputGroup}>
+                        <label className={styles.inputLabel}>Terminal ID</label>
                         <div className={styles.inputWrapper}>
-                            <span className={`material-icons-round ${styles.inputIcon}`}>person</span>
+                            <span className={`material-icons-round ${styles.inputIcon}`}>corporate_fare</span>
                             <input 
                                 type="text" 
                                 value="East Dispatch" 
@@ -66,11 +90,12 @@ export default function LoginScreen({ passwordInput, setPasswordInput, tryUnlock
                     </div>
 
                     <div className={styles.inputGroup}>
+                        <label className={styles.inputLabel}>PIN Code</label>
                         <div className={styles.inputWrapper}>
                             <span className={`material-icons-round ${styles.inputIcon}`}>lock</span>
                             <input 
                                 type="password" 
-                                placeholder="Enter your 4-digit PIN"
+                                placeholder="••••"
                                 maxLength={4}
                                 autoFocus
                                 value={passwordInput}
@@ -81,21 +106,9 @@ export default function LoginScreen({ passwordInput, setPasswordInput, tryUnlock
                         </div>
                     </div>
 
-                    <div className={styles.forgotPassword}>
-                        <span>Forgot password?</span>
-                    </div>
-
                     <button className={styles.submitBtn} onClick={tryUnlock}>
-                        SIGN IN <span className="material-icons-round" style={{ fontSize: '18px' }}>arrow_forward</span>
+                        UNLOCK <span className="material-icons-round" style={{ fontSize: '18px' }}>arrow_forward</span>
                     </button>
-
-                    <div className={styles.footerLinks}>
-                        <span>Privacy</span>
-                        <span className={styles.dot}>•</span>
-                        <span>Terms of Service</span>
-                        <span className={styles.dot}>•</span>
-                        <span>© 2026 Dispatch Pro. All rights reserved.</span>
-                    </div>
                 </div>
             </div>
         </motion.div>
