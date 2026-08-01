@@ -1,9 +1,340 @@
-/* Custom Modal - Heavy Glassmorphism */
+/* =========================================
+   MAIN LAYOUT & GRID
+   ========================================= */
+.pageWrapper {
+    padding: 100px 24px 120px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    background: var(--bg-main, #f8fafc);
+}
+
+:global(.dark) .pageWrapper { 
+    background: #000000; 
+}
+
+.container { 
+    width: 100%; 
+    max-width: 900px; 
+}
+
+.header { 
+    margin-bottom: 32px; 
+}
+
+.headerText h1 { 
+    font-size: 2.2rem; 
+    font-weight: 800; 
+    color: var(--text-main, #1d1d1f); 
+    margin: 0 0 8px 0; 
+    letter-spacing: -0.5px; 
+}
+
+.headerText p { 
+    color: var(--text-muted, #64748b); 
+    margin: 0; 
+    font-size: 1.1rem; 
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 768px) { 
+    .grid { grid-template-columns: 1fr; } 
+}
+
+/* =========================================
+   CARDS & HEADERS
+   ========================================= */
+.card {
+    background: var(--bg-input, #ffffff);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-light, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+:global(.dark) .card {
+    background: #111111;
+    border-color: rgba(255,255,255,0.08);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+
+.fullWidthCard { 
+    grid-column: 1 / -1; 
+}
+
+.cardHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-light, #e2e8f0);
+    padding-bottom: 16px;
+}
+
+:global(.dark) .cardHeader { 
+    border-color: rgba(255,255,255,0.08); 
+}
+
+.cardHeader span {
+    color: #007aff;
+    background: rgba(0, 122, 255, 0.1);
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 20px;
+}
+
+.cardHeader h3 { 
+    margin: 0; 
+    font-size: 1.1rem; 
+    color: var(--text-main, #1d1d1f); 
+    font-weight: 700; 
+}
+
+/* =========================================
+   INPUTS & FORMS
+   ========================================= */
+.inputGroup { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 8px; 
+    width: 100%; 
+}
+
+.inputGroup label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-light, #e2e8f0);
+    background: var(--bg-glass, #f8fafc);
+    color: var(--text-main, #1d1d1f);
+    font-size: 1rem;
+    font-weight: 500;
+    outline: none;
+    font-family: inherit;
+    transition: 0.2s;
+}
+
+:global(.dark) .input {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.1);
+}
+
+.input:focus {
+    border-color: #007aff;
+    background: var(--bg-input, #ffffff);
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+/* =========================================
+   TIMEZONE CLOCKS AREA
+   ========================================= */
+.activeClocksRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed var(--border-light, #e2e8f0);
+}
+
+:global(.dark) .activeClocksRow { 
+    border-color: rgba(255,255,255,0.1); 
+}
+
+.activeClockChip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 100px;
+    background: #007aff;
+    color: white;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.activeClockChip:hover { 
+    background: #ef4444; 
+}
+
+.activeClockChip span.material-icons-round { 
+    font-size: 16px; 
+}
+
+.zoneGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.zoneChip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-glass, #f1f5f9);
+    border: 1.5px solid transparent;
+    color: var(--text-muted, #64748b);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+:global(.dark) .zoneChip { 
+    background: rgba(255,255,255,0.04); 
+}
+
+.zoneChip:hover { 
+    background: rgba(0, 122, 255, 0.05); 
+    color: #007aff;
+}
+
+/* =========================================
+   DANGER ZONE (FACTORY RESET)
+   ========================================= */
+.dangerZone {
+    background: rgba(239, 68, 68, 0.02);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+:global(.dark) .dangerZone { 
+    background: rgba(239, 68, 68, 0.05); 
+    border-color: rgba(239, 68, 68, 0.2); 
+}
+
+.actionRow { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    gap: 24px; 
+}
+
+.actionDesc { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 4px; 
+}
+
+.actionDesc strong { 
+    color: var(--text-main, #1d1d1f); 
+    font-size: 1rem; 
+}
+
+.actionDesc span { 
+    color: var(--text-muted, #64748b); 
+    font-size: 0.9rem; 
+}
+
+.dangerBtn {
+    display: flex; 
+    align-items: center; 
+    gap: 8px;
+    padding: 12px 20px; 
+    border-radius: 10px;
+    font-weight: 700; 
+    font-size: 0.95rem;
+    cursor: pointer; 
+    border: none; 
+    transition: 0.2s; 
+    white-space: nowrap;
+    background: rgba(239, 68, 68, 0.1); 
+    color: #ef4444;
+}
+
+.dangerBtn:hover { 
+    background: #ef4444; 
+    color: white; 
+}
+
+/* =========================================
+   STICKY SAVE BAR
+   ========================================= */
+.stickySaveBar {
+    position: fixed; 
+    bottom: 0; 
+    left: 0; 
+    width: 100%; 
+    padding: 20px;
+    display: flex; 
+    justify-content: center; 
+    z-index: 100;
+    background: rgba(255,255,255,0.8); 
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-light, #e2e8f0);
+}
+
+:global(.dark) .stickySaveBar { 
+    background: rgba(0,0,0,0.8); 
+    border-color: rgba(255,255,255,0.1); 
+}
+
+.saveContainer { 
+    width: 100%; 
+    max-width: 900px; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    gap: 24px; 
+}
+
+.saveContainer span { 
+    color: var(--text-muted, #64748b); 
+    font-weight: 500; 
+    font-size: 0.95rem; 
+}
+
+.saveBtn {
+    display: flex; 
+    align-items: center; 
+    gap: 8px;
+    background: #007aff; 
+    color: white;
+    padding: 14px 32px; 
+    border-radius: 12px;
+    font-weight: 700; 
+    font-size: 1rem; 
+    cursor: pointer; 
+    border: none; 
+    transition: 0.2s;
+}
+
+.saveBtn:hover { 
+    background: #0056b3; 
+    transform: translateY(-2px); 
+    box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3); 
+}
+
+/* =========================================
+   CUSTOM MODAL - HEAVY GLASSMORPHISM
+   ========================================= */
 .modalOverlay {
-    position: fixed; inset: 0; z-index: 9999;
+    position: fixed; 
+    inset: 0; 
+    z-index: 9999;
     background: rgba(0, 0, 0, 0.3); 
-    backdrop-filter: blur(20px); /* Heavy background blur */
-    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(20px); 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
 }
 
 .modalBox {
@@ -23,33 +354,69 @@
 :global(.dark) .modalBox { 
     background: rgba(20, 20, 22, 0.7); 
     border-color: rgba(255, 255, 255, 0.1); 
-    box-shadow: 0 30px 60px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.05);
+    box-shadow: 
+        0 30px 60px rgba(0,0,0,0.6), 
+        inset 0 1px 1px rgba(255,255,255,0.05);
 }
 
-.modalBox h3 { margin: 0 0 8px 0; font-size: 1.5rem; color: var(--text-main, #1d1d1f); font-weight: 800; }
-.modalBox p { color: var(--text-muted, #64748b); margin: 0 0 24px 0; font-size: 0.95rem; line-height: 1.4; }
+.modalBox h3 { 
+    margin: 0 0 8px 0; 
+    font-size: 1.5rem; 
+    color: var(--text-main, #1d1d1f); 
+    font-weight: 800; 
+}
 
-/* The input inside the glass modal */
+.modalBox p { 
+    color: var(--text-muted, #64748b); 
+    margin: 0 0 24px 0; 
+    font-size: 0.95rem; 
+    line-height: 1.4; 
+}
+
 .modalBox .input {
     background: rgba(255, 255, 255, 0.5);
     border: 1px solid rgba(0, 0, 0, 0.1);
 }
+
 :global(.dark) .modalBox .input {
     background: rgba(0, 0, 0, 0.3);
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-.modalActions { display: flex; gap: 12px; margin-top: 24px; }
+.modalActions { 
+    display: flex; 
+    gap: 12px; 
+    margin-top: 24px; 
+}
 
 .cancelBtn {
-    flex: 1; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 1rem;
-    background: rgba(0,0,0,0.05); border: none; color: var(--text-main, #1d1d1f); cursor: pointer;
+    flex: 1; 
+    padding: 14px; 
+    border-radius: 12px; 
+    font-weight: 700; 
+    font-size: 1rem;
+    background: rgba(0,0,0,0.05); 
+    border: none; 
+    color: var(--text-main, #1d1d1f); 
+    cursor: pointer;
     transition: 0.2s;
 }
-.cancelBtn:hover { background: rgba(0,0,0,0.1); }
 
-:global(.dark) .cancelBtn { background: rgba(255,255,255,0.05); color: #ffffff; }
-:global(.dark) .cancelBtn:hover { background: rgba(255,255,255,0.1); }
+.cancelBtn:hover { 
+    background: rgba(0,0,0,0.1); 
+}
 
-/* Reusing your global saveBtn style for the confirm button */
-.modalBox .saveBtn { flex: 1; justify-content: center; width: auto; }
+:global(.dark) .cancelBtn { 
+    background: rgba(255,255,255,0.05); 
+    color: #ffffff; 
+}
+
+:global(.dark) .cancelBtn:hover { 
+    background: rgba(255,255,255,0.1); 
+}
+
+.modalBox .saveBtn { 
+    flex: 1; 
+    justify-content: center; 
+    width: auto; 
+}
