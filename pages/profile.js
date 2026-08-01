@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import styles from '../styles/Profile.module.css';
 
 const AVAILABLE_ZONES = [
@@ -30,19 +30,25 @@ export default function Profile() {
         terminalId: '',
         landingPage: '/',
         themeMode: 'light',
-        selectedZones: [],
-        quickSignature: ''
+        selectedZones: [] // Array of { id, name }
     });
 
+    // Custom Timezone Modal State
+    const [zoneModal, setZoneModal] = useState({ isOpen: false, zoneObj: null });
+    const [customZoneName, setCustomZoneName] = useState("");
+
     useEffect(() => {
+        // Upgrade old string arrays to object arrays automatically
+        let savedZones = JSON.parse(localStorage.getItem('dispatch_timezones') || '[]');
+        savedZones = savedZones.map(z => typeof z === 'string' ? { id: z, name: z.split('/')[1] } : z);
+
         setConfig({
             displayName: localStorage.getItem('dispatcher_name') || '',
             welcomeMessage: localStorage.getItem('dispatch_welcome') || '',
             terminalId: localStorage.getItem('dispatch_terminal') || '',
             landingPage: localStorage.getItem('dispatch_landing') || '/',
             themeMode: localStorage.getItem('app_theme') || 'light',
-            selectedZones: JSON.parse(localStorage.getItem('dispatch_timezones') || '[]'),
-            quickSignature: localStorage.getItem('dispatch_signature') || ''
+            selectedZones: savedZones
         });
     }, []);
 
@@ -50,14 +56,25 @@ export default function Profile() {
         setConfig(prev => ({ ...prev, [key]: value }));
     };
 
-    const toggleZone = (zoneId) => {
-        const current = config.selectedZones;
-        if (current.includes(zoneId)) {
-            updateConfig('selectedZones', current.filter(z => z !== zoneId));
+    const handleZoneClick = (zone) => {
+        const isAlreadyActive = config.selectedZones.some(z => z.id === zone.id);
+        
+        if (isAlreadyActive) {
+            // Remove it
+            updateConfig('selectedZones', config.selectedZones.filter(z => z.id !== zone.id));
         } else {
-            if (current.length >= 4) return toast.error("Maximum 4 clocks allowed");
-            updateConfig('selectedZones', [...current, zoneId]);
+            // Prompt for custom name
+            if (config.selectedZones.length >= 4) return toast.error("Maximum 4 clocks allowed");
+            setCustomZoneName(zone.label.split(' ')[0] + " Time"); // default suggestion
+            setZoneModal({ isOpen: true, zoneObj: zone });
         }
+    };
+
+    const confirmCustomZone = (e) => {
+        e.preventDefault();
+        const finalName = customZoneName.trim() || zoneModal.zoneObj.label.split(' ')[0];
+        updateConfig('selectedZones', [...config.selectedZones, { id: zoneModal.zoneObj.id, name: finalName }]);
+        setZoneModal({ isOpen: false, zoneObj: null });
     };
 
     const handleSave = () => {
@@ -66,7 +83,6 @@ export default function Profile() {
         localStorage.setItem('dispatch_terminal', config.terminalId);
         localStorage.setItem('dispatch_landing', config.landingPage);
         localStorage.setItem('dispatch_timezones', JSON.stringify(config.selectedZones));
-        localStorage.setItem('dispatch_signature', config.quickSignature);
         
         localStorage.setItem('app_theme', config.themeMode);
         if (config.themeMode === 'dark') {
@@ -81,17 +97,6 @@ export default function Profile() {
         toast.success("Preferences saved successfully!");
     };
 
-    const handleExport = () => {
-        const backup = { ...localStorage };
-        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `DispatchPro_Backup.json`;
-        a.click();
-        toast.success("Data exported successfully");
-    };
-
     const handleReset = async () => {
         if(confirm("This will wipe all local data and preferences. Continue?")) {
             localStorage.clear();
@@ -103,6 +108,35 @@ export default function Profile() {
     return (
         <div className={styles.pageWrapper}>
             <Head><title>Profile Settings | Dispatch Pro</title></Head>
+
+            {/* CUSTOM TIMEZONE NAME MODAL */}
+            <AnimatePresence>
+                {zoneModal.isOpen && (
+                    <motion.div 
+                        className={styles.modalOverlay}
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    >
+                        <motion.div 
+                            className={styles.modalBox}
+                            initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
+                        >
+                            <h3>Name this Clock</h3>
+                            <p>Give this timezone a custom label for your dock (e.g. "Chicago Hub" or "Boss").</p>
+                            <form onSubmit={confirmCustomZone}>
+                                <input 
+                                    autoFocus type="text" className={styles.input} 
+                                    value={customZoneName} onChange={e => setCustomZoneName(e.target.value)} 
+                                    maxLength={12} placeholder="Max 12 characters"
+                                />
+                                <div className={styles.modalActions}>
+                                    <button type="button" onClick={() => setZoneModal({isOpen: false, zoneObj: null})} className={styles.cancelBtn}>Cancel</button>
+                                    <button type="submit" className={styles.saveBtn} style={{width: 'auto'}}>Add Clock</button>
+                                </div>
+                            </form>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
             
             <motion.div className={styles.container} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
                 <div className={styles.header}>
@@ -152,10 +186,6 @@ export default function Profile() {
                                 <option value="dark">Dark Mode</option>
                             </select>
                         </div>
-                        <div className={styles.inputGroup}>
-                            <label>Default Email Signature</label>
-                            <textarea className={styles.textarea} value={config.quickSignature} onChange={e => updateConfig('quickSignature', e.target.value)} rows={3} />
-                        </div>
                     </div>
 
                     {/* SECTION: TIMEZONES */}
@@ -164,14 +194,26 @@ export default function Profile() {
                             <span className="material-icons-round">public</span>
                             <h3>Global Clocks (Select up to 4)</h3>
                         </div>
+                        
+                        {/* Display Active Clocks */}
+                        {config.selectedZones.length > 0 && (
+                            <div className={styles.activeClocksRow}>
+                                {config.selectedZones.map(sz => (
+                                    <div key={sz.id} className={styles.activeClockChip} onClick={() => handleZoneClick({id: sz.id})}>
+                                        <span className={styles.clockChipName}>{sz.name}</span>
+                                        <span className="material-icons-round">close</span>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         <div className={styles.zoneGrid}>
                             {AVAILABLE_ZONES.map(zone => {
-                                const isActive = config.selectedZones.includes(zone.id);
+                                const isActive = config.selectedZones.some(z => z.id === zone.id);
+                                if (isActive) return null; // Hide from available pool if active
                                 return (
-                                    <div key={zone.id} onClick={() => toggleZone(zone.id)} className={`${styles.zoneChip} ${isActive ? styles.zoneActive : ''}`}>
-                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>
-                                            {isActive ? 'check_circle' : 'add_circle_outline'}
-                                        </span>
+                                    <div key={zone.id} onClick={() => handleZoneClick(zone)} className={styles.zoneChip}>
+                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>add_circle_outline</span>
                                         {zone.label}
                                     </div>
                                 )
@@ -182,23 +224,13 @@ export default function Profile() {
                     {/* SECTION: DATA MANAGEMENT */}
                     <div className={`${styles.card} ${styles.fullWidthCard} ${styles.dangerZone}`}>
                         <div className={styles.cardHeader}>
-                            <span className="material-icons-round">storage</span>
-                            <h3>Data Management</h3>
+                            <span className="material-icons-round" style={{color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)'}}>warning</span>
+                            <h3 style={{color: '#ef4444'}}>Danger Zone</h3>
                         </div>
                         <div className={styles.actionRow}>
                             <div className={styles.actionDesc}>
-                                <strong>Export Local Data</strong>
-                                <span>Download all notes and configurations.</span>
-                            </div>
-                            <button className={styles.exportBtn} onClick={handleExport}>
-                                <span className="material-icons-round">download</span> Export Data
-                            </button>
-                        </div>
-                        <div className={styles.divider}></div>
-                        <div className={styles.actionRow}>
-                            <div className={styles.actionDesc}>
-                                <strong style={{ color: '#ef4444' }}>Factory Reset</strong>
-                                <span>Wipe all data from this device and return to default settings.</span>
+                                <strong>Factory Reset</strong>
+                                <span>Wipe all data from this device and return to default settings. Cannot be undone.</span>
                             </div>
                             <button className={styles.dangerBtn} onClick={handleReset}>
                                 <span className="material-icons-round">delete_forever</span> Wipe Data
