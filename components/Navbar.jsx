@@ -16,26 +16,17 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
     const [isDarkMode, setIsDarkMode] = useState(false);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [hoveredPath, setHoveredPath] = useState(null);
     const router = useRouter();
 
     useEffect(() => {
+        // Only handles Theme now. _app.js handles Auth securely!
         const savedTheme = localStorage.getItem("app_theme") || "light";
         if (savedTheme === "dark") {
             setIsDarkMode(true);
             document.body.classList.add("dark");
             document.documentElement.classList.add("dark");
         }
-
-        const checkAuth = () => {
-            const authStatus = sessionStorage.getItem("isAppAuthenticated") === "true";
-            setIsAuthenticated(authStatus);
-        };
-        
-        checkAuth();
-        const authInterval = setInterval(checkAuth, 150);
-        return () => clearInterval(authInterval);
     }, []);
 
     const toggleTheme = () => {
@@ -52,8 +43,6 @@ export default function Navbar() {
         
         localStorage.setItem("app_theme", newTheme);
     };
-
-    if (!isAuthenticated) return null;
 
     return (
         <div className={styles.navbarWrapper}>

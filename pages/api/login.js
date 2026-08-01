@@ -11,12 +11,11 @@ export default async function handler(req, res) {
     }
 
     try {
-        // Compare the plain text PIN from the client against the server hash
         const isValid = await bcrypt.compare(pin, hashedPin);
 
         if (isValid) {
-            // Issue a secure, HttpOnly cookie that JavaScript cannot touch
-            res.setHeader('Set-Cookie', 'dispatch_auth=secure_verified; HttpOnly; Path=/; Max-Age=28800; SameSite=Strict');
+            // Notice: Max-Age is gone. This makes it a strict Session-only cookie!
+            res.setHeader('Set-Cookie', 'dispatch_auth=secure_verified; HttpOnly; Path=/; SameSite=Strict');
             return res.status(200).json({ success: true });
         } else {
             return res.status(401).json({ success: false, message: 'Invalid PIN' });

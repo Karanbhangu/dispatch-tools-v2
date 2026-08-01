@@ -29,18 +29,20 @@ export default function MyApp({ Component, pageProps }) {
 
   // Global Auth State
   const [isMounted, setIsMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // <-- Added Loading State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
 
   useEffect(() => {
     setIsMounted(true);
     
-    // SECURE CHECK: Ping the server to verify the HttpOnly cookie
+    // Check cookie on load
     fetch('/api/check')
         .then(res => {
             if (res.ok) setIsAuthenticated(true);
         })
-        .catch(() => setIsAuthenticated(false));
+        .catch(() => setIsAuthenticated(false))
+        .finally(() => setIsLoading(false)); // <-- Stop loading once checked
 
     setIsDark(document.documentElement.classList.contains('dark'));
     const observer = new MutationObserver(() => {
@@ -78,7 +80,6 @@ export default function MyApp({ Component, pageProps }) {
     };
   }, [router]);
 
-  // SECURE LOGIN: Sends the PIN to the server for bcrypt validation
   const tryUnlock = async () => {
     try {
         const res = await fetch('/api/login', {
@@ -105,7 +106,8 @@ export default function MyApp({ Component, pageProps }) {
     exit: (dir) => ({ opacity: 0, x: dir > 0 ? -30 : 30 }),
   };
 
-  if (!isMounted) return null;
+  // Wait for the cookie check before rendering anything to prevent flashing
+  if (!isMounted || isLoading) return null;
 
   return (
     <>
@@ -129,22 +131,17 @@ export default function MyApp({ Component, pageProps }) {
         }}
       />
 
-      <AnimatePresence mode="wait">
-        {!isAuthenticated ? (
-          <LoginScreen 
-            key="global-login"
-            passwordInput={passwordInput}
-            setPasswordInput={setPasswordInput}
-            tryUnlock={tryUnlock}
-          />
-        ) : (
-          <motion.div 
-            key="global-app"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4 }}
-          >
-            <Navbar />
+      {/* Simplified Layout to prevent Navbar disappearing bug */}
+      {!isAuthenticated ? (
+        <LoginScreen 
+          passwordInput={passwordInput}
+          setPasswordInput={setPasswordInput}
+          tryUnlock={tryUnlock}
+        />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+          <Navbar />
+          <main style={{ flex: 1, position: 'relative' }}>
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div
                 key={router.pathname}
@@ -154,13 +151,14 @@ export default function MyApp({ Component, pageProps }) {
                 animate="animate"
                 exit="exit"
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                style={{ position: 'absolute', width: '100%', height: '100%' }}
               >
                 <Component {...pageProps} />
               </motion.div>
             </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </main>
+        </div>
+      )}
     </>
   );
 }
