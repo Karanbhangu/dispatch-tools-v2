@@ -1,0 +1,304 @@
+.pageWrapper {
+    padding: 100px 24px 120px; /* Extra bottom padding for sticky bar */
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    background: var(--bg-main, #f8fafc);
+}
+
+:global(.dark) .pageWrapper {
+    background: #000000;
+}
+
+.container {
+    width: 100%;
+    max-width: 900px;
+}
+
+.header {
+    margin-bottom: 32px;
+}
+
+.headerText h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--text-main, #1d1d1f);
+    margin: 0 0 8px 0;
+    letter-spacing: -0.5px;
+}
+
+.headerText p {
+    color: var(--text-muted, #64748b);
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+@media (max-width: 768px) {
+    .grid { grid-template-columns: 1fr; }
+}
+
+.card {
+    background: var(--bg-input, #ffffff);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    border: 1px solid var(--border-light, #e2e8f0);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+:global(.dark) .card {
+    background: #111111;
+    border-color: rgba(255,255,255,0.08);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+}
+
+.fullWidthCard {
+    grid-column: 1 / -1;
+}
+
+.cardHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-light, #e2e8f0);
+    padding-bottom: 16px;
+}
+
+:global(.dark) .cardHeader { border-color: rgba(255,255,255,0.08); }
+
+.cardHeader span {
+    color: #007aff;
+    background: rgba(0, 122, 255, 0.1);
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 20px;
+}
+
+.cardHeader h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--text-main, #1d1d1f);
+    font-weight: 700;
+}
+
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.rowInputs {
+    display: flex;
+    gap: 16px;
+}
+
+.inputGroup label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.input, .textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-light, #e2e8f0);
+    background: var(--bg-glass, #f8fafc);
+    color: var(--text-main, #1d1d1f);
+    font-size: 1rem;
+    font-weight: 500;
+    outline: none;
+    font-family: inherit;
+    transition: 0.2s;
+}
+
+.textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+:global(.dark) .input, :global(.dark) .textarea {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.1);
+}
+
+.input:focus, .textarea:focus {
+    border-color: #007aff;
+    background: var(--bg-input, #ffffff);
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+/* Timezones Grid */
+.zoneGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.zoneChip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--bg-glass, #f1f5f9);
+    border: 1.5px solid transparent;
+    color: var(--text-muted, #64748b);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+:global(.dark) .zoneChip {
+    background: rgba(255,255,255,0.04);
+}
+
+.zoneChip:hover {
+    background: rgba(0, 122, 255, 0.05);
+}
+
+.zoneActive {
+    background: rgba(0, 122, 255, 0.1) !important;
+    border-color: #007aff !important;
+    color: #007aff !important;
+}
+
+/* Data Management Area */
+.dangerZone {
+    background: rgba(239, 68, 68, 0.02);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+:global(.dark) .dangerZone {
+    background: rgba(239, 68, 68, 0.05);
+    border-color: rgba(239, 68, 68, 0.2);
+}
+
+.actionRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+@media (max-width: 600px) {
+    .actionRow { flex-direction: column; align-items: flex-start; }
+    .actionRow button { width: 100%; }
+}
+
+.actionDesc {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.actionDesc strong {
+    color: var(--text-main, #1d1d1f);
+    font-size: 1rem;
+}
+
+.actionDesc span {
+    color: var(--text-muted, #64748b);
+    font-size: 0.9rem;
+}
+
+.divider {
+    height: 1px;
+    background: var(--border-light, #e2e8f0);
+    margin: 4px 0;
+}
+:global(.dark) .divider { background: rgba(255,255,255,0.08); }
+
+.exportBtn, .dangerBtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+
+.exportBtn { background: #10b981; color: white; }
+.exportBtn:hover { background: #059669; transform: translateY(-2px); }
+
+.dangerBtn { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+.dangerBtn:hover { background: #ef4444; color: white; }
+
+/* Sticky Save Bar */
+.stickySaveBar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    z-index: 100;
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border-light, #e2e8f0);
+}
+
+:global(.dark) .stickySaveBar {
+    background: rgba(0,0,0,0.8);
+    border-color: rgba(255,255,255,0.1);
+}
+
+.saveContainer {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+.saveContainer span {
+    color: var(--text-muted, #64748b);
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.saveBtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #007aff;
+    color: white;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+}
+
+.saveBtn:hover {
+    background: #0056b3;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
+}
+
+@media (max-width: 600px) {
+    .saveContainer { flex-direction: column; text-align: center; gap: 12px; }
+    .saveBtn { width: 100%; justify-content: center; }
+}
