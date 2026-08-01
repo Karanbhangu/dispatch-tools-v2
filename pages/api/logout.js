@@ -1,5 +1,5 @@
 export default function handler(req, res) {
-    // Overwrite the cookie with an immediate expiration (Max-Age=0)
-    res.setHeader('Set-Cookie', 'dispatch_auth=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict');
+    // Force instant deletion using a past expiration date
+    res.setHeader('Set-Cookie', 'dispatch_auth=deleted; HttpOnly; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Strict');
     return res.status(200).json({ success: true });
 }
