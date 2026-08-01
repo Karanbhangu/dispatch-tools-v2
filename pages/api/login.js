@@ -12,7 +12,7 @@ export default async function handler(req, res) {
 
     try {
         const isValid = await bcrypt.compare(pin, hashedPin);
-
+        console.log(hashedPin, pin, isValid)
         if (isValid) {
             // Notice: Max-Age is gone. This makes it a strict Session-only cookie!
             res.setHeader('Set-Cookie', 'dispatch_auth=secure_verified; HttpOnly; Path=/; SameSite=Strict');
