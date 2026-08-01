@@ -13,36 +13,31 @@
 }
 
 /* =========================================
-   1. TRUE FROSTED GLASS ISLAND
+   1. REAL FROSTED GLASS ISLAND 
    ========================================= */
 .dynamicIsland {
     pointer-events: auto;
-    /* Gradient instead of flat color gives the glass lighting and volume */
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.05) 100%);
-    backdrop-filter: blur(30px) saturate(180%);
-    -webkit-backdrop-filter: blur(30px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    /* Solid translucent white so the blur actually catches the light */
+    background: rgba(255, 255, 255, 0.75);
+    /* Heavy, guaranteed blur */
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    
+    border: 1px solid rgba(255, 255, 255, 0.5);
     padding: 6px 12px 6px 24px;
     border-radius: 999px;
     display: flex;
     align-items: center;
     width: max-content;
-    
-    /* Soft ambient shadow + a sharp white inner rim to create the "bevel" edge of thick glass */
-    box-shadow: 
-        0 12px 32px rgba(0, 0, 0, 0.1), 
-        inset 0 1px 1px rgba(255, 255, 255, 0.8),
-        inset 0 -1px 1px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
     animation: slideDownNav 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
 :global(.dark) .dynamicIsland {
-    background: linear-gradient(135deg, rgba(40, 40, 45, 0.4) 0%, rgba(10, 10, 12, 0.1) 100%);
+    /* Solid translucent dark gray */
+    background: rgba(28, 28, 30, 0.75);
     border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 
-        0 12px 32px rgba(0, 0, 0, 0.5), 
-        inset 0 1px 1px rgba(255, 255, 255, 0.15),
-        inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
 
 @keyframes slideDownNav {
@@ -66,7 +61,7 @@
 
 .brandIcon {
     font-size: 20px;
-    color: var(--ios-blue, #007aff);
+    color: #007aff;
 }
 
 /* Island Tabs */
@@ -81,7 +76,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--text-muted, #86868b);
+    color: #86868b;
     text-decoration: none;
     padding: 10px 14px;
     border-radius: 999px;
@@ -114,83 +109,44 @@
 }
 
 .islandItem:hover:not(.activeItem) {
-    color: var(--text-main, #1d1d1f);
-    background: rgba(0, 0, 0, 0.04);
+    color: #1d1d1f;
+    background: rgba(0, 0, 0, 0.05);
 }
 
 :global(.dark) .islandItem:hover:not(.activeItem) { 
     color: #f8fafc; 
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .activeItem {
     color: #ffffff !important;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 /* =========================================
-   2. TRUE LIQUID GLASS ACTIVE BLOB
+   2. CLEAN ACTIVE INDICATOR
    ========================================= */
 .activeBlob {
     position: absolute;
     inset: 0;
     z-index: 0;
     border-radius: 999px;
-    
-    /* 1. The Core Color (Slightly transparent for blur) */
-    background: linear-gradient(180deg, rgba(64, 156, 255, 0.9) 0%, rgba(0, 98, 204, 0.95) 100%);
-    
-    /* 2. The Lens Distortion Blur */
-    backdrop-filter: blur(8px) saturate(120%);
-    -webkit-backdrop-filter: blur(8px) saturate(120%);
-    
-    /* 3. The Refractions (Glow, Highlights, and Volume Shadows) */
-    box-shadow: 
-        0 8px 20px -4px rgba(0, 122, 255, 0.6),      /* Outer ambient glow */
-        inset 0 2px 4px rgba(255, 255, 255, 0.6),    /* Soft top inner reflection */
-        inset 0 1px 0 rgba(255, 255, 255, 1),        /* Crisp top edge highlight */
-        inset 0 -4px 8px rgba(0, 0, 0, 0.3);         /* Deep bottom shadow for 3D volume */
-        
-    border: 1px solid rgba(0, 85, 200, 0.5);
-    overflow: hidden; /* Contains the shine element below */
+    background: #007aff;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
 }
 
-/* 4. THE MAGIC: The Specular Glossy Shine Overlay */
-.activeBlob::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 5%;
-    right: 5%;
-    height: 50%; /* Only covers the top half */
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
-    border-radius: 999px 999px 0 0; /* Curves the shine at the edges */
-    pointer-events: none; /* Prevents it from blocking clicks */
-}
-
-/* Dark Mode Liquid Adjustments */
 :global(.dark) .activeBlob {
-    background: linear-gradient(180deg, rgba(40, 140, 255, 0.85) 0%, rgba(0, 70, 170, 0.95) 100%);
-    box-shadow: 
-        0 8px 20px -4px rgba(10, 132, 255, 0.5),
-        inset 0 2px 4px rgba(255, 255, 255, 0.4),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7),
-        inset 0 -4px 8px rgba(0, 0, 0, 0.5);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-
-:global(.dark) .activeBlob::after {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 100%);
+    background: #0a84ff;
+    box-shadow: 0 4px 12px rgba(10, 132, 255, 0.3);
 }
 
 .divider {
     width: 1px;
     height: 24px;
-    background: var(--border-light, rgba(0,0,0,0.1));
+    background: rgba(0, 0, 0, 0.1);
     margin: 0 16px;
 }
 
-:global(.dark) .divider { background: rgba(255,255,255,0.15); }
+:global(.dark) .divider { background: rgba(255, 255, 255, 0.15); }
 
 /* --- TACTILE THEME SWITCH --- */
 .fancySwitch {
@@ -212,11 +168,11 @@
     padding: 3px;
     display: flex;
     align-items: center;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
-    border: 1px solid rgba(0,0,0,0.05);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-:global(.dark) .switchTrack { border-color: rgba(255,255,255,0.05); }
+:global(.dark) .switchTrack { border-color: rgba(255, 255, 255, 0.1); }
 
 .switchKnob {
     width: 26px;
@@ -262,7 +218,7 @@
 .userIconBtn {
     background: rgba(0, 0, 0, 0.04);
     border: 1px solid rgba(0, 0, 0, 0.05);
-    color: var(--text-muted, #64748b);
+    color: #64748b;
     width: 42px;
     height: 42px;
     border-radius: 50%;
@@ -270,27 +226,24 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    transition: all 0.2s ease;
 }
 
 :global(.dark) .userIconBtn {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.05);
     color: #94a3b8;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .userIconBtn:hover {
     background: #ffffff;
     color: #007aff;
     box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
-    transform: scale(1.05);
 }
 
 :global(.dark) .userIconBtn:hover {
     background: #2c2c2e;
-    color: #007aff;
+    color: #0a84ff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
@@ -300,10 +253,10 @@
     margin-top: 12px;
     right: 0;
     width: 220px;
-    background: var(--bg-input, #ffffff);
+    background: #ffffff;
     border-radius: 16px;
-    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.2);
-    border: 1px solid var(--border-light, #e2e8f0);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.2);
+    border: 1px solid #e2e8f0;
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -323,21 +276,22 @@
 :global(.dark) .userDropdown {
     background: #1c1c1e;
     border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 40px -10px rgba(0,0,0,0.5);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
 }
 
 .dropdownHeader {
     padding: 12px 16px;
     font-size: 0.95rem;
     font-weight: 700;
-    color: var(--text-main, #1d1d1f);
-    border-bottom: 1px solid var(--border-light, rgba(0,0,0,0.05));
+    color: #1d1d1f;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
     margin-bottom: 8px;
     text-align: center;
 }
 
 :global(.dark) .dropdownHeader {
-    border-color: rgba(255,255,255,0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.1);
 }
 
 .dropdownItem {
@@ -349,7 +303,7 @@
     background: transparent;
     border: none;
     border-radius: 8px;
-    color: var(--text-muted, #64748b);
+    color: #64748b;
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -358,12 +312,12 @@
 }
 
 .dropdownItem:hover {
-    background: var(--bg-glass, #f1f5f9);
-    color: var(--text-main, #1d1d1f);
+    background: #f1f5f9;
+    color: #1d1d1f;
 }
 
 :global(.dark) .dropdownItem:hover {
-    background: rgba(255,255,255,0.05);
+    background: rgba(255, 255, 255, 0.05);
     color: #ffffff;
 }
 
