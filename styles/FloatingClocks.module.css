@@ -1,56 +1,85 @@
 .clockDock {
     position: fixed;
-    bottom: 24px;
+    bottom: 32px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 16px;
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--border-light, rgba(0,0,0,0.08));
-    padding: 10px 24px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.9));
+    backdrop-filter: blur(40px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 8px 16px;
     border-radius: 100px;
-    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.15);
+    box-shadow: 
+        0 20px 40px -10px rgba(0,0,0,0.15),
+        inset 0 1px 0 rgba(255,255,255,1);
     z-index: 9000;
     pointer-events: auto;
 }
 
 :global(.dark) .clockDock {
-    background: rgba(28, 28, 30, 0.75);
+    background: linear-gradient(135deg, rgba(30, 30, 32, 0.75), rgba(15, 15, 15, 0.9));
     border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 12px 32px -8px rgba(0,0,0,0.5);
+    box-shadow: 
+        0 20px 40px -10px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.05);
 }
 
 .clockItem {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 65px;
+    min-width: 75px;
+    padding: 4px 12px;
+}
+
+.clockNameRow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.pulseDot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #007aff;
+    box-shadow: 0 0 8px #007aff;
+    animation: pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
 }
 
 .clockName {
     font-size: 0.65rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 1px;
     color: #007aff;
-    margin-bottom: 2px;
 }
 
+:global(.dark) .clockName { color: #0a84ff; }
+:global(.dark) .pulseDot { background: #0a84ff; box-shadow: 0 0 8px #0a84ff; }
+
 .clockTime {
-    font-size: 0.95rem;
+    font-size: 1.15rem;
     font-weight: 700;
     color: var(--text-main, #1d1d1f);
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
 }
 
 :global(.dark) .clockTime { color: #ffffff; }
 
 .divider {
     width: 1px;
-    height: 24px;
-    background: var(--border-light, rgba(0,0,0,0.1));
+    height: 28px;
+    background: var(--border-light, rgba(0,0,0,0.08));
+    border-radius: 2px;
 }
 
 :global(.dark) .divider { background: rgba(255, 255, 255, 0.1); }
