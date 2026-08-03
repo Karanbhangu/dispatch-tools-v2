@@ -1,163 +1,161 @@
 /* styles/Delivery.module.css */
 
-.mainWrapper {
+.pageWrapper {
     width: 100%;
-    min-height: 100vh;
-    background: var(--bg-main, #FAFAFA);
+    min-height: calc(100vh - 100px);
+    transition: background-color 0.4s ease;
     
-    /* Professional Enterprise Colors */
-    --primary: #000000;
-    --primary-hover: #333333;
-    --primary-light: rgba(0,0,0,0.05);
-    --bg-main: #FAFAFA;
-    --card-bg: #FFFFFF;
-    --input-bg: #F5F5F5;
-    --text-main: #111111;
-    --text-secondary: #666666;
-    --border-light: #EAEAEA;
-    --border-hover: #CCCCCC;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.05);
+    /* Sleek UI Variables */
+    --card-bg: #ffffff;
+    --input-bg: #f8fafc;
+    --border-subtle: rgba(0, 0, 0, 0.05);
+    --border-hard: rgba(0, 0, 0, 0.08);
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    
+    --primary: #0f172a;
+    --primary-hover: #334155;
+    --accent-blue: #007aff;
+    
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.02);
+    --shadow-md: 0 8px 16px -4px rgba(0,0,0,0.05);
+    --shadow-lg: 0 20px 40px -8px rgba(0,0,0,0.08);
+
+    background: var(--bg-main, #f4f4f5);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
 }
 
-:global(.dark) .mainWrapper {
-    --primary: #FFFFFF;
-    --primary-hover: #EBEBEB;
-    --primary-light: rgba(255,255,255,0.1);
-    --bg-main: #0A0A0A;
-    --card-bg: #141414;
-    --input-bg: #1F1F1F;
-    --text-main: #EDEDED;
-    --text-secondary: #A1A1AA;
-    --border-light: #2A2A2A;
-    --border-hover: #444444;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.5);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.5);
+:global(.dark) .pageWrapper {
+    background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, transparent 70%);
+    
+    --card-bg: #1e293b;
+    --input-bg: #0f172a;
+    --border-subtle: rgba(255, 255, 255, 0.05);
+    --border-hard: rgba(255, 255, 255, 0.1);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    
+    --primary: #ffffff;
+    --primary-hover: #e2e8f0;
+    --accent-blue: #0a84ff;
+    
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.4);
+    --shadow-md: 0 8px 16px -4px rgba(0,0,0,0.6);
+    --shadow-lg: 0 20px 40px -8px rgba(0,0,0,0.8);
 }
 
 .topHeader {
-    max-width: 1400px; margin: 0 auto; width: 92%; padding: 40px 0 20px;
-    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;
+    max-width: 1400px; margin: 0 auto; width: 92%; padding: 40px 0 32px;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
 }
 
-.pageTitle { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.5px; color: var(--text-main); margin: 0 0 8px 0; }
-.pageSubtitle { font-size: 0.95rem; color: var(--text-secondary); margin: 0; max-width: 600px; }
+.headerTitles { display: flex; align-items: center; gap: 16px; }
+.iconBox { 
+    width: 48px; height: 48px; background: var(--card-bg); border: 1px solid var(--border-hard);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-sm); color: var(--text-primary);
+}
+.iconBox .material-icons-round { font-size: 24px; }
+.pageTitle { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-primary); margin: 0 0 4px 0; }
+.pageSubtitle { font-size: 0.95rem; color: var(--text-secondary); margin: 0; }
 
-.container { max-width: 1400px; margin: 0 auto; width: 92%; position: relative; z-index: 10; padding-bottom: 80px; }
+.headerActions { display: flex; gap: 12px; }
 
 /* ======== ENTERPRISE BUTTONS ======== */
 .btnPrimary, .btnSecondary {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 10px 18px; font-size: 0.9rem; font-weight: 600; 
+    padding: 12px 20px; font-size: 0.9rem; font-weight: 600; 
     border-radius: 8px; cursor: pointer; transition: 0.15s ease; 
-    font-family: inherit; outline: none; border: 1px solid transparent;
+    font-family: inherit; outline: none; border: none;
 }
 
-.btnPrimary {
-    background: var(--primary); color: var(--bg-main) !important;
-    box-shadow: var(--shadow-sm);
-}
-.btnPrimary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+.btnPrimary { background: var(--accent-blue); color: #ffffff !important; box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2); }
+.btnPrimary:hover { background: #0062cc; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); }
 
-.btnSecondary {
-    background: var(--card-bg); color: var(--text-main) !important; 
-    border-color: var(--border-light); box-shadow: var(--shadow-sm);
-}
-.btnSecondary:hover { background: var(--input-bg); border-color: var(--border-hover); }
+.btnSecondary { background: var(--card-bg); color: var(--text-primary) !important; border: 1px solid var(--border-hard); box-shadow: var(--shadow-sm); }
+.btnSecondary:hover { background: var(--input-bg); transform: translateY(-1px); }
 
-/* ======== THE SMART DROPZONE UX ======== */
-.inputStage { max-width: 800px; margin: 40px auto; }
+.container { max-width: 1400px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; padding-bottom: 80px;}
+
+/* ======== 1. THE SMART DROPZONE ======== */
+.inputStage { max-width: 700px; margin: 0 auto; }
 
 .dropzone {
-    background: var(--card-bg); border: 1.5px dashed var(--border-hover); border-radius: 12px;
-    padding: 60px 20px; text-align: center; position: relative; cursor: text;
-    transition: 0.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #ffffff; border: 2px dashed var(--border-hard); border-radius: 16px;
+    padding: 80px 20px; text-align: center; position: relative; cursor: text;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.dropzone:hover { border-color: var(--primary); background: var(--input-bg); }
+:global(.dark) .dropzone { background: var(--card-bg); }
 
-/* The focus state when user clicks inside */
+.dropzone:hover { border-color: var(--accent-blue); }
+
 .dropzoneFocused {
-    border-color: var(--primary); border-style: solid; background: var(--input-bg);
-    box-shadow: 0 0 0 4px var(--primary-light);
+    border-color: var(--accent-blue); border-style: solid;
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); transform: scale(1.02);
 }
 
-.dropIcon { font-size: 32px; color: var(--text-secondary); margin-bottom: 16px; transition: 0.2s ease; }
-.dropIconFocused { color: var(--primary); transform: scale(1.1); }
+.dropIcon { font-size: 40px; color: var(--border-hard); margin-bottom: 20px; transition: 0.2s ease; }
+.dropIconFocused { color: var(--accent-blue); transform: scale(1.1); }
 
-.dropzone h3 { font-size: 1.1rem; color: var(--text-main); font-weight: 600; margin: 0 0 8px 0; }
-.dropzone p { font-size: 0.9rem; color: var(--text-secondary); margin: 0; transition: 0.2s ease; }
-.dropzoneFocused p { color: var(--primary); font-weight: 500; }
+.dropzone h3 { font-size: 1.25rem; color: var(--text-primary); font-weight: 700; margin: 0 0 8px 0; }
+.dropzone p { font-size: 0.95rem; color: var(--text-secondary); margin: 0; transition: 0.2s ease; }
+.dropzoneFocused p { color: var(--accent-blue); font-weight: 500; }
 
-.hiddenTextarea {
-    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none;
-}
+.hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none; }
 
-/* ======== 1.5 SECOND RAW PREVIEW ======== */
-.rawPreviewState {
-    background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px;
-    padding: 24px; box-shadow: var(--shadow-md);
-}
-.rawHeader {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
-    font-size: 0.9rem; font-weight: 600; color: var(--text-main);
-}
-.rawSpinner {
-    width: 16px; height: 16px; border: 2px solid var(--border-light);
-    border-top-color: var(--primary); border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+
+/* ======== 2. SCANNING TERMINAL ======== */
+.scanningStage { max-width: 700px; margin: 0 auto; }
+.scanHeader { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
+.scanHeader h2 { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); margin: 0; }
+
+.scanSpinner {
+    width: 24px; height: 24px; border: 3px solid var(--border-hard);
+    border-top-color: var(--accent-blue); border-radius: 50%;
+    animation: spin 0.8s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.rawTextPreview {
-    font-family: 'Roboto Mono', monospace; font-size: 0.8rem; color: var(--text-secondary);
-    white-space: pre-wrap; margin: 0; line-height: 1.6;
-    max-height: 120px; overflow: hidden;
-    /* Fades out the text at the bottom to look like a terminal loading */
-    mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+.scanTerminal {
+    background: #0f172a; border-radius: 12px; padding: 24px; position: relative;
+    box-shadow: var(--shadow-lg); overflow: hidden; height: 250px; border: 1px solid rgba(255,255,255,0.1);
+}
+.scanTerminal pre {
+    color: #10b981; font-family: 'Roboto Mono', monospace; font-size: 0.85rem; line-height: 1.5;
+    margin: 0; overflow: hidden; height: 100%; white-space: pre-wrap;
+}
+.terminalOverlay {
+    position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, #0f172a 100%);
 }
 
-/* ======== DATA LOADED WIDGET ======== */
-.loadedState {
-    background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px;
-    padding: 24px; box-shadow: var(--shadow-md); display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 20px;
-}
-.loadedHeader { display: flex; align-items: center; gap: 16px; }
-.successIcon { font-size: 32px; color: #10b981; } /* Clean success green */
-.loadedHeader h3 { font-size: 1.1rem; color: var(--text-main); font-weight: 600; margin: 0 0 4px 0; }
-.loadedHeader p { font-size: 0.9rem; color: var(--text-secondary); margin: 0; }
-.loadedActions { display: flex; gap: 12px; }
-
-/* ======== KANBAN BOARD ======== */
+/* ======== 3. KANBAN BOARD RESULTS ======== */
 .kanbanBoard {
     display: flex; gap: 20px; overflow-x: auto; padding-bottom: 20px;
-    /* Hide ugly scrollbars but allow scroll */
-    scrollbar-width: thin; scrollbar-color: var(--border-hover) transparent;
+    scrollbar-width: thin; scrollbar-color: var(--border-hard) transparent;
 }
 .kanbanBoard::-webkit-scrollbar { height: 6px; }
 .kanbanBoard::-webkit-scrollbar-track { background: transparent; }
-.kanbanBoard::-webkit-scrollbar-thumb { background-color: var(--border-hover); border-radius: 10px; }
+.kanbanBoard::-webkit-scrollbar-thumb { background-color: var(--border-hard); border-radius: 10px; }
 
 .kanbanColumn {
     min-width: 320px; max-width: 350px; flex-shrink: 0;
-    background: var(--input-bg); border-radius: 12px; border: 1px solid var(--border-light);
-    display: flex; flex-direction: column; max-height: 75vh;
+    background: var(--input-bg); border-radius: 12px; border: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; max-height: 75vh; box-shadow: var(--shadow-sm);
 }
 
 .kanbanHeader {
-    padding: 14px 16px; border-bottom: 1px solid var(--border-light);
+    padding: 14px 16px; border-bottom: 1px solid var(--border-subtle);
     display: flex; justify-content: space-between; align-items: center;
 }
 .kHeaderLeft { display: flex; align-items: center; gap: 8px; }
-.kTitle { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-main); font-weight: 700; margin: 0; }
-.kBadge { background: var(--border-light); color: var(--text-main); font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.kTitle { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-primary); font-weight: 700; margin: 0; }
+.kBadge { background: var(--border-hard); color: var(--text-primary); font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 
 .kActionBtn {
     background: transparent; border: none; color: var(--text-secondary); cursor: pointer;
-    padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: 0.15s ease;
+    padding: 6px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: 0.15s ease;
 }
-.kActionBtn:hover { background: var(--border-light); color: var(--text-main); }
+.kActionBtn:hover { background: var(--border-hard); color: var(--text-primary); }
 .kActionBtn .material-icons-round { font-size: 16px; }
 
 .kanbanContent {
@@ -167,18 +165,18 @@
 
 /* ======== ENTERPRISE PRO CARD ======== */
 .proCard {
-    background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 8px;
+    background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 8px;
     padding: 16px; box-shadow: var(--shadow-sm); transition: 0.15s ease;
 }
-.proCard:hover { border-color: var(--border-hover); box-shadow: var(--shadow-md); }
+.proCard:hover { border-color: var(--accent-blue); box-shadow: var(--shadow-md); transform: translateY(-2px); }
 
 .proCardHeader {
     display: flex; justify-content: space-between; align-items: flex-start;
-    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-light);
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-subtle);
 }
-.proCardTitle { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-main); font-size: 0.9rem; }
+.proCardTitle { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text-primary); font-size: 0.9rem; font-family: 'Roboto Mono', monospace; }
 .proCardTitle .material-icons-round { font-size: 16px; color: var(--text-secondary); }
-.proCardBadge { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); background: var(--input-bg); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-light); }
+.proCardBadge { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); background: var(--input-bg); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-hard); }
 
 /* ======== PRECISION TIMELINE ======== */
 .proTimeline { display: flex; flex-direction: column; }
@@ -191,26 +189,26 @@
 .proNodeDot {
     width: 8px; height: 8px; border-radius: 50%; background: var(--card-bg); border: 2px solid var(--text-secondary); flex-shrink: 0; z-index: 2;
 }
-.proCard:hover .proNodeDot { border-color: var(--primary); }
+.proCard:hover .proNodeDot { border-color: var(--accent-blue); }
 
 .proNodeLine {
-    width: 1px; background: var(--border-light); flex-grow: 1; margin: 4px 0; min-height: 16px;
+    width: 1px; background: var(--border-hard); flex-grow: 1; margin: 4px 0; min-height: 16px;
 }
 
 .proNodeContent { flex-grow: 1; padding-bottom: 16px; display: flex; flex-direction: column; gap: 4px; }
 .proNode:last-child .proNodeContent { padding-bottom: 0; }
 
-.proNodeCity { font-size: 0.85rem; font-weight: 600; color: var(--text-main); line-height: 1.3; }
+.proNodeCity { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
 
 .proNodeMeta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 2px; }
 .metaItem {
     display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; 
-    color: var(--text-secondary); font-family: 'Roboto Mono', monospace;
+    color: var(--text-secondary); font-family: 'Roboto Mono', monospace; font-weight: 600;
 }
 .metaItem .material-icons-round { font-size: 13px; }
 
 .metaHighlight {
-    background: var(--text-main); color: var(--card-bg); font-weight: 600; 
+    background: var(--text-primary); color: var(--card-bg); font-weight: 700; 
     padding: 1px 4px; border-radius: 4px; font-family: 'Inter', sans-serif; font-size: 0.7rem; margin-left: 6px;
 }
 
@@ -219,8 +217,9 @@
     width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; 
     padding: 80px 20px; text-align: center; color: var(--text-secondary); 
 }
-.emptyStateIcon { font-size: 48px; color: var(--border-hover); margin-bottom: 16px; }
-.emptyState h3 { font-size: 1rem; color: var(--text-main); font-weight: 600; margin: 0; }
+.emptyStateIcon { font-size: 48px; color: var(--border-hard); margin-bottom: 16px; }
+.emptyState h3 { font-size: 1rem; color: var(--text-primary); font-weight: 600; margin: 0; }
+
 
 /* =========================================
    LK THEME OVERRIDES (Shinchan Mode)
