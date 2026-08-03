@@ -361,7 +361,7 @@ export default function Signatures() {
 
     return (
         <>
-        <Head><title>Email Signatures | Dispatch Pro</title></Head>
+        <Head><title>Email Signatures | Dispatch Pro</title><link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/draw-rounded.svg?color=%23007aff" /></Head>
         
         {/* CURSOR HOVER TOOLTIP PORTAL */}
         <AnimatePresence>
