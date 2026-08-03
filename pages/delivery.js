@@ -172,15 +172,7 @@ export default function DeliveryConversion() {
       </Head>
       
       <div className={styles.pageWrapper}>
-        {/* LK Theme Background Decorations (Hidden by default) */}
-        <div className={styles.lkDecorations}>
-          <div className={styles.lkBubble} style={{ left: "5%", "--duration": "12s", animationDelay: "0s" }}><img src="https://media1.tenor.com/m/Uv0A84D5aM8AAAAC/crayon-shin-chan-shin.gif" style={{ width: "80px" }} alt="shinchan" /></div>
-          <div className={styles.lkBubble} style={{ left: "85%", "--duration": "15s", animationDelay: "3s" }}><img src="https://media1.tenor.com/m/Uv0A84D5aM8AAAAC/crayon-shin-chan-shin.gif" style={{ width: "60px", transform: "scaleX(-1)" }} alt="shinchan" /></div>
-          <div className={styles.lkBubble} style={{ left: "20%", "--duration": "8s", fontSize: "40px", animationDelay: "1s" }}>🌸</div>
-          <div className={styles.lkBubble} style={{ left: "70%", "--duration": "11s", fontSize: "45px", animationDelay: "4s" }}>✨</div>
-          <div className={styles.lkBubble} style={{ left: "45%", "--duration": "9s", fontSize: "35px", animationDelay: "2s" }}>🎀</div>
-          <div className={styles.lkBubble} style={{ left: "35%", "--duration": "14s", fontSize: "30px", animationDelay: "5s" }}>💖</div>
-        </div>
+ 
 
         <div className={styles.topHeader}>
             <div className={styles.headerTitles}>
