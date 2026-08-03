@@ -146,6 +146,7 @@ export default function NotesPage() {
     <>
       <Head>
         <title>Notes</title>
+    <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/sticky-note-2-rounded.svg?color=%23007aff" />
       </Head>
       <div className={styles.pageWrapper}>
 
