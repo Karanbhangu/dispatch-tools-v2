@@ -7,7 +7,6 @@ import styles from '../styles/Signatures.module.css';
 
 const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
-// PERFECTED SPACING: <br><br> before Thanks, zero padding after Thanks.
 const DEFAULT_CORE_SIGS = {
     'none': '',
     'sig-1': `
@@ -344,7 +343,6 @@ export default function Signatures() {
         document.body.removeChild(tempDiv);
     };
 
-    // UPGRADED TOOLTIP EVENTS (Uses onPointer for fast reliable tracking)
     const handlePreviewHover = (e, htmlStr) => {
         setTooltipState({ visible: true, x: e.clientX, y: e.clientY, html: htmlStr });
     };
@@ -390,8 +388,8 @@ export default function Signatures() {
                         <h3>{confirmDialog.title}</h3>
                         <p>{confirmDialog.message}</p>
                         <div className={styles.confirmActions}>
-                            <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} onClick={() => setConfirmDialog({ isOpen: false })}>Cancel</motion.button>
-                            <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={`${styles.btnPrimary} ${styles.btnDanger}`} onClick={confirmDialog.onConfirm}>Delete</motion.button>
+                            <button className={styles.btnSecondary} onClick={() => setConfirmDialog({ isOpen: false })}>Cancel</button>
+                            <button className={`${styles.btnPrimary} ${styles.btnDanger}`} onClick={confirmDialog.onConfirm}>Delete</button>
                         </div>
                     </motion.div>
                 </motion.div>
@@ -403,15 +401,16 @@ export default function Signatures() {
                 <div className={styles.header}>
                     <h1>Email Signatures</h1>
                     <div className={styles.headerActions}>
-                        <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className={styles.btnPrimary} onClick={openGlobalComposeModal}>
+                        {/* REVERTED TO STANDARD NATIVE BUTTONS */}
+                        <button className={styles.btnPrimary} onClick={openGlobalComposeModal}>
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>add</span> Compose
-                        </motion.button>
+                        </button>
                         <select className={styles.profileSelect} value={activeProfileId || ""} onChange={(e) => { setActiveProfileId(e.target.value); localStorage.setItem('active_profile_id', e.target.value); }}>
                             {profiles.map(p => <option key={p.id} value={p.id}>{p.profileName}</option>)}
                         </select>
-                        <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className={styles.btnIcon} onClick={() => openProfileModal(activeProfile)} title="Edit Profile Details">
+                        <button className={styles.btnIcon} onClick={() => openProfileModal(activeProfile)} title="Edit Profile Details">
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>manage_accounts</span>
-                        </motion.button>
+                        </button>
                     </div>
                 </div>
 
@@ -425,7 +424,7 @@ export default function Signatures() {
                             <motion.div 
                                 key={sigId} className={styles.templateCard} layout 
                                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                                onPointerLeave={handlePreviewLeave} // Failsafe to hide tooltip
+                                onPointerLeave={handlePreviewLeave}
                             >
                                 <div className={styles.cardTitle}>
                                     <div className={styles.cardTitleLeft}>
@@ -442,9 +441,9 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <motion.button whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.95 }} className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
+                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
                                         <span className="material-icons-round">content_copy</span> Copy Signature
-                                    </motion.button>
+                                    </button>
                                 </div>
                             </motion.div>
                         );
@@ -464,9 +463,9 @@ export default function Signatures() {
                                         <span className="material-icons-round" style={{ color: tpl.iconColor || 'var(--ios-blue)' }}>{tpl.icon || 'mark_email_read'}</span>
                                         {tpl.name}
                                     </div>
-                                    <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
+                                    <button className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
                                         <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span>
-                                    </motion.button>
+                                    </button>
                                 </div>
                                 <div 
                                     className={styles.previewPane}
@@ -478,12 +477,12 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <motion.button whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.95 }} className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
+                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
                                         <span className="material-icons-round">content_copy</span> Copy
-                                    </motion.button>
-                                    <motion.button whileHover={{ scale: 1.05, y: -2 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
+                                    </button>
+                                    <button className={styles.btnSecondary} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
                                         <span className="material-icons-round" style={{ fontSize: '18px' }}>edit</span>
-                                    </motion.button>
+                                    </button>
                                 </div>
                             </motion.div>
                         )
@@ -527,15 +526,15 @@ export default function Signatures() {
                                 </div>
                             </div>
                             <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)} style={{ flex: 1 }}>Cancel</motion.button>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnPrimary} onClick={saveProfile} style={{ flex: 1 }}>Save Profile</motion.button>
+                                <button className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
+                                <button className={styles.btnPrimary} onClick={saveProfile} style={{ flex: 1 }}>Save Profile</button>
                             </div>
                             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round" style={{ fontSize: '16px' }}>add</span> New Profile</motion.button>
+                                <button className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round" style={{ fontSize: '16px' }}>add</span> New Profile</button>
                                 {profiles.length > 1 && (
-                                    <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={requestDeleteProfile} style={{ flex: 1 }}>
+                                    <button className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={requestDeleteProfile} style={{ flex: 1 }}>
                                         <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span> Delete
-                                    </motion.button>
+                                    </button>
                                 )}
                             </div>
                         </motion.div>
@@ -568,9 +567,9 @@ export default function Signatures() {
                                         <input type="text" className={styles.iconSearch} placeholder="Search icons (e.g. truck, money, fast)..." value={iconSearch} onChange={e => setIconSearch(e.target.value)} />
                                         <div className={styles.iconGrid}>
                                             {filteredIcons.slice(0, 15).map(iconObj => (
-                                                <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(iconObj.id)} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
+                                                <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(iconObj.id)} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
                                                     <span className="material-icons-round">{iconObj.id}</span>
-                                                </motion.div>
+                                                </div>
                                             ))}
                                             {filteredIcons.length === 0 && <span style={{ padding: '10px', color: 'var(--text-secondary)' }}>No icons found</span>}
                                         </div>
@@ -579,7 +578,7 @@ export default function Signatures() {
                                         <label>Color</label>
                                         <div className={styles.colorGrid}>
                                             {ICON_COLORS.map(color => (
-                                                <motion.div whileHover={{ scale: 1.2 }} whileTap={{ scale: 0.9 }} key={color} className={`${styles.colorDot} ${composeIconColor === color ? styles.colorDotActive : ''}`} style={{ backgroundColor: color }} onClick={() => setComposeIconColor(color)} />
+                                                <div key={color} className={`${styles.colorDot} ${composeIconColor === color ? styles.colorDotActive : ''}`} style={{ backgroundColor: color }} onClick={() => setComposeIconColor(color)} />
                                             ))}
                                         </div>
                                     </div>
@@ -604,13 +603,13 @@ export default function Signatures() {
                             </div>
                             
                             <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} onClick={() => setComposeModalOpen(false)} style={{ flex: 1 }}>Cancel</motion.button>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnSecondary} onClick={saveCustomTemplate} style={{ flex: 1 }}>
+                                <button className={styles.btnSecondary} onClick={() => setComposeModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
+                                <button className={styles.btnSecondary} onClick={saveCustomTemplate} style={{ flex: 1 }}>
                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>save</span> Save
-                                </motion.button>
-                                <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.95 }} className={styles.btnPrimary} onClick={() => { executeCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
+                                </button>
+                                <button className={styles.btnPrimary} onClick={() => { executeCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Full Email
-                                </motion.button>
+                                </button>
                             </div>
                         </motion.div>
                     </motion.div>
@@ -629,9 +628,9 @@ export default function Signatures() {
                             <div className={styles.scrollableContentLarge}>
                                 <div className={styles.iconGrid} style={{ maxHeight: 'none', padding: '16px' }}>
                                     {ICON_DATA.map(iconObj => (
-                                        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => { setComposeIcon(iconObj.id); setAllIconsModal(false); }} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
+                                        <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => { setComposeIcon(iconObj.id); setAllIconsModal(false); }} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
                                             <span className="material-icons-round">{iconObj.id}</span>
-                                        </motion.div>
+                                        </div>
                                     ))}
                                 </div>
                             </div>
