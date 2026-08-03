@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,6 +21,17 @@ export default function Drivers2Conversion() {
     "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
     "1501", "5101", "5103", "5105", "5110", "5112"
   ];
+
+  // MAGIC AUTO-SCAN: Instantly triggers when data is pasted
+  useEffect(() => {
+    if (inputData.trim() && uiState === "input") {
+      setUiState("scanning");
+      const timer = setTimeout(() => {
+        executeConversion(inputData);
+      }, 800); // 800ms visual scanning delay
+      return () => clearTimeout(timer);
+    }
+  }, [inputData, uiState]);
 
   const extractBlocks = (raw) => {
     let blocks = [];
@@ -75,7 +86,7 @@ export default function Drivers2Conversion() {
       cityStateRaw = cityLine;
     }
 
-    // THE FIX: Scrub all commas into spaces FIRST to fix the "M TOWNSHIP,NJ" bug
+    // Scrub commas into spaces to fix double-name city formatting (e.g. "M TOWNSHIP,NJ")
     let cleanCity = cityStateRaw.replace(/,/g, " ").replace(/\s+/g, " ").trim();
     
     let parts = cleanCity.split(" ");
@@ -106,24 +117,8 @@ export default function Drivers2Conversion() {
     return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
-  const handleConvertClick = () => {
-    const raw = inputData.trim();
-    if (!raw) {
-      toast.error("Please paste some data first");
-      return;
-    }
-
-    // Trigger the scanning terminal animation
-    setUiState("scanning");
-
-    // Process the data in the background and reveal after 800ms
-    setTimeout(() => {
-      executeConversion(raw);
-    }, 800);
-  };
-
   const executeConversion = (input) => {
-    let blocks = extractBlocks(input);
+    let blocks = extractBlocks(input.trim());
     let parsedRows = [];
     let clipboardRows = [];
 
@@ -147,6 +142,7 @@ export default function Drivers2Conversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setUiState("input");
+      setInputData(""); // Clear bad input immediately
       toast.error("No valid fleet data found to convert."); 
     }
   };
@@ -168,11 +164,11 @@ export default function Drivers2Conversion() {
   // Framer Motion Variants for Staggered Table Rows
   const tableVariants = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.04 } }
+    show: { opacity: 1, transition: { staggerChildren: 0.03 } }
   };
   const rowVariants = {
-    hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 350, damping: 25 } }
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } }
   };
 
   return (
@@ -207,7 +203,7 @@ export default function Drivers2Conversion() {
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
-                        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.3 }}
                     >
                         <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
@@ -226,21 +222,6 @@ export default function Drivers2Conversion() {
                                 autoFocus
                             ></textarea>
                         </div>
-                        
-                        <AnimatePresence>
-                            {inputData.trim().length > 0 && (
-                                <motion.div 
-                                    className={styles.inputActions}
-                                    initial={{ opacity: 0, y: -10, height: 0 }}
-                                    animate={{ opacity: 1, y: 0, height: 'auto', marginTop: '20px' }}
-                                    exit={{ opacity: 0, y: -10, height: 0, marginTop: 0 }}
-                                >
-                                    <button className={styles.btnPrimary} onClick={handleConvertClick}>
-                                        <span className="material-icons-round">auto_awesome</span> Convert Data
-                                    </button>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
                     </motion.div>
                 )}
 
