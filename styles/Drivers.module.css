@@ -1,4 +1,4 @@
-/* styles/Drivers2.module.css */
+/* styles/Drivers.module.css */
 
 .pageWrapper {
     width: 100%;
@@ -77,8 +77,28 @@
 .container { max-width: 1000px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; }
 
 
-/* ======== 1. THE SMART DROPZONE ======== */
+/* ======== 1. THE SMART DROPZONE & TOGGLE ======== */
 .inputStage { max-width: 700px; margin: 0 auto; }
+
+/* iOS Style Master Toggle */
+.toggleWrapper {
+    display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 24px;
+}
+.toggleLabel {
+    font-size: 0.95rem; font-weight: 600; color: var(--text-primary); cursor: pointer; user-select: none;
+}
+.toggleSwitch {
+    position: relative; width: 44px; height: 24px; background: var(--border-hard);
+    border-radius: 24px; cursor: pointer; transition: 0.3s ease;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+.toggleSwitchActive { background: var(--highway-color); }
+.toggleKnob {
+    position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+    background: #ffffff; border-radius: 50%; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.toggleSwitchActive .toggleKnob { transform: translateX(20px); }
 
 /* Forced white background on the dropzone */
 .dropzone {
