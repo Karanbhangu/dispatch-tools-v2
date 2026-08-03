@@ -107,7 +107,7 @@ export default function Profile() {
 
     return (
         <div className={styles.pageWrapper}>
-            <Head><title>Profile Settings | Dispatch Pro</title></Head>
+            <Head><title>Profile Settings | Dispatch Pro</title><link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/account-circle-rounded.svg?color=%23007aff" /></Head>
 
             {/* CUSTOM TIMEZONE NAME MODAL */}
             <AnimatePresence>
