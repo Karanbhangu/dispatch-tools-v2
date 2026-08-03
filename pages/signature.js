@@ -7,7 +7,6 @@ import styles from '../styles/Signatures.module.css';
 
 const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
-// FIXED SIGNATURE TEMPLATES (Zero hardcoded margins/spaces)
 const DEFAULT_CORE_SIGS = {
     'none': '',
     'sig-1': `
@@ -67,7 +66,6 @@ const DEFAULT_CORE_SIGS = {
     `
 };
 
-// SMART ICON DICTIONARY
 const ICON_DATA = [
     { id: 'mark_email_read', tags: ['email', 'mail', 'read', 'message'] },
     { id: 'local_shipping', tags: ['truck', 'van', 'shipping', 'delivery', 'logistics', 'freight'] },
@@ -119,11 +117,10 @@ export default function Signatures() {
     const [editingCustomId, setEditingCustomId] = useState(null);
     const [composeContent, setComposeContent] = useState("");
 
-    // Templates
+    // Templates & UI State
     const [customTemplates, setCustomTemplates] = useState([]);
-
-    // Hover Tooltip State (Follows Cursor)
     const [tooltipState, setTooltipState] = useState({ visible: false, x: 0, y: 0, html: "" });
+    const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
 
     useEffect(() => {
         initProfiles();
@@ -177,6 +174,48 @@ export default function Signatures() {
         localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
         setProfileModalOpen(false);
         toast.success("Profile Updated");
+    };
+
+    const createNewProfile = () => {
+        const newProfile = { id: Date.now().toString(), profileName: "New Profile", mc: "", name: "", title: "", phone: "", company: "" };
+        const updatedProfiles = [...profiles, newProfile];
+        setProfiles(updatedProfiles);
+        setActiveProfileId(newProfile.id);
+        localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
+        localStorage.setItem('active_profile_id', newProfile.id);
+        openProfileModal(newProfile);
+    };
+
+    const requestDeleteProfile = () => {
+        setConfirmDialog({
+            isOpen: true,
+            title: 'Delete Profile',
+            message: 'Are you sure you want to permanently delete this profile?',
+            onConfirm: () => {
+                const rem = profiles.filter(p => p.id !== activeProfileId);
+                setProfiles(rem);
+                setActiveProfileId(rem[0].id);
+                setProfileModalOpen(false);
+                localStorage.setItem('signature_profiles_v3', JSON.stringify(rem));
+                setConfirmDialog({ isOpen: false });
+                toast.success("Profile Deleted");
+            }
+        });
+    };
+
+    const requestDeleteTemplate = (id) => {
+        setConfirmDialog({
+            isOpen: true,
+            title: 'Delete Template',
+            message: 'Are you sure you want to delete this custom template?',
+            onConfirm: () => {
+                const rem = customTemplates.filter(t => t.id !== id);
+                setCustomTemplates(rem);
+                localStorage.setItem('signature_custom_templates', JSON.stringify(rem));
+                setConfirmDialog({ isOpen: false });
+                toast.success("Template Deleted");
+            }
+        });
     };
 
     const applyProfileDataToHTML = (htmlString, profile) => {
@@ -314,7 +353,6 @@ export default function Signatures() {
         setTooltipState(prev => ({ ...prev, visible: false }));
     };
 
-    // Filter Icons Smartly
     const filteredIcons = ICON_DATA.filter(iconObj => {
         const query = iconSearch.toLowerCase();
         if(!query) return true;
@@ -337,6 +375,23 @@ export default function Signatures() {
                     style={{ left: tooltipState.x + 15, top: tooltipState.y + 15 }}
                 >
                     <div dangerouslySetInnerHTML={{ __html: tooltipState.html }}></div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+
+        {/* CUSTOM CONFIRMATION DIALOG */}
+        <AnimatePresence>
+            {confirmDialog.isOpen && (
+                <motion.div className={styles.modalOverlay} style={{ zIndex: 100000 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <motion.div className={styles.confirmDialog} initial={{ scale: 0.9, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 10 }} transition={{ type: "spring", stiffness: 400, damping: 25 }}>
+                        <span className={`material-icons-round ${styles.confirmIcon}`}>warning</span>
+                        <h3>{confirmDialog.title}</h3>
+                        <p>{confirmDialog.message}</p>
+                        <div className={styles.confirmActions}>
+                            <button className={styles.btnSecondary} onClick={() => setConfirmDialog({ isOpen: false })}>Cancel</button>
+                            <button className={`${styles.btnPrimary} ${styles.btnDanger}`} onClick={confirmDialog.onConfirm}>Delete</button>
+                        </div>
+                    </motion.div>
                 </motion.div>
             )}
         </AnimatePresence>
@@ -399,7 +454,7 @@ export default function Signatures() {
                                         <span className="material-icons-round" style={{ color: tpl.iconColor || 'var(--ios-blue)' }}>{tpl.icon || 'mark_email_read'}</span>
                                         {tpl.name}
                                     </div>
-                                    <button className={styles.btnIconSmall} onClick={() => { if(window.confirm("Delete?")) { setCustomTemplates(customTemplates.filter(t => t.id !== tpl.id)); localStorage.setItem('signature_custom_templates', JSON.stringify(customTemplates.filter(t => t.id !== tpl.id))); } }}>
+                                    <button className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
                                         <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span>
                                     </button>
                                 </div>
@@ -426,11 +481,11 @@ export default function Signatures() {
                 </motion.div>
             </div>
 
-            {/* PROFILE MODAL (GLASSY) */}
+            {/* PROFILE MODAL */}
             <AnimatePresence>
                 {profileModalOpen && (
                     <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <motion.div className={styles.glassCard} initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
+                        <motion.div className={styles.glassCard} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
                             <div className={styles.modalHeader}>
                                 <h2>Signature Profile</h2>
                                 <button className={styles.btnIcon} onClick={() => setProfileModalOpen(false)}><span className="material-icons-round">close</span></button>
@@ -465,12 +520,20 @@ export default function Signatures() {
                                 <button className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
                                 <button className={styles.btnPrimary} onClick={saveProfile} style={{ flex: 1 }}>Save Profile</button>
                             </div>
+                            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                                <button className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round" style={{ fontSize: '16px' }}>add</span> New Profile</button>
+                                {profiles.length > 1 && (
+                                    <button className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={requestDeleteProfile} style={{ flex: 1 }}>
+                                        <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span> Delete
+                                    </button>
+                                )}
+                            </div>
                         </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* COMPOSE CUSTOM EMAIL MODAL (GLASSY) */}
+            {/* COMPOSE CUSTOM EMAIL MODAL */}
             <AnimatePresence>
                 {composeModalOpen && !allIconsModal && (
                     <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
