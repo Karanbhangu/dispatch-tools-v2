@@ -13,46 +13,64 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- CUSTOM ANIMATED MINIMAL LOGO ---
+// --- CUSTOM THICK & ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
-        <motion.div 
-            className={styles.logoContainer}
-            initial="idle"
-            animate="idle"
-            whileHover="hover"
-        >
-            <motion.svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                {/* Truck Body (Cab + Trailer) with idle bounce */}
-                <motion.path 
-                    d="M3 6h10v10H3z M13 6h4l3 4v6h-7" 
-                    variants={{
-                        idle: { y: [0, -0.5, 0], transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
-                        hover: { y: 0, x: 1, transition: { duration: 0.2 } }
-                    }}
-                />
-                {/* Wheels */}
-                <circle cx="6" cy="16" r="2" />
-                <circle cx="17" cy="16" r="2" />
+        <div className={styles.logoContainer}>
+            {/* overflow="visible" ensures the speed lines don't get cut off! */}
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
                 
-                {/* Dynamic Speed Lines (Only visible on hover) */}
+                {/* Truck Body Group */}
                 <motion.g 
                     variants={{
-                        idle: { opacity: 0 },
-                        hover: { opacity: 1 }
+                        idle: { y: [0, -1.5, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
+                        // Truck leans back slightly and moves forward to simulate heavy acceleration
+                        hover: { y: -1, x: 2.5, rotate: -2.5, transition: { type: "spring", stiffness: 400, damping: 15 } } 
+                    }} 
+                    style={{ transformOrigin: "bottom left" }}
+                >
+                    {/* Heavy Trailer */}
+                    <rect x="1" y="5" width="11" height="11" rx="1.5" />
+                    {/* Sleek Cab */}
+                    <path d="M12 9h4.5a1 1 0 0 1 .8.4l2.7 3.6a1 1 0 0 1 .2.6V16h-8.2" />
+                    {/* Window Detail */}
+                    <line x1="12" y1="12.5" x2="16.5" y2="12.5" />
+                </motion.g>
+                
+                {/* Heavy Wheels */}
+                <motion.g 
+                    variants={{ 
+                        idle: { x: 0 },
+                        hover: { x: 2.5, transition: { type: "spring", stiffness: 400, damping: 15 } } 
                     }}
                 >
-                    <motion.line x1="-2" y1="10" x2="2" y2="10" 
-                        animate={{ x: [0, -6], opacity: [1, 0] }} 
+                    <circle cx="5" cy="17" r="2.5" />
+                    <circle cx="16" cy="17" r="2.5" />
+                </motion.g>
+
+                {/* Thick Dynamic Speed Lines */}
+                <motion.g 
+                    variants={{ 
+                        idle: { opacity: 0 }, 
+                        hover: { opacity: 1 } 
+                    }}
+                >
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" strokeWidth="2.5" 
+                        animate={{ x: [0, -14], opacity: [1, 0] }} 
                         transition={{ repeat: Infinity, duration: 0.5, ease: "linear" }} 
                     />
-                    <motion.line x1="-4" y1="14" x2="1" y2="14" 
-                        animate={{ x: [0, -8], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.6, delay: 0.2, ease: "linear" }} 
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" strokeWidth="2.5" 
+                        animate={{ x: [0, -18], opacity: [1, 0] }} 
+                        transition={{ repeat: Infinity, duration: 0.4, delay: 0.2, ease: "linear" }} 
+                    />
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" strokeWidth="2.5" 
+                        animate={{ x: [0, -12], opacity: [1, 0] }} 
+                        transition={{ repeat: Infinity, duration: 0.45, delay: 0.1, ease: "linear" }} 
                     />
                 </motion.g>
-            </motion.svg>
-        </motion.div>
+
+            </svg>
+        </div>
     );
 };
 
@@ -63,7 +81,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
 
-    // Generate Initials for Avatar (e.g., "John Doe" -> "JD")
     const getInitials = (name) => {
         if (!name) return "DP";
         const parts = name.split(" ");
@@ -95,7 +112,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
         window.dispatchEvent(new Event('preferencesUpdated'));
     };
 
-    // Close mobile menu on route change
     useEffect(() => {
         setIsMobileMenuOpen(false);
     }, [router.pathname]);
@@ -107,12 +123,17 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 className={styles.dynamicIsland}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
-                {/* Brand & Animated Logo */}
+                {/* Brand & Animated Logo - Wrapped entirely so hover anywhere triggers it! */}
                 <Link href="/" passHref legacyBehavior>
-                    <a className={styles.brand}>
+                    <motion.a 
+                        className={styles.brand}
+                        initial="idle"
+                        animate="idle"
+                        whileHover="hover"
+                    >
                         <AnimatedTruckLogo />
-                        <span className={styles.brandText}>Dispatch Pro</span>
-                    </a>
+                        <span className={styles.brandText}>D Pro</span>
+                    </motion.a>
                 </Link>
                 
                 {/* Desktop Tabs */}
@@ -159,7 +180,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
 
                 {/* Right Side Controls */}
                 <div className={styles.userSection}>
-                    {/* Theme Toggle */}
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
@@ -172,7 +192,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         </motion.div>
                     </button>
 
-                    {/* Desktop User Profile Dropdown */}
                     <div className={styles.userMenuContainer} onMouseEnter={() => setIsUserMenuOpen(true)} onMouseLeave={() => setIsUserMenuOpen(false)}>
                         <button className={styles.avatarBtn}>
                             {getInitials(userName)}
@@ -182,7 +201,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             {isUserMenuOpen && (
                                 <motion.div className={styles.userDropdown} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.2 }}>
                                     
-                                    {/* High-End Account Card Header */}
                                     <div className={styles.dropdownHeader}>
                                         <div className={styles.headerAvatar}>{getInitials(userName)}</div>
                                         <div className={styles.headerInfo}>
@@ -206,7 +224,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         </AnimatePresence>
                     </div>
 
-                    {/* Mobile Hamburger Button */}
                     <button className={styles.hamburgerBtn} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
                         <motion.span animate={{ rotate: isMobileMenuOpen ? 90 : 0 }} className="material-icons-round">
                             {isMobileMenuOpen ? 'close' : 'menu'}
@@ -215,7 +232,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 </div>
             </motion.nav>
 
-            {/* Mobile Full-Width Menu Overlay */}
             <AnimatePresence>
                 {isMobileMenuOpen && (
                     <motion.div 
