@@ -130,7 +130,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         whileHover="hover"
                     >
                         <AnimatedTruckLogo />
-                        <span className={styles.brandText}>D Pro</span>
+                        <span className={styles.brandText}>Dispatch Pro</span>
                     </motion.a>
                 </Link>
                 
