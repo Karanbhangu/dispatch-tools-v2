@@ -1,7 +1,7 @@
 /* styles/Home.module.css */
 
 .container {
-    max-width: 1200px; margin: 0 auto; background-color: var(--card-bg); padding: 40px;
+    max-width: 1200px; margin: 100px auto 0; background-color: var(--card-bg); padding: 40px;
     border-radius: 20px; border: 1px solid var(--border-hard);
     box-shadow: var(--shadow-float); transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
     position: relative; z-index: 10;
@@ -56,13 +56,27 @@
 .savedFormatsSection h3 { font-size: 0.95rem; margin-bottom: 15px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .formatsContainer { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* Force Format Boxes to be White */
 .formatChip {
-    background-color: var(--card-bg); border: 1.5px solid var(--border-hard); border-radius: 20px; padding: 8px 16px; font-size: 0.85rem; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s ease; color: var(--text-main);
+    background-color: #ffffff !important; border: 1.5px solid var(--border-hard); border-radius: 20px; padding: 8px 16px; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s ease; color: #000000 !important;
 }
-.formatChip:hover { border-color: var(--primary); color: var(--primary); background-color: var(--primary-light); }
-.deleteChipBtn { color: var(--text-muted); font-size: 16px; border-radius: 50%; padding: 2px; transition: 0.2s ease; }
+.formatChip:hover { border-color: var(--primary); color: var(--primary) !important; background-color: var(--primary-light) !important; }
+.deleteChipBtn { color: #64748b; font-size: 16px; border-radius: 50%; padding: 2px; transition: 0.2s ease; }
 .deleteChipBtn:hover { color: var(--danger); background-color: var(--danger-light); }
+
+/* Force Tooltips to be White */
+.tooltip::after {
+    content: attr(data-tooltip); position: absolute; bottom: 125%; left: 50%;
+    transform: translateX(-50%) translateY(10px); 
+    background: #ffffff !important; color: #000000 !important; 
+    border: 1px solid var(--border-hard);
+    padding: 10px 14px; border-radius: 8px; font-size: 0.75rem; white-space: pre-line;
+    width: max-content; max-width: 280px; z-index: 1000; opacity: 0; pointer-events: none;
+    transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    line-height: 1.5; text-align: left; font-family: "Inter", sans-serif; font-weight: 600;
+}
+.tooltip:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .outputContainer { margin-top: 30px; padding: 25px; border: 1px solid var(--border-hard); border-radius: 16px; background-color: var(--input-bg); }
 .output { white-space: pre-line; font-family: "Roboto Mono", monospace; line-height: 1.8; color: var(--text-main); font-size: 0.9rem; }
@@ -78,7 +92,6 @@
 .removeDropBtn:hover { background: var(--danger-light); color: var(--danger); }
 .removeDropBtn .icon { font-size: 16px; }
 
-/* Auth Overlay */
 .modalOverlay { position: fixed; inset: 0; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 5000; }
 .loginCard { background: var(--card-bg); padding: 40px; border-radius: 24px; border: 1px solid var(--border-hard); text-align: center; width: 100%; max-width: 380px; box-shadow: var(--shadow-float); }
 .loginCard h2 { justify-content: center; margin-bottom: 25px; font-size: 1.5rem; color: var(--text-main); font-weight: 800; }
