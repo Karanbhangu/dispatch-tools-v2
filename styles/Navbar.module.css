@@ -36,13 +36,13 @@
 
 /* --- ANIMATED LOGO --- */
 .brand {
-    display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem;
-    letter-spacing: -0.02em; color: var(--text-main, #1d1d1f); text-decoration: none;
+    display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem;
+    letter-spacing: -0.03em; color: var(--text-main, #1d1d1f); text-decoration: none;
     user-select: none; margin-right: 28px; cursor: pointer;
 }
 :global(.dark) .brand { color: #ffffff; }
 
-.logoContainer { color: #007aff; display: flex; align-items: center; justify-content: center;}
+.logoContainer { color: #007aff; display: flex; align-items: center; justify-content: center; margin-right: 2px;}
 :global(.dark) .logoContainer { color: #0a84ff; }
 
 
@@ -115,7 +115,7 @@
 
 .headerAvatar {
     width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #007aff, #00c6ff);
-    color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;
+    color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
 }
 .headerInfo { display: flex; flex-direction: column; overflow: hidden; }
 .headerName { font-size: 0.9rem; font-weight: 700; color: #1d1d1f; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
