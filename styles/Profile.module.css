@@ -1,6 +1,6 @@
 /* styles/Profile.module.css */
 
-.pageWrapper { padding: 100px 24px 120px; min-height: 100vh; display: flex; justify-content: center; }
+.pageWrapper { padding: 110px 24px 120px; min-height: 100vh; display: flex; justify-content: center; }
 
 .container { width: 100%; max-width: 900px; }
 .header { margin-bottom: 32px; }
@@ -9,20 +9,17 @@
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
 
-/* CARDS & HEADERS */
 .card { background: var(--card-bg); border-radius: 20px; padding: 28px; box-shadow: var(--shadow-md); border: 1px solid var(--border-hard); display: flex; flex-direction: column; gap: 20px; }
 .fullWidthCard { grid-column: 1 / -1; }
 .cardHeader { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--border-hard); padding-bottom: 16px; }
 .cardHeader span { color: var(--primary); background: var(--primary-light); padding: 8px; border-radius: 10px; font-size: 20px; }
 .cardHeader h3 { margin: 0; font-size: 1.1rem; color: var(--text-main); font-weight: 700; }
 
-/* INPUTS & FORMS */
 .inputGroup { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .inputGroup label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
 .input { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1.5px solid var(--border-hard); background: var(--input-bg); color: var(--text-main); font-size: 1rem; font-weight: 500; outline: none; font-family: inherit; transition: 0.2s; }
 .input:focus { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-light); }
 
-/* TIMEZONE CLOCKS AREA */
 .activeClocksRow { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 16px; border-bottom: 1px dashed var(--border-hard); }
 .activeClockChip { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 100px; background: var(--primary); color: white; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
 .activeClockChip:hover { background: var(--danger); }
@@ -32,7 +29,6 @@
 .zoneChip { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--input-bg); border: 1.5px solid transparent; color: var(--text-muted); font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s ease; }
 .zoneChip:hover { background: var(--primary-light); color: var(--primary); }
 
-/* DANGER ZONE */
 .dangerZone { background: var(--danger-light); border: 1px solid rgba(239, 68, 68, 0.2); }
 .actionRow { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .actionDesc { display: flex; flex-direction: column; gap: 4px; }
@@ -41,14 +37,12 @@
 .dangerBtn { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 0.95rem; cursor: pointer; border: none; transition: 0.2s; white-space: nowrap; background: var(--danger-light); color: var(--danger); }
 .dangerBtn:hover { background: var(--danger); color: white; }
 
-/* STICKY SAVE BAR */
 .stickySaveBar { position: fixed; bottom: 0; left: 0; width: 100%; padding: 20px; display: flex; justify-content: center; z-index: 100; background: var(--bg-glass); backdrop-filter: blur(16px); border-top: 1px solid var(--border-hard); }
 .saveContainer { width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .saveContainer span { color: var(--text-muted); font-weight: 500; font-size: 0.95rem; }
 .saveBtn { display: flex; align-items: center; gap: 8px; background: var(--primary); color: white; padding: 14px 32px; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; border: none; transition: 0.2s; }
 .saveBtn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 
-/* CUSTOM MODAL */
 .modalOverlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: center; }
 .modalBox { background: var(--bg-glass); backdrop-filter: blur(40px) saturate(200%); padding: 32px; border-radius: 24px; width: 100%; max-width: 380px; text-align: center; box-shadow: var(--shadow-float); border: 1px solid var(--border-hard); }
 .modalBox h3 { margin: 0 0 8px 0; font-size: 1.5rem; color: var(--text-main); font-weight: 800; }
