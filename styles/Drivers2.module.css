@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,8 +20,7 @@ export default function Drivers2Conversion() {
     "1435", "1437", "1441", "1443", "1444", "1445", "1446", "1448", "1449", "1452",
     "1454", "1457", "1459", "1460", "1461", "1462", "1464", "1465", "1466", "1472",
     "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
-    "1501", "5101", "5103", "5105", "5110", "5112", "6", "06", "7", "07", "8", "08",
-    "9", "09",
+    "1501", "5101", "5103", "5105", "5110", "5112"
   ];
 
   const extractBlocks = (raw) => {
@@ -108,7 +107,6 @@ export default function Drivers2Conversion() {
     return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
-  // THE FIX: Event-driven paste handler. Completely bypasses React lifecycle bugs.
   const handlePasteOrInput = (e) => {
     const val = e.target.value;
     setInputData(val);
@@ -153,7 +151,7 @@ export default function Drivers2Conversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setUiState("input");
-      setInputData(""); // Clear bad input immediately
+      setInputData(""); 
       toast.error("No valid fleet data found to convert."); 
     }
   };
@@ -173,7 +171,6 @@ export default function Drivers2Conversion() {
     setUiState("input");
   };
 
-  // Framer Motion Variants for Staggered Table Rows
   const tableVariants = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.03 } }
@@ -211,7 +208,6 @@ export default function Drivers2Conversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: SMART DROPZONE */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
@@ -237,7 +233,6 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 2: SCANNING TERMINAL ANIMATION */}
                 {uiState === "scanning" && (
                     <motion.div 
                         key="scanning" className={styles.scanningStage}
@@ -255,7 +250,6 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 3: HYPER-CLEAN DATA TABLE */}
                 {uiState === "results" && (
                     <motion.div key="results" className={styles.resultsStage} initial="hidden" animate="show" variants={tableVariants}>
                         <div className={styles.tableWrapper}>
