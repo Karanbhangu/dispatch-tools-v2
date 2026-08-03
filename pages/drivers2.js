@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,7 +11,6 @@ export default function Drivers2Conversion() {
   
   // UX State Machine: 'input' | 'scanning' | 'results'
   const [uiState, setUiState] = useState("input");
-  const [isFocused, setIsFocused] = useState(false);
 
   // --- LOGIC ENGINE ---
   const highwayTrucks = [
@@ -19,19 +18,9 @@ export default function Drivers2Conversion() {
     "1435", "1437", "1441", "1443", "1444", "1445", "1446", "1448", "1449", "1452",
     "1454", "1457", "1459", "1460", "1461", "1462", "1464", "1465", "1466", "1472",
     "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
-    "1501", "5101", "5103", "5105", "5110", "5112"
+    "1501", "5101", "5103", "5105", "5110", "5112", "6", "06", "7", "07", "8", "08",
+    "9", "09",
   ];
-
-  // Auto-scan trigger
-  useEffect(() => {
-    if (inputData.trim() && uiState === "input") {
-      setUiState("scanning");
-      const timer = setTimeout(() => {
-        executeConversion();
-      }, 1200);
-      return () => clearTimeout(timer);
-    }
-  }, [inputData, uiState]);
 
   const extractBlocks = (raw) => {
     let blocks = [];
@@ -113,13 +102,23 @@ export default function Drivers2Conversion() {
     return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
-  const executeConversion = () => {
-    let input = inputData.trim();
-    if (!input) {
-      setUiState("input");
+  const handleConvertClick = () => {
+    const raw = inputData.trim();
+    if (!raw) {
+      toast.error("Please paste some data first");
       return;
     }
 
+    // Enter scanning state to show the terminal animation
+    setUiState("scanning");
+
+    // Process data after a short visual delay
+    setTimeout(() => {
+      executeConversion(raw);
+    }, 800);
+  };
+
+  const executeConversion = (input) => {
     let blocks = extractBlocks(input);
     let parsedRows = [];
     let clipboardRows = [];
@@ -144,7 +143,6 @@ export default function Drivers2Conversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setUiState("input");
-      setInputData("");
       toast.error("No valid fleet data found to convert."); 
     }
   };
@@ -175,15 +173,15 @@ export default function Drivers2Conversion() {
 
   return (
     <>
-      <Head><title>Load to Delivery | Dispatch Pro</title></Head>
+      <Head><title>Delivery to Driver | Dispatch Pro</title></Head>
       <div className={styles.pageWrapper}>
         
         <div className={styles.topHeader}>
             <div className={styles.headerTitles}>
                 <div className={styles.iconBox}><span className="material-icons-round">sync_alt</span></div>
                 <div>
-                    <h1 className={styles.pageTitle}>Load to Delivery Converter</h1>
-                    <p className={styles.pageSubtitle}>Paste raw strings. Get clean, copyable delivery rows instantly.</p>
+                    <h1 className={styles.pageTitle}>Delivery to Driver Converter</h1>
+                    <p className={styles.pageSubtitle}>Paste raw delivery strings. Get clean, copyable driver rows instantly.</p>
                 </div>
             </div>
             {uiState === "results" && (
@@ -201,27 +199,26 @@ export default function Drivers2Conversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: SMART DROPZONE */}
+                {/* STAGE 1: INPUT BOX */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.3 }}
                     >
-                        <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
-                            <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
-                                {isFocused ? 'keyboard_return' : 'content_paste'}
-                            </span>
-                            <h3>{isFocused ? 'Ready to Paste' : 'Insert Load Data'}</h3>
-                            <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your raw data strings.'}</p>
-                            
+                        <div className={styles.inputContainer}>
                             <textarea
-                                className={styles.hiddenTextarea}
+                                className={styles.mainTextarea}
                                 value={inputData}
                                 onChange={(e) => setInputData(e.target.value)}
-                                onFocus={() => setIsFocused(true)}
-                                onBlur={() => setIsFocused(false)}
+                                placeholder="Paste your raw data blocks here..."
+                                autoFocus
                             ></textarea>
+                            <div className={styles.inputActions}>
+                                <button className={styles.btnPrimary} onClick={handleConvertClick}>
+                                    <span className="material-icons-round">auto_awesome</span> Convert
+                                </button>
+                            </div>
                         </div>
                     </motion.div>
                 )}
@@ -251,9 +248,9 @@ export default function Drivers2Conversion() {
                             <table className={styles.dataTable}>
                                 <thead>
                                     <tr>
-                                        <th>Truck #</th>
-                                        <th>Destination (City, State)</th>
-                                        <th>Type</th>
+                                        <th>Number</th>
+                                        <th>City, State</th>
+                                        <th>Temp</th>
                                         <th>Empty</th>
                                         <th>Time</th>
                                         <th>Status</th>
