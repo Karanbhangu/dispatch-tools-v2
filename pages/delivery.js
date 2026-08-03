@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,10 +7,17 @@ import styles from "../styles/Delivery.module.css";
 export default function DeliveryConversion() {
   const [inputData, setInputData] = useState("");
   const [dayData, setDayData] = useState(null);
+  const [isGenerated, setIsGenerated] = useState(false);
 
   const daysOrder = [
     "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
   ];
+
+  // Calculate rows instantly for the UI
+  const rowsDetected = useMemo(() => {
+    if (!inputData.trim()) return 0;
+    return inputData.split(/\n/).filter(r => r.trim().length > 0).length;
+  }, [inputData]);
 
   const handleConvert = () => {
     const raw = inputData.trim();
@@ -113,7 +120,8 @@ export default function DeliveryConversion() {
         toast.error("No valid data rows found to process");
     } else {
         setDayData(parsedDayData);
-        toast.success("Data processed successfully! ✨");
+        setIsGenerated(true);
+        toast.success("Grid generated successfully.");
     }
   };
 
@@ -123,28 +131,21 @@ export default function DeliveryConversion() {
     const clipboardString = data.map((item) => `"${item.rawString}"`).join("\n");
 
     navigator.clipboard.writeText(clipboardString)
-      .then(() => toast.success(`${day} copied flawlessly! ✨`))
+      .then(() => toast.success(`${day} copied to clipboard.`))
       .catch(() => toast.error("Failed to copy"));
+  };
+
+  const resetTool = () => {
+      setInputData("");
+      setDayData(null);
+      setIsGenerated(false);
   };
 
   const activeDays = dayData ? daysOrder.filter((day) => dayData[day] && dayData[day].length > 0) : [];
 
-  // Framer Motion Variants for Staggered Loading
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.08 } }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30, scale: 0.95 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 350, damping: 25 } }
-  };
-
   return (
     <>
-      <Head>
-        <title>Delivery Data | Dispatch Pro</title>
-      </Head>
+      <Head><title>Delivery Planner | Dispatch Pro</title></Head>
       
       <div className={styles.mainWrapper}>
         {/* LK Theme Background Decorations */}
@@ -155,131 +156,147 @@ export default function DeliveryConversion() {
           <div className={styles.lkBubble} style={{ left: "70%", "--duration": "11s", fontSize: "45px", animationDelay: "4s" }}>✨</div>
           <div className={styles.lkBubble} style={{ left: "45%", "--duration": "9s", fontSize: "35px", animationDelay: "2s" }}>🎀</div>
           <div className={styles.lkBubble} style={{ left: "35%", "--duration": "14s", fontSize: "30px", animationDelay: "5s" }}>💖</div>
-          <div className={styles.lkBubble} style={{ left: "90%", "--duration": "10s", fontSize: "38px", animationDelay: "6s" }}>🦄</div>
-          <div className={styles.lkBubble} style={{ left: "60%", "--duration": "13s", fontSize: "32px", animationDelay: "1.5s" }}>🍭</div>
-          <div className={styles.lkBubble} style={{ left: "15%", "--duration": "16s", fontSize: "42px", animationDelay: "7s" }}>🌈</div>
-          <div className={styles.lkBubble} style={{ left: "75%", "--duration": "9s", fontSize: "28px", animationDelay: "0.5s" }}>🐶</div>
+        </div>
+
+        <div className={styles.topHeader}>
+            <div>
+                <h1 className={styles.pageTitle}>Intelligent Grid Planner</h1>
+                <p className={styles.pageSubtitle}>Parse and organize raw dispatch manifests into actionable daily itineraries.</p>
+            </div>
+            {isGenerated && (
+                <button onClick={resetTool} className={styles.btnSecondary}>
+                    <span className="material-icons-round" style={{ fontSize: "16px" }}>restart_alt</span> Start Over
+                </button>
+            )}
         </div>
 
         <div className={styles.container}>
-          <motion.div 
-            className={styles.mainCard}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          >
-            <h1 className={styles.title}>
-              <span className={`material-icons-round ${styles.titleIcon}`}>bolt</span>
-              Logistics Converter Pro
-            </h1>
-            <textarea
-              className={styles.textarea}
-              value={inputData}
-              onChange={(e) => setInputData(e.target.value)}
-              placeholder="Paste your raw spreadsheet rows here to begin the magic... ✨"
-            ></textarea>
-            
-            <motion.button 
-                onClick={handleConvert} 
-                className={styles.btnPrimary}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
-            >
-              <span className="material-icons-round" style={{ fontSize: "22px" }}>auto_awesome</span>
-              Generate Intelligent Grid
-            </motion.button>
-          </motion.div>
-
           <AnimatePresence mode="wait">
-            {dayData && activeDays.length === 0 ? (
+            {!isGenerated && (
               <motion.div 
-                key="empty"
-                className={styles.emptyState}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                key="input-stage"
+                className={styles.inputStage}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
+                transition={{ duration: 0.3 }}
               >
-                <span className={`material-icons-round ${styles.emptyStateIcon}`}>inbox</span>
-                <div className={styles.shinchanEmpty}>
-                  <img src="https://media1.tenor.com/m/Z-sB-5M1_R0AAAAC/shin-chan-dance.gif" style={{ width: "140px", borderRadius: "24px", boxShadow: "0 10px 25px rgba(244, 114, 182, 0.4)", border: "4px solid #ff9a9e", marginBottom: "20px" }} alt="Shinchan Dancing" />
-                  <h3 style={{ color: "#6a0572", fontWeight: "800", fontSize: "1.2rem" }}>Shinchan says: No Data Processed! 👦🏻✨</h3>
-                </div>
-                <h3 className={styles.normalEmpty}>No Data Processed</h3>
-              </motion.div>
-            ) : dayData ? (
-              <motion.div 
-                key="grid"
-                className={styles.dayGrid}
-                variants={containerVariants}
-                initial="hidden"
-                animate="show"
-              >
-                {activeDays.map((day) => {
-                  const data = dayData[day];
-                  return (
-                    <motion.div key={day} variants={itemVariants} className={styles.dayColumn}>
-                      <div className={styles.dayHeader}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                          <h3 className={styles.dayHeaderTitle}>{day}</h3>
-                          <span className={styles.deliveryCount}>{data.length}</span>
-                        </div>
-                        <motion.button 
-                            whileHover={{ scale: 1.1 }} 
-                            whileTap={{ scale: 0.9 }} 
-                            className={styles.copyDayBtn} 
-                            title="Copy Day" 
-                            onClick={() => copyToClipboard(day)}
-                        >
-                          <span className="material-icons-round" style={{ fontSize: "18px" }}>content_copy</span>
-                        </motion.button>
-                      </div>
-                      
-                      <div className={styles.dayContent}>
-                        {data.map((item, idx) => (
-                          <motion.div 
-                            key={idx} 
-                            className={styles.shipmentCard}
-                            whileHover={{ scale: 1.02, y: -2 }}
-                            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-                          >
-                            <div className={styles.scHeader}>
-                              <div className={styles.scTruck}>
-                                <span className="material-icons-round" style={{ fontSize: "16px", color: "var(--text-muted)" }}>local_shipping</span>
-                                {item.driver} / {item.truck}
-                              </div>
-                              <div className={styles.scBadge}>{item.equip}</div>
+                {!inputData ? (
+                    <div className={styles.dropzone}>
+                        <span className={`material-icons-round ${styles.dropIcon}`}>content_paste</span>
+                        <h3>Paste Manifest Data</h3>
+                        <p>Click inside and press Ctrl+V to paste your raw spreadsheet rows.</p>
+                        <textarea
+                            className={styles.hiddenTextarea}
+                            value={inputData}
+                            onChange={(e) => setInputData(e.target.value)}
+                            autoFocus
+                        ></textarea>
+                    </div>
+                ) : (
+                    <motion.div 
+                        className={styles.loadedState}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                    >
+                        <div className={styles.loadedHeader}>
+                            <span className={`material-icons-round ${styles.successIcon}`}>check_circle</span>
+                            <div>
+                                <h3>Data Successfully Loaded</h3>
+                                <p>{rowsDetected} raw rows detected and ready for processing.</p>
                             </div>
-                            
-                            <div className={styles.routeTimeline}>
-                              {item.drops.map((drop, dIdx) => (
-                                <div key={dIdx} className={styles.timelineStop}>
-                                  <div className={styles.timelineDot}></div>
-                                  <div className={styles.timelineContent}>
-                                    <div className={styles.scLocation}>{drop.loc}</div>
-                                    <div className={styles.scDetails}>
-                                      <span className={styles.scTime}>
-                                        <span className={`material-icons-round ${styles.scTimeIcon}`}>schedule</span>
-                                        {drop.time}
-                                      </span>
-                                      <span className={styles.scWo}>
-                                        <span className={`material-icons-round ${styles.scWoIcon}`}>tag</span>
-                                        {drop.wo}
-                                        {drop.suffix && <strong className={styles.scSuffix}>{drop.suffix}</strong>}
-                                      </span>
+                        </div>
+                        <div className={styles.loadedActions}>
+                            <button onClick={() => setInputData("")} className={styles.btnSecondary}>Clear Data</button>
+                            <button onClick={handleConvert} className={styles.btnPrimary}>
+                                <span className="material-icons-round" style={{ fontSize: "18px" }}>auto_awesome</span> Generate Kanban Grid
+                            </button>
+                        </div>
+                    </motion.div>
+                )}
+              </motion.div>
+            )}
+
+            {isGenerated && dayData && (
+              <motion.div 
+                key="kanban-stage"
+                className={styles.kanbanBoard}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, ease: "easeOut" }}
+              >
+                {activeDays.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    <span className={`material-icons-round ${styles.emptyStateIcon}`}>inbox</span>
+                    <div className={styles.shinchanEmpty}>
+                      <img src="https://media1.tenor.com/m/Z-sB-5M1_R0AAAAC/shin-chan-dance.gif" alt="Shinchan Dancing" />
+                      <h3>Shinchan says: No Data Processed! 👦🏻✨</h3>
+                    </div>
+                    <h3 className={styles.normalEmpty}>No valid deliveries extracted.</h3>
+                  </div>
+                ) : (
+                  activeDays.map((day, index) => {
+                    const data = dayData[day];
+                    return (
+                      <motion.div 
+                        key={day} 
+                        className={styles.kanbanColumn}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                      >
+                        <div className={styles.kanbanHeader}>
+                          <div className={styles.kHeaderLeft}>
+                            <h3 className={styles.kTitle}>{day}</h3>
+                            <span className={styles.kBadge}>{data.length}</span>
+                          </div>
+                          <button className={styles.kActionBtn} title="Copy Day" onClick={() => copyToClipboard(day)}>
+                            <span className="material-icons-round">content_copy</span>
+                          </button>
+                        </div>
+                        
+                        <div className={styles.kanbanContent}>
+                          {data.map((item, idx) => (
+                            <div key={idx} className={styles.proCard}>
+                              <div className={styles.proCardHeader}>
+                                <div className={styles.proCardTitle}>
+                                  <span className="material-icons-round">local_shipping</span>
+                                  {item.driver} / {item.truck}
+                                </div>
+                                <div className={styles.proCardBadge}>{item.equip}</div>
+                              </div>
+                              
+                              <div className={styles.proTimeline}>
+                                {item.drops.map((drop, dIdx) => (
+                                  <div key={dIdx} className={styles.proNode}>
+                                    <div className={styles.proNodeIndicator}>
+                                        <div className={styles.proNodeDot}></div>
+                                        {dIdx !== item.drops.length - 1 && <div className={styles.proNodeLine}></div>}
+                                    </div>
+                                    <div className={styles.proNodeContent}>
+                                      <div className={styles.proNodeCity}>{drop.loc}</div>
+                                      <div className={styles.proNodeMeta}>
+                                        <span className={styles.metaItem}>
+                                          <span className="material-icons-round">schedule</span>{drop.time}
+                                        </span>
+                                        <span className={styles.metaItem}>
+                                          <span className="material-icons-round">tag</span>{drop.wo}
+                                          {drop.suffix && <span className={styles.metaHighlight}>{drop.suffix}</span>}
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
                             </div>
-                          </motion.div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  );
-                })}
+                          ))}
+                        </div>
+                      </motion.div>
+                    );
+                  })
+                )}
               </motion.div>
-            ) : null}
+            )}
           </AnimatePresence>
         </div>
       </div>
