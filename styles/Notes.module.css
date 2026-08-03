@@ -1,13 +1,12 @@
 /* styles/Notes.module.css */
 
-.pageWrapper { min-height: 100vh; padding-bottom: 80px; }
+.pageWrapper { min-height: 100vh; padding-bottom: 80px; padding-top: 100px; }
 
 .container { max-width: 740px; margin: 0 auto; width: 92%; position: relative; z-index: 10; padding-top: 60px; }
 
 .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
 .header h1 { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; color: var(--text-main); margin: 0; }
 
-/* ======== ENTERPRISE BUTTONS ======== */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; border: none; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); font-family: inherit; }
 .btnPrimary { background: var(--invert-bg); color: var(--invert-text) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 .btnPrimary:hover { background: var(--invert-hover); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
@@ -16,8 +15,6 @@
 .btnSecondary:hover { background: var(--input-bg); transform: translateY(-1px); }
 .btnSecondary:active { transform: scale(0.96); }
 
-
-/* ======== THE COMMAND COMPOSER ======== */
 .composeArea {
     background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; margin-bottom: 48px;
     box-shadow: var(--shadow-float); animation: slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; position: relative;
@@ -28,7 +25,6 @@
 .composeArea textarea::placeholder { color: var(--text-muted); font-weight: 500; }
 .composeActions { display: flex; justify-content: flex-end; gap: 10px; }
 
-/* ======== LINEAR-STYLE NOTE CARDS ======== */
 .notesGrid { display: flex; flex-direction: column; gap: 16px; }
 .noteCard { background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 20px 24px; box-shadow: var(--shadow-sm); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden; display: flex; flex-direction: row; align-items: flex-start; gap: 16px; animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .noteCard:hover { border-color: var(--border-hard); transform: translateY(-2px) scale(1.005); box-shadow: var(--shadow-md); }
@@ -50,7 +46,6 @@
 .isCollapsed .noteText { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-muted); }
 .isExpanded .noteTextContainer { max-height: 5000px; }
 
-/* ======== MICRO FLOATING ACTION PILL ======== */
 .noteActions { position: absolute; right: 12px; top: 12px; background: var(--bg-glass); border: 1px solid var(--border-hard); padding: 2px; border-radius: 999px; box-shadow: var(--shadow-md); display: flex; gap: 2px; opacity: 0; pointer-events: none; transform: translateX(12px) scale(0.9); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); backdrop-filter: blur(12px); }
 .noteCard:hover .noteActions { opacity: 1; transform: translateX(0) scale(1); pointer-events: auto; }
 .btnIcon { background: transparent; color: var(--text-muted); border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; }
@@ -59,13 +54,11 @@
 .btnIcon:active { transform: scale(0.9); }
 .btnIconDanger:hover { background: var(--danger-light); color: var(--danger) !important; }
 
-/* ======== EMPTY STATE ======== */
 .emptyState { text-align: center; padding: 120px 20px; display: flex; flex-direction: column; align-items: center; }
 .emptyStateIcon { font-size: 48px; color: var(--border-hard); margin-bottom: 16px; }
 .emptyState h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; color: var(--text-main);}
 .emptyState p { font-size: 0.95rem; color: var(--text-muted); margin: 0;}
 
-/* ======== MINIMAL AUTH MODAL ======== */
 .modalOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 9999; }
 .loginCard { background: var(--card-bg); padding: 40px; border-radius: 20px; width: 90%; max-width: 380px; text-align: center; box-shadow: var(--shadow-float); border: 1px solid var(--border-hard); animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
