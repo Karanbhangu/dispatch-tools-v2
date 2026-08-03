@@ -8,7 +8,6 @@ const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/load', label: 'Load', icon: 'upload_file' },
     { path: '/drivers', label: 'Drivers', icon: 'badge' },
-    { path: '/drivers2', label: 'Drivers 2', icon: 'groups' },
     { path: '/delivery', label: 'Delivery', icon: 'inventory_2' },
     { path: '/notes', label: 'Notes', icon: 'description' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
