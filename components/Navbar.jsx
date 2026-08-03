@@ -13,23 +13,21 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- CUSTOM THICK & ANIMATED TRUCK LOGO ---
+// --- CUSTOM SLEEK & ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
-            {/* overflow="visible" ensures the speed lines don't get cut off! */}
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
                 
                 {/* Truck Body Group */}
                 <motion.g 
                     variants={{
-                        idle: { y: [0, -1.5, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
-                        // Truck leans back slightly and moves forward to simulate heavy acceleration
-                        hover: { y: -1, x: 2.5, rotate: -2.5, transition: { type: "spring", stiffness: 400, damping: 15 } } 
+                        idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
+                        hover: { y: -0.5, x: 2, rotate: -2, transition: { type: "spring", stiffness: 400, damping: 15 } } 
                     }} 
                     style={{ transformOrigin: "bottom left" }}
                 >
-                    {/* Heavy Trailer */}
+                    {/* Trailer */}
                     <rect x="1" y="5" width="11" height="11" rx="1.5" />
                     {/* Sleek Cab */}
                     <path d="M12 9h4.5a1 1 0 0 1 .8.4l2.7 3.6a1 1 0 0 1 .2.6V16h-8.2" />
@@ -37,33 +35,33 @@ const AnimatedTruckLogo = () => {
                     <line x1="12" y1="12.5" x2="16.5" y2="12.5" />
                 </motion.g>
                 
-                {/* Heavy Wheels */}
+                {/* Wheels */}
                 <motion.g 
                     variants={{ 
                         idle: { x: 0 },
-                        hover: { x: 2.5, transition: { type: "spring", stiffness: 400, damping: 15 } } 
+                        hover: { x: 2, transition: { type: "spring", stiffness: 400, damping: 15 } } 
                     }}
                 >
-                    <circle cx="5" cy="17" r="2.5" />
-                    <circle cx="16" cy="17" r="2.5" />
+                    <circle cx="5" cy="17" r="2.2" />
+                    <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
 
-                {/* Thick Dynamic Speed Lines */}
+                {/* Sleek Dynamic Speed Lines */}
                 <motion.g 
                     variants={{ 
                         idle: { opacity: 0 }, 
                         hover: { opacity: 1 } 
                     }}
                 >
-                    <motion.line x1="-3" y1="7" x2="2" y2="7" strokeWidth="2.5" 
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" 
                         animate={{ x: [0, -14], opacity: [1, 0] }} 
                         transition={{ repeat: Infinity, duration: 0.5, ease: "linear" }} 
                     />
-                    <motion.line x1="-5" y1="11" x2="-1" y2="11" strokeWidth="2.5" 
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" 
                         animate={{ x: [0, -18], opacity: [1, 0] }} 
                         transition={{ repeat: Infinity, duration: 0.4, delay: 0.2, ease: "linear" }} 
                     />
-                    <motion.line x1="-2" y1="15" x2="2" y2="15" strokeWidth="2.5" 
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" 
                         animate={{ x: [0, -12], opacity: [1, 0] }} 
                         transition={{ repeat: Infinity, duration: 0.45, delay: 0.1, ease: "linear" }} 
                     />
@@ -123,7 +121,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 className={styles.dynamicIsland}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
-                {/* Brand & Animated Logo - Wrapped entirely so hover anywhere triggers it! */}
+                {/* Brand & Animated Logo */}
                 <Link href="/" passHref legacyBehavior>
                     <motion.a 
                         className={styles.brand}
