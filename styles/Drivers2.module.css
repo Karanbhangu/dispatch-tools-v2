@@ -12,10 +12,8 @@
     /* Branding Colors */
     --primary: #0f172a;
     --primary-hover: #334155;
-    --accent-blue: #3b82f6;
-    --highway-color: #10b981; /* Emerald Green */
-    --reefer-color: #0ea5e9; /* Frost Blue */
-    --van-color: #f59e0b; /* Box Orange */
+    --accent-blue: #007aff;
+    --highway-color: #10b981;
     
     --shadow-sm: 0 2px 4px rgba(0,0,0,0.02);
     --shadow-md: 0 8px 16px -4px rgba(0,0,0,0.05);
@@ -38,7 +36,7 @@
     
     --primary: #ffffff;
     --primary-hover: #e2e8f0;
-    --accent-blue: #3b82f6;
+    --accent-blue: #0a84ff;
     
     --shadow-sm: 0 2px 4px rgba(0,0,0,0.4);
     --shadow-md: 0 8px 16px -4px rgba(0,0,0,0.6);
@@ -48,7 +46,6 @@
 .topHeader {
     max-width: 1000px; margin: 0 auto; width: 92%; padding: 40px 0 32px;
     display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
-    border-bottom: 1px solid var(--border-hard);
 }
 
 .headerTitles { display: flex; align-items: center; gap: 16px; }
@@ -71,20 +68,20 @@
     font-family: inherit; outline: none; border: none;
 }
 
-.btnPrimary { background: var(--primary); color: var(--bg-main) !important; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-.btnPrimary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.btnPrimary { background: var(--accent-blue); color: #ffffff !important; box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2); }
+.btnPrimary:hover { background: #0062cc; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); }
 
 .btnSecondary { background: var(--card-bg); color: var(--text-primary) !important; border: 1px solid var(--border-hard); box-shadow: var(--shadow-sm); }
 .btnSecondary:hover { background: var(--input-bg); transform: translateY(-1px); }
 
-.container { max-width: 1000px; margin: 0 auto; width: 92%; position: relative; padding-top: 40px; }
+.container { max-width: 1000px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; }
 
 
 /* ======== 1. THE SMART DROPZONE ======== */
 .inputStage { max-width: 700px; margin: 0 auto; }
 
 .dropzone {
-    background: var(--card-bg); border: 2px dashed var(--border-hard); border-radius: 20px;
+    background: var(--card-bg); border: 2px dashed var(--border-hard); border-radius: 16px;
     padding: 80px 20px; text-align: center; position: relative; cursor: text;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
@@ -92,7 +89,7 @@
 
 .dropzoneFocused {
     border-color: var(--accent-blue); border-style: solid; background: var(--input-bg);
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15); transform: scale(1.02);
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); transform: scale(1.02);
 }
 
 .dropIcon { font-size: 40px; color: var(--border-hard); margin-bottom: 20px; transition: 0.2s ease; }
@@ -118,7 +115,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .scanTerminal {
-    background: #0f172a; border-radius: 16px; padding: 24px; position: relative;
+    background: #0f172a; border-radius: 12px; padding: 24px; position: relative;
     box-shadow: var(--shadow-lg); overflow: hidden; height: 250px; border: 1px solid rgba(255,255,255,0.1);
 }
 .scanTerminal pre {
@@ -129,96 +126,57 @@
     position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, #0f172a 100%);
 }
 
+/* ======== 3. DATA TABLE RESULTS ======== */
+.resultsStage { width: 100%; }
 
-/* ======== 3. TELEMETRY DASHBOARD ======== */
-.resultsStage { display: flex; flex-direction: column; gap: 24px; }
-
-.telemetryDash {
-    background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 16px;
-    display: flex; align-items: center; justify-content: space-between; padding: 20px 32px;
-    box-shadow: var(--shadow-md); flex-wrap: wrap; gap: 20px;
-}
-
-.metricCard { display: flex; align-items: center; gap: 16px; min-width: 140px; }
-.metricIcon {
-    width: 44px; height: 44px; border-radius: 50%; background: var(--input-bg);
-    display: flex; align-items: center; justify-content: center; color: var(--text-secondary);
-}
-.iconHighway { color: var(--highway-color); background: rgba(16, 185, 129, 0.1); }
-.iconReefer { color: var(--reefer-color); background: rgba(14, 165, 233, 0.1); }
-.iconVan { color: var(--van-color); background: rgba(245, 158, 11, 0.1); }
-
-.metricData h4 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); font-weight: 700; margin: 0 0 4px 0; }
-.metricData span { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); line-height: 1; display: block; font-family: 'Inter', sans-serif;}
-
-.textHighway { color: var(--highway-color) !important; }
-.textReefer { color: var(--reefer-color) !important; }
-.textVan { color: var(--van-color) !important; }
-
-.metricDivider { width: 1px; height: 40px; background: var(--border-hard); }
-
-
-/* ======== 4. DRIVER ROSTER TICKETS ======== */
-.rosterGrid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-
-.driverCard {
+.tableWrapper {
     background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 12px;
-    display: flex; align-items: stretch; box-shadow: var(--shadow-sm);
-    transition: all 0.2s ease; overflow: hidden;
-}
-.driverCard:hover { border-color: var(--text-secondary); box-shadow: var(--shadow-md); transform: translateX(4px); }
-
-/* Left Segment - Truck Number */
-.dcLeft {
-    background: var(--input-bg); padding: 20px 24px; border-right: 1px dashed var(--border-hard);
-    display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 140px;
-}
-.dcNumLabel { font-size: 0.65rem; font-weight: 800; color: var(--text-secondary); letter-spacing: 1px; margin-bottom: 4px; }
-.dcNum { font-size: 1.8rem; font-weight: 800; color: var(--text-primary); font-family: 'Roboto Mono', monospace; }
-
-/* Middle Segment - Destination & Time */
-.dcMid {
-    padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; gap: 8px; flex-grow: 1;
-}
-.dcDestination { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); }
-.dcDestination .material-icons-round { color: var(--accent-blue); font-size: 20px; }
-
-.dcTime { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); font-family: 'Roboto Mono', monospace; }
-.dcTime .material-icons-round { font-size: 16px; }
-
-/* Right Segment - Badges */
-.dcRight {
-    padding: 20px 24px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 10px; min-width: 180px;
+    box-shadow: var(--shadow-sm); overflow-x: auto;
 }
 
-.badgeHighway {
+.dataTable {
+    width: 100%; border-collapse: collapse; text-align: left;
+    white-space: nowrap; font-size: 0.9rem;
+}
+
+.dataTable th {
+    background: var(--input-bg); padding: 14px 20px;
+    color: var(--text-secondary); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-hard);
+}
+
+.dataTable td {
+    padding: 16px 20px; border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary); transition: 0.15s ease;
+}
+
+.dataTable tbody tr { transition: background-color 0.15s ease; }
+.dataTable tbody tr:hover { background-color: var(--input-bg); }
+.dataTable tbody tr:last-child td { border-bottom: none; }
+
+/* Specific Column Styles */
+.colTruck { font-family: 'Roboto Mono', monospace; font-weight: 700; color: var(--primary); }
+.colDest { font-weight: 600; }
+.colTime { font-family: 'Roboto Mono', monospace; color: var(--text-secondary); }
+.colEmpty { color: var(--text-secondary); }
+
+/* Badges */
+.tempBadge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800;
+}
+.tempR { background: rgba(14, 165, 233, 0.1); color: #0ea5e9; border: 1px solid rgba(14, 165, 233, 0.2); }
+.tempV { background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); }
+
+.statusBadge {
     display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.1); color: var(--highway-color);
-    padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; border: 1px solid rgba(16, 185, 129, 0.2);
+    padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; border: 1px solid rgba(16, 185, 129, 0.2);
 }
 .pulseDot {
-    width: 8px; height: 8px; background: var(--highway-color); border-radius: 50%;
+    width: 6px; height: 6px; background: var(--highway-color); border-radius: 50%;
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); animation: pulseGreen 1.5s infinite;
 }
 @keyframes pulseGreen {
     0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-.badgeEquip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.5px;
-}
-.badgeEquip .material-icons-round { font-size: 14px; }
-.equipReefer { background: rgba(14, 165, 233, 0.1); color: var(--reefer-color); border: 1px solid rgba(14, 165, 233, 0.2); }
-.equipVan { background: rgba(245, 158, 11, 0.1); color: var(--van-color); border: 1px solid rgba(245, 158, 11, 0.2); }
-
-
-@media (max-width: 850px) {
-    .telemetryDash { padding: 16px; justify-content: center; }
-    .metricDivider { display: none; }
-    
-    .driverCard { flex-direction: column; }
-    .dcLeft { border-right: none; border-bottom: 1px dashed var(--border-hard); padding: 16px; flex-direction: row; justify-content: space-between; }
-    .dcNumLabel { margin: 0; }
-    .dcRight { align-items: flex-start; padding-top: 0; flex-direction: row; }
 }
