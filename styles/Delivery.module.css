@@ -7,6 +7,7 @@
     background-color: var(--bg-main);
     background-image: var(--bg-gradient);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    padding-top: 100px;
 }
 
 .topHeader {
@@ -26,7 +27,6 @@
 
 .headerActions { display: flex; gap: 12px; }
 
-/* ======== ENTERPRISE BUTTONS ======== */
 .btnPrimary, .btnSecondary {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     padding: 12px 20px; font-size: 0.9rem; font-weight: 600; 
@@ -42,7 +42,6 @@
 
 .container { max-width: 1400px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; padding-bottom: 80px;}
 
-/* ======== THE SMART DROPZONE ======== */
 .inputStage { max-width: 700px; margin: 0 auto; }
 
 .dropzone {
@@ -63,7 +62,6 @@
 .dropzoneFocused p { color: var(--primary); font-weight: 500; }
 .hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none; }
 
-/* ======== SCANNING TERMINAL ======== */
 .scanningStage { max-width: 700px; margin: 0 auto; }
 .scanHeader { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
 .scanHeader h2 { font-size: 1.4rem; font-weight: 700; color: var(--text-main); margin: 0; }
@@ -85,7 +83,6 @@
 }
 .terminalOverlay { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, #0f172a 100%); }
 
-/* ======== KANBAN BOARD RESULTS ======== */
 .kanbanBoard {
     display: flex; gap: 20px; overflow-x: auto; padding-bottom: 20px;
     scrollbar-width: thin; scrollbar-color: var(--border-hard) transparent;
@@ -117,7 +114,6 @@
 
 .kanbanContent { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-grow: 1; }
 
-/* ======== ENTERPRISE PRO CARD ======== */
 .proCard {
     background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 8px;
     padding: 16px; box-shadow: var(--shadow-sm); transition: 0.15s ease;
@@ -132,7 +128,6 @@
 .proCardTitle .material-icons-round { font-size: 16px; color: var(--text-muted); }
 .proCardBadge { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--input-bg); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-hard); }
 
-/* ======== PRECISION TIMELINE ======== */
 .proTimeline { display: flex; flex-direction: column; }
 .proNode { display: flex; gap: 12px; }
 
@@ -150,9 +145,6 @@
 .metaItem .material-icons-round { font-size: 13px; }
 .metaHighlight { background: var(--text-main); color: var(--card-bg); font-weight: 700; padding: 1px 4px; border-radius: 4px; font-family: 'Inter', sans-serif; font-size: 0.7rem; margin-left: 6px; }
 
-/* ======== EMPTY STATE ======== */
 .emptyState { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center; color: var(--text-muted); }
 .emptyStateIcon { font-size: 48px; color: var(--border-hard); margin-bottom: 16px; }
 .emptyState h3 { font-size: 1rem; color: var(--text-main); font-weight: 600; margin: 0; }
-
-/* LK THEME REMOVED FOR BREVITY / KEPT IF YOU NEED IT */
