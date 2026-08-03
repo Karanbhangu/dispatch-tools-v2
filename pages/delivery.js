@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,37 +7,40 @@ import styles from "../styles/Delivery.module.css";
 export default function DeliveryConversion() {
   const [inputData, setInputData] = useState("");
   const [dayData, setDayData] = useState(null);
-  const [isGenerated, setIsGenerated] = useState(false);
-  
-  // UX States
+  const [scanTimer, setScanTimer] = useState(null);
+
+  // UX State Machine: 'input' | 'scanning' | 'results'
+  const [uiState, setUiState] = useState("input");
   const [isFocused, setIsFocused] = useState(false);
-  const [showRawPreview, setShowRawPreview] = useState(false);
 
   const daysOrder = [
     "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
   ];
 
-  // Calculate rows instantly for the UI
-  const rowsDetected = useMemo(() => {
-    if (!inputData.trim()) return 0;
-    return inputData.split(/\n/).filter(r => r.trim().length > 0).length;
-  }, [inputData]);
+  // ZERO-CLICK AUTO SCANNER
+  const handlePasteOrInput = (e) => {
+    const val = e.target.value;
+    setInputData(val);
 
-  // Handle the 1.5s preview delay when data is pasted
-  useEffect(() => {
-    if (inputData.trim() && !isGenerated) {
-        setShowRawPreview(true);
-        const timer = setTimeout(() => {
-            setShowRawPreview(false);
-        }, 1500); // 1.5 seconds of preview
-        return () => clearTimeout(timer);
+    if (scanTimer) clearTimeout(scanTimer);
+
+    if (val.trim() !== "") {
+      setUiState("scanning");
+      
+      const timer = setTimeout(() => {
+        executeConversion(val);
+      }, 800); // 800ms visual scanning delay
+      
+      setScanTimer(timer);
+    } else {
+      setUiState("input");
     }
-  }, [inputData, isGenerated]);
+  };
 
-  const handleConvert = () => {
-    const raw = inputData.trim();
+  const executeConversion = (rawInput) => {
+    const raw = rawInput.trim();
     if (!raw) {
-        toast.error("Please paste some data first");
+        setUiState("input");
         return;
     }
 
@@ -132,10 +135,12 @@ export default function DeliveryConversion() {
     });
 
     if (validRowsProcessed === 0) {
+        setUiState("input");
+        setInputData("");
         toast.error("No valid data rows found to process");
     } else {
         setDayData(parsedDayData);
-        setIsGenerated(true);
+        setUiState("results");
         toast.success("Grid generated successfully.");
     }
   };
@@ -151,19 +156,19 @@ export default function DeliveryConversion() {
   };
 
   const resetTool = () => {
+      if (scanTimer) clearTimeout(scanTimer);
       setInputData("");
       setDayData(null);
-      setIsGenerated(false);
-      setShowRawPreview(false);
+      setUiState("input");
   };
 
   const activeDays = dayData ? daysOrder.filter((day) => dayData[day] && dayData[day].length > 0) : [];
 
   return (
     <>
-      <Head><title>Delivery Planner | Dispatch Pro</title></Head>
+      <Head><title>Load to Delivery | Dispatch Pro</title></Head>
       
-      <div className={styles.mainWrapper}>
+      <div className={styles.pageWrapper}>
         {/* LK Theme Background Decorations */}
         <div className={styles.lkDecorations}>
           <div className={styles.lkBubble} style={{ left: "5%", "--duration": "12s", animationDelay: "0s" }}><img src="https://media1.tenor.com/m/Uv0A84D5aM8AAAAC/crayon-shin-chan-shin.gif" style={{ width: "80px" }} alt="shinchan" /></div>
@@ -175,97 +180,75 @@ export default function DeliveryConversion() {
         </div>
 
         <div className={styles.topHeader}>
-            <div>
-                {/* UPGRADED CLEAR HEADINGS */}
-                <h1 className={styles.pageTitle}>Load to Delivery Converter</h1>
-                <p className={styles.pageSubtitle}>Quickly format and organize your raw load data into clear daily itineraries.</p>
+            <div className={styles.headerTitles}>
+                <div className={styles.iconBox}><span className="material-icons-round">calendar_view_week</span></div>
+                <div>
+                    <h1 className={styles.pageTitle}>Load to Delivery Converter</h1>
+                    <p className={styles.pageSubtitle}>Automatically parse raw loads into a clean daily Kanban itinerary.</p>
+                </div>
             </div>
-            {isGenerated && (
-                <button onClick={resetTool} className={styles.btnSecondary}>
-                    <span className="material-icons-round" style={{ fontSize: "16px" }}>restart_alt</span> Start Over
-                </button>
+            {uiState === "results" && (
+                <div className={styles.headerActions}>
+                    <button onClick={resetTool} className={styles.btnSecondary}>
+                        <span className="material-icons-round" style={{ fontSize: "18px" }}>restart_alt</span> Start Over
+                    </button>
+                </div>
             )}
         </div>
 
         <div className={styles.container}>
           <AnimatePresence mode="wait">
-            {!isGenerated && (
+            
+            {/* STAGE 1: ZERO-CLICK DROPZONE */}
+            {uiState === "input" && (
               <motion.div 
-                key="input-stage"
-                className={styles.inputStage}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
+                key="input" className={styles.inputStage}
+                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.3 }}
               >
-                <AnimatePresence mode="wait">
-                    {!inputData ? (
-                        <motion.div 
-                            key="dropzone"
-                            className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        >
-                            {/* DYNAMIC UX FEEDBACK */}
-                            <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
-                                {isFocused ? 'keyboard_return' : 'content_paste'}
-                            </span>
-                            <h3>{isFocused ? 'Ready to Paste' : 'Paste Load Data'}</h3>
-                            <p>{isFocused ? 'Press Ctrl+V or Cmd+V to insert your data...' : 'Click inside here to paste your spreadsheet rows.'}</p>
-                            
-                            <textarea
-                                className={styles.hiddenTextarea}
-                                value={inputData}
-                                onChange={(e) => setInputData(e.target.value)}
-                                onFocus={() => setIsFocused(true)}
-                                onBlur={() => setIsFocused(false)}
-                            ></textarea>
-                        </motion.div>
-                    ) : showRawPreview ? (
-                        <motion.div 
-                            key="preview"
-                            className={styles.rawPreviewState}
-                            initial={{ opacity: 0, scale: 0.98 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.98 }}
-                        >
-                            <div className={styles.rawHeader}>
-                                <div className={styles.rawSpinner}></div>
-                                <span>Scanning {rowsDetected} rows...</span>
-                            </div>
-                            <pre className={styles.rawTextPreview}>{inputData}</pre>
-                        </motion.div>
-                    ) : (
-                        <motion.div 
-                            key="loaded"
-                            className={styles.loadedState}
-                            initial={{ opacity: 0, scale: 0.98 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                        >
-                            <div className={styles.loadedHeader}>
-                                <span className={`material-icons-round ${styles.successIcon}`}>check_circle</span>
-                                <div>
-                                    <h3>Data Successfully Loaded</h3>
-                                    <p>{rowsDetected} raw rows detected and ready for processing.</p>
-                                </div>
-                            </div>
-                            <div className={styles.loadedActions}>
-                                <button onClick={() => setInputData("")} className={styles.btnSecondary}>Clear Data</button>
-                                <button onClick={handleConvert} className={styles.btnPrimary}>
-                                    <span className="material-icons-round" style={{ fontSize: "18px" }}>auto_awesome</span> Generate Deliveries
-                                </button>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
+                    <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
+                        {isFocused ? 'keyboard_return' : 'content_paste'}
+                    </span>
+                    <h3>{isFocused ? 'Ready to Paste' : 'Insert Load Data'}</h3>
+                    <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your raw spreadsheet rows.'}</p>
+                    
+                    <textarea
+                        className={styles.hiddenTextarea}
+                        value={inputData}
+                        onChange={handlePasteOrInput}
+                        onFocus={() => setIsFocused(true)}
+                        onBlur={() => setIsFocused(false)}
+                        autoFocus
+                    ></textarea>
+                </div>
               </motion.div>
             )}
 
-            {isGenerated && dayData && (
+            {/* STAGE 2: SCANNING TERMINAL */}
+            {uiState === "scanning" && (
+                <motion.div 
+                    key="scanning" className={styles.scanningStage}
+                    initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, y: -20 }}
+                    transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                >
+                    <div className={styles.scanHeader}>
+                        <div className={styles.scanSpinner}></div>
+                        <h2>Parsing Weekly Routes...</h2>
+                    </div>
+                    <div className={styles.scanTerminal}>
+                        <div className={styles.terminalOverlay}></div>
+                        <pre>{inputData}</pre>
+                    </div>
+                </motion.div>
+            )}
+
+            {/* STAGE 3: KANBAN BOARD */}
+            {uiState === "results" && dayData && (
               <motion.div 
                 key="kanban-stage"
                 className={styles.kanbanBoard}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
               >
                 {activeDays.length === 0 ? (
@@ -282,10 +265,8 @@ export default function DeliveryConversion() {
                     const data = dayData[day];
                     return (
                       <motion.div 
-                        key={day} 
-                        className={styles.kanbanColumn}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
+                        key={day} className={styles.kanbanColumn}
+                        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.05 }}
                       >
                         <div className={styles.kanbanHeader}>
