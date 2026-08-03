@@ -80,15 +80,16 @@
 /* ======== 1. THE SMART DROPZONE ======== */
 .inputStage { max-width: 700px; margin: 0 auto; }
 
+/* Forced white background on the dropzone */
 .dropzone {
     background: var(--card-bg); border: 2px dashed var(--border-hard); border-radius: 16px;
     padding: 80px 20px; text-align: center; position: relative; cursor: text;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.dropzone:hover { border-color: var(--accent-blue); background: var(--input-bg); }
+.dropzone:hover { border-color: var(--accent-blue); background: var(--card-bg); }
 
 .dropzoneFocused {
-    border-color: var(--accent-blue); border-style: solid; background: var(--input-bg);
+    border-color: var(--accent-blue); border-style: solid; background: var(--card-bg);
     box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); transform: scale(1.02);
 }
 
@@ -100,8 +101,6 @@
 .dropzoneFocused p { color: var(--accent-blue); font-weight: 500; }
 
 .hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none; }
-
-.inputActions { display: flex; justify-content: center; overflow: hidden; }
 
 
 /* ======== 2. SCANNING TERMINAL ======== */
