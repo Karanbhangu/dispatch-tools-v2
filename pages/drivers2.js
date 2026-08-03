@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -28,7 +28,7 @@ export default function Drivers2Conversion() {
       setUiState("scanning");
       const timer = setTimeout(() => {
         executeConversion();
-      }, 1200); // 1.2s scanning animation
+      }, 1200);
       return () => clearTimeout(timer);
     }
   }, [inputData, uiState]);
@@ -152,7 +152,7 @@ export default function Drivers2Conversion() {
   const handleCopy = () => {
     if (!clipboardRawData.trim()) return;
     navigator.clipboard.writeText(clipboardRawData).then(() => {
-        toast.success("Manifest copied to clipboard!");
+        toast.success("Data copied to clipboard!");
       }).catch(() => toast.error("Failed to copy"));
   };
 
@@ -163,48 +163,36 @@ export default function Drivers2Conversion() {
     setUiState("input");
   };
 
-  // Metrics Calculation
-  const metrics = useMemo(() => {
-    if (!outputRows.length) return { total: 0, highway: 0, reefer: 0, van: 0 };
-    return {
-        total: outputRows.length,
-        highway: outputRows.filter(r => r.status === "ON HIGHWAY").length,
-        reefer: outputRows.filter(r => r.temp === "R").length,
-        van: outputRows.filter(r => r.temp === "V").length
-    };
-  }, [outputRows]);
-
-  // Framer Motion Variants
-  const listVariants = {
+  // Framer Motion Variants for Table Rows
+  const tableVariants = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.05 } }
+    show: { opacity: 1, transition: { staggerChildren: 0.03 } }
   };
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20, scale: 0.98 },
-    show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 400, damping: 25 } }
+  const rowVariants = {
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } }
   };
 
   return (
     <>
-      <Head><title>Fleet Manifest | Dispatch Pro</title></Head>
+      <Head><title>Load to Delivery | Dispatch Pro</title></Head>
       <div className={styles.pageWrapper}>
         
-        {/* Dynamic Header */}
         <div className={styles.topHeader}>
             <div className={styles.headerTitles}>
-                <div className={styles.iconBox}><span className="material-icons-round">local_shipping</span></div>
+                <div className={styles.iconBox}><span className="material-icons-round">sync_alt</span></div>
                 <div>
-                    <h1 className={styles.pageTitle}>Fleet Manifest Decoder</h1>
-                    <p className={styles.pageSubtitle}>Automatically extract, parse, and format driver statuses.</p>
+                    <h1 className={styles.pageTitle}>Load to Delivery Converter</h1>
+                    <p className={styles.pageSubtitle}>Paste raw strings. Get clean, copyable delivery rows instantly.</p>
                 </div>
             </div>
             {uiState === "results" && (
                 <div className={styles.headerActions}>
                     <button onClick={resetTool} className={styles.btnSecondary}>
-                        <span className="material-icons-round" style={{ fontSize: "18px" }}>restart_alt</span> Clear
+                        <span className="material-icons-round" style={{ fontSize: "18px" }}>restart_alt</span> Start Over
                     </button>
                     <button onClick={handleCopy} className={styles.btnPrimary}>
-                        <span className="material-icons-round" style={{ fontSize: "18px" }}>content_copy</span> Copy Manifest
+                        <span className="material-icons-round" style={{ fontSize: "18px" }}>content_copy</span> Copy All
                     </button>
                 </div>
             )}
@@ -213,7 +201,7 @@ export default function Drivers2Conversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: THE SMART DROPZONE */}
+                {/* STAGE 1: SMART DROPZONE */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
@@ -222,10 +210,10 @@ export default function Drivers2Conversion() {
                     >
                         <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
                             <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
-                                {isFocused ? 'keyboard_return' : 'data_object'}
+                                {isFocused ? 'keyboard_return' : 'content_paste'}
                             </span>
-                            <h3>{isFocused ? 'Ready to Receive Data' : 'Insert Raw Fleet Data'}</h3>
-                            <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your tracking strings.'}</p>
+                            <h3>{isFocused ? 'Ready to Paste' : 'Insert Load Data'}</h3>
+                            <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your raw data strings.'}</p>
                             
                             <textarea
                                 className={styles.hiddenTextarea}
@@ -238,7 +226,7 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 2: SCANNING TERMINAL */}
+                {/* STAGE 2: SCANNING ANIMATION */}
                 {uiState === "scanning" && (
                     <motion.div 
                         key="scanning" className={styles.scanningStage}
@@ -247,7 +235,7 @@ export default function Drivers2Conversion() {
                     >
                         <div className={styles.scanHeader}>
                             <div className={styles.scanSpinner}></div>
-                            <h2>Processing Manifest...</h2>
+                            <h2>Parsing Data...</h2>
                         </div>
                         <div className={styles.scanTerminal}>
                             <div className={styles.terminalOverlay}></div>
@@ -256,78 +244,44 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 3: DASHBOARD & RESULTS */}
+                {/* STAGE 3: HYPER-CLEAN DATA TABLE */}
                 {uiState === "results" && (
-                    <motion.div key="results" className={styles.resultsStage} initial="hidden" animate="show" variants={listVariants}>
-                        
-                        {/* Telemetry Dashboard */}
-                        <motion.div variants={itemVariants} className={styles.telemetryDash}>
-                            <div className={styles.metricCard}>
-                                <div className={styles.metricIcon}><span className="material-icons-round">groups</span></div>
-                                <div className={styles.metricData}>
-                                    <h4>Total Drivers</h4>
-                                    <span>{metrics.total}</span>
-                                </div>
-                            </div>
-                            <div className={styles.metricDivider}></div>
-                            <div className={styles.metricCard}>
-                                <div className={`${styles.metricIcon} ${styles.iconHighway}`}><span className="material-icons-round">add_road</span></div>
-                                <div className={styles.metricData}>
-                                    <h4>On Highway</h4>
-                                    <span className={styles.textHighway}>{metrics.highway}</span>
-                                </div>
-                            </div>
-                            <div className={styles.metricDivider}></div>
-                            <div className={styles.metricCard}>
-                                <div className={`${styles.metricIcon} ${styles.iconReefer}`}><span className="material-icons-round">ac_unit</span></div>
-                                <div className={styles.metricData}>
-                                    <h4>Reefers (R)</h4>
-                                    <span className={styles.textReefer}>{metrics.reefer}</span>
-                                </div>
-                            </div>
-                            <div className={styles.metricDivider}></div>
-                            <div className={styles.metricCard}>
-                                <div className={`${styles.metricIcon} ${styles.iconVan}`}><span className="material-icons-round">inventory_2</span></div>
-                                <div className={styles.metricData}>
-                                    <h4>Vans (V)</h4>
-                                    <span className={styles.textVan}>{metrics.van}</span>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        {/* Driver Roster */}
-                        <div className={styles.rosterGrid}>
-                            {outputRows.map((row, idx) => (
-                                <motion.div variants={itemVariants} key={idx} className={styles.driverCard}>
-                                    <div className={styles.dcLeft}>
-                                        <div className={styles.dcNumLabel}>TRUCK</div>
-                                        <div className={styles.dcNum}>{row.num}</div>
-                                    </div>
-                                    
-                                    <div className={styles.dcMid}>
-                                        <div className={styles.dcDestination}>
-                                            <span className="material-icons-round">place</span>
-                                            {row.city}
-                                        </div>
-                                        <div className={styles.dcTime}>
-                                            <span className="material-icons-round">schedule</span>
-                                            {row.time || "N/A"}
-                                        </div>
-                                    </div>
-
-                                    <div className={styles.dcRight}>
-                                        {row.status === "ON HIGHWAY" && (
-                                            <div className={styles.badgeHighway}>
-                                                <span className={styles.pulseDot}></span> ON HIGHWAY
-                                            </div>
-                                        )}
-                                        <div className={`${styles.badgeEquip} ${row.temp === 'R' ? styles.equipReefer : styles.equipVan}`}>
-                                            <span className="material-icons-round">{row.temp === 'R' ? 'ac_unit' : 'inventory_2'}</span>
-                                            {row.temp === 'R' ? 'REEFER' : 'VAN'}
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            ))}
+                    <motion.div key="results" className={styles.resultsStage} initial="hidden" animate="show" variants={tableVariants}>
+                        <div className={styles.tableWrapper}>
+                            <table className={styles.dataTable}>
+                                <thead>
+                                    <tr>
+                                        <th>Truck #</th>
+                                        <th>Destination (City, State)</th>
+                                        <th>Type</th>
+                                        <th>Empty</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {outputRows.map((row, idx) => (
+                                        <motion.tr variants={rowVariants} key={idx}>
+                                            <td className={styles.colTruck}>{row.num}</td>
+                                            <td className={styles.colDest}>{row.city}</td>
+                                            <td>
+                                                <span className={`${styles.tempBadge} ${row.temp === 'R' ? styles.tempR : styles.tempV}`}>
+                                                    {row.temp}
+                                                </span>
+                                            </td>
+                                            <td className={styles.colEmpty}>{row.empty || '-'}</td>
+                                            <td className={styles.colTime}>{row.time || '-'}</td>
+                                            <td>
+                                                {row.status === "ON HIGHWAY" && (
+                                                    <span className={styles.statusBadge}>
+                                                        <span className={styles.pulseDot}></span> {row.status}
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </motion.tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
                     </motion.div>
                 )}
