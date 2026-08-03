@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -8,6 +8,10 @@ export default function DeliveryConversion() {
   const [inputData, setInputData] = useState("");
   const [dayData, setDayData] = useState(null);
   const [isGenerated, setIsGenerated] = useState(false);
+  
+  // UX States
+  const [isFocused, setIsFocused] = useState(false);
+  const [showRawPreview, setShowRawPreview] = useState(false);
 
   const daysOrder = [
     "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
@@ -18,6 +22,17 @@ export default function DeliveryConversion() {
     if (!inputData.trim()) return 0;
     return inputData.split(/\n/).filter(r => r.trim().length > 0).length;
   }, [inputData]);
+
+  // Handle the 1.5s preview delay when data is pasted
+  useEffect(() => {
+    if (inputData.trim() && !isGenerated) {
+        setShowRawPreview(true);
+        const timer = setTimeout(() => {
+            setShowRawPreview(false);
+        }, 1500); // 1.5 seconds of preview
+        return () => clearTimeout(timer);
+    }
+  }, [inputData, isGenerated]);
 
   const handleConvert = () => {
     const raw = inputData.trim();
@@ -139,6 +154,7 @@ export default function DeliveryConversion() {
       setInputData("");
       setDayData(null);
       setIsGenerated(false);
+      setShowRawPreview(false);
   };
 
   const activeDays = dayData ? daysOrder.filter((day) => dayData[day] && dayData[day].length > 0) : [];
@@ -160,8 +176,9 @@ export default function DeliveryConversion() {
 
         <div className={styles.topHeader}>
             <div>
-                <h1 className={styles.pageTitle}>Intelligent Grid Planner</h1>
-                <p className={styles.pageSubtitle}>Parse and organize raw dispatch manifests into actionable daily itineraries.</p>
+                {/* UPGRADED CLEAR HEADINGS */}
+                <h1 className={styles.pageTitle}>Load to Delivery Converter</h1>
+                <p className={styles.pageSubtitle}>Quickly format and organize your raw load data into clear daily itineraries.</p>
             </div>
             {isGenerated && (
                 <button onClick={resetTool} className={styles.btnSecondary}>
@@ -181,39 +198,65 @@ export default function DeliveryConversion() {
                 exit={{ opacity: 0, scale: 0.95, filter: "blur(4px)" }}
                 transition={{ duration: 0.3 }}
               >
-                {!inputData ? (
-                    <div className={styles.dropzone}>
-                        <span className={`material-icons-round ${styles.dropIcon}`}>content_paste</span>
-                        <h3>Paste Manifest Data</h3>
-                        <p>Click inside and press Ctrl+V to paste your raw spreadsheet rows.</p>
-                        <textarea
-                            className={styles.hiddenTextarea}
-                            value={inputData}
-                            onChange={(e) => setInputData(e.target.value)}
-                            autoFocus
-                        ></textarea>
-                    </div>
-                ) : (
-                    <motion.div 
-                        className={styles.loadedState}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                    >
-                        <div className={styles.loadedHeader}>
-                            <span className={`material-icons-round ${styles.successIcon}`}>check_circle</span>
-                            <div>
-                                <h3>Data Successfully Loaded</h3>
-                                <p>{rowsDetected} raw rows detected and ready for processing.</p>
+                <AnimatePresence mode="wait">
+                    {!inputData ? (
+                        <motion.div 
+                            key="dropzone"
+                            className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}
+                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                        >
+                            {/* DYNAMIC UX FEEDBACK */}
+                            <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
+                                {isFocused ? 'keyboard_return' : 'content_paste'}
+                            </span>
+                            <h3>{isFocused ? 'Ready to Paste' : 'Paste Load Data'}</h3>
+                            <p>{isFocused ? 'Press Ctrl+V or Cmd+V to insert your data...' : 'Click inside here to paste your spreadsheet rows.'}</p>
+                            
+                            <textarea
+                                className={styles.hiddenTextarea}
+                                value={inputData}
+                                onChange={(e) => setInputData(e.target.value)}
+                                onFocus={() => setIsFocused(true)}
+                                onBlur={() => setIsFocused(false)}
+                            ></textarea>
+                        </motion.div>
+                    ) : showRawPreview ? (
+                        <motion.div 
+                            key="preview"
+                            className={styles.rawPreviewState}
+                            initial={{ opacity: 0, scale: 0.98 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.98 }}
+                        >
+                            <div className={styles.rawHeader}>
+                                <div className={styles.rawSpinner}></div>
+                                <span>Scanning {rowsDetected} rows...</span>
                             </div>
-                        </div>
-                        <div className={styles.loadedActions}>
-                            <button onClick={() => setInputData("")} className={styles.btnSecondary}>Clear Data</button>
-                            <button onClick={handleConvert} className={styles.btnPrimary}>
-                                <span className="material-icons-round" style={{ fontSize: "18px" }}>auto_awesome</span> Generate Kanban Grid
-                            </button>
-                        </div>
-                    </motion.div>
-                )}
+                            <pre className={styles.rawTextPreview}>{inputData}</pre>
+                        </motion.div>
+                    ) : (
+                        <motion.div 
+                            key="loaded"
+                            className={styles.loadedState}
+                            initial={{ opacity: 0, scale: 0.98 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                        >
+                            <div className={styles.loadedHeader}>
+                                <span className={`material-icons-round ${styles.successIcon}`}>check_circle</span>
+                                <div>
+                                    <h3>Data Successfully Loaded</h3>
+                                    <p>{rowsDetected} raw rows detected and ready for processing.</p>
+                                </div>
+                            </div>
+                            <div className={styles.loadedActions}>
+                                <button onClick={() => setInputData("")} className={styles.btnSecondary}>Clear Data</button>
+                                <button onClick={handleConvert} className={styles.btnPrimary}>
+                                    <span className="material-icons-round" style={{ fontSize: "18px" }}>auto_awesome</span> Generate Deliveries
+                                </button>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
               </motion.div>
             )}
 
