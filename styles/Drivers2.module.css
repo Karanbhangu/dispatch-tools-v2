@@ -77,26 +77,31 @@
 .container { max-width: 1000px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; }
 
 
-/* ======== 1. THE INPUT ZONE ======== */
-.inputStage { max-width: 800px; margin: 0 auto; }
+/* ======== 1. THE SMART DROPZONE ======== */
+.inputStage { max-width: 700px; margin: 0 auto; }
 
-.inputContainer {
-    background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 16px;
-    padding: 24px; box-shadow: var(--shadow-md);
+.dropzone {
+    background: var(--card-bg); border: 2px dashed var(--border-hard); border-radius: 16px;
+    padding: 80px 20px; text-align: center; position: relative; cursor: text;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.dropzone:hover { border-color: var(--accent-blue); background: var(--input-bg); }
+
+.dropzoneFocused {
+    border-color: var(--accent-blue); border-style: solid; background: var(--input-bg);
+    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); transform: scale(1.02);
 }
 
-.mainTextarea {
-    width: 100%; min-height: 200px; padding: 16px; 
-    background: var(--input-bg); border: 1px solid var(--border-hard); border-radius: 12px;
-    color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; resize: vertical; 
-    outline: none; transition: 0.2s ease; margin-bottom: 20px; font-family: 'Roboto Mono', monospace;
-}
-.mainTextarea:focus { 
-    border-color: var(--accent-blue); background: var(--card-bg);
-    box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15);
-}
+.dropIcon { font-size: 40px; color: var(--border-hard); margin-bottom: 20px; transition: 0.2s ease; }
+.dropIconFocused { color: var(--accent-blue); transform: scale(1.1); }
 
-.inputActions { display: flex; justify-content: flex-end; }
+.dropzone h3 { font-size: 1.25rem; color: var(--text-primary); font-weight: 700; margin: 0 0 8px 0; }
+.dropzone p { font-size: 0.95rem; color: var(--text-secondary); margin: 0; transition: 0.2s ease; }
+.dropzoneFocused p { color: var(--accent-blue); font-weight: 500; }
+
+.hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none; }
+
+.inputActions { display: flex; justify-content: center; overflow: hidden; }
 
 
 /* ======== 2. SCANNING TERMINAL ======== */
