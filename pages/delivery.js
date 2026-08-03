@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -166,10 +166,13 @@ export default function DeliveryConversion() {
 
   return (
     <>
-      <Head><title>Load to Delivery | Dispatch Pro</title><link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/calendar-view-week-rounded.svg?color=%23007aff" /></Head>
+      <Head>
+        <title>Load to Delivery | Dispatch Pro</title>
+        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/calendar-view-week-rounded.svg?color=%23007aff" />
+      </Head>
       
       <div className={styles.pageWrapper}>
-        {/* LK Theme Background Decorations */}
+        {/* LK Theme Background Decorations (Hidden by default) */}
         <div className={styles.lkDecorations}>
           <div className={styles.lkBubble} style={{ left: "5%", "--duration": "12s", animationDelay: "0s" }}><img src="https://media1.tenor.com/m/Uv0A84D5aM8AAAAC/crayon-shin-chan-shin.gif" style={{ width: "80px" }} alt="shinchan" /></div>
           <div className={styles.lkBubble} style={{ left: "85%", "--duration": "15s", animationDelay: "3s" }}><img src="https://media1.tenor.com/m/Uv0A84D5aM8AAAAC/crayon-shin-chan-shin.gif" style={{ width: "60px", transform: "scaleX(-1)" }} alt="shinchan" /></div>
