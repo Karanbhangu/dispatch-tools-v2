@@ -1,177 +1,222 @@
 /* styles/Notes.module.css */
 
 .pageWrapper {
-    /* Base Light Mode Variables */
-    --bg-glass: rgba(255, 255, 255, 0.7);
-    --bg-input: rgba(255, 255, 255, 0.9);
-    --bg-hover: rgba(0, 0, 0, 0.04);
-    --border-glass: rgba(0, 0, 0, 0.08);
-    --border-light: rgba(0, 0, 0, 0.06);
-    --shadow-glass: 0 10px 40px -10px rgba(0,0,0,0.08);
-    --shadow-hover: 0 20px 40px -10px rgba(0,0,0,0.12);
-    --text-primary: #1d1d1f;
-    --text-secondary: #86868b;
+    /* Ultra-Premium Light Mode */
+    --bg-main: #f8fafc;
+    --card-bg: #ffffff;
+    --input-bg: #f1f5f9;
+    --border-subtle: rgba(0, 0, 0, 0.05);
+    --border-hard: rgba(0, 0, 0, 0.08);
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    --primary-color: #000000;
+    --primary-hover: #333333;
+    --accent-blue: #007aff;
+    --accent-red: #ef4444;
+    --shadow-float: 0 12px 32px -4px rgba(0, 0, 0, 0.08), 0 4px 12px -4px rgba(0, 0, 0, 0.04);
+    --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.03);
+    
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    padding-bottom: 80px;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
 }
 
-/* Dark Mode Variables - High Contrast */
+/* True Deep Dark Mode */
 :global(.dark) .pageWrapper {
-    --bg-glass: rgba(28, 28, 30, 0.6);
-    --bg-input: rgba(44, 44, 46, 0.8);
-    --bg-hover: rgba(255, 255, 255, 0.1);
-    --border-glass: rgba(255, 255, 255, 0.12);
-    --border-light: rgba(255, 255, 255, 0.1);
-    --shadow-glass: 0 10px 40px -10px rgba(0,0,0,0.4);
-    --shadow-hover: 0 20px 40px -10px rgba(0,0,0,0.6);
+    --bg-main: #0a0a0a;
+    --card-bg: #141414;
+    --input-bg: #1e1e1e;
+    --border-subtle: rgba(255, 255, 255, 0.05);
+    --border-hard: rgba(255, 255, 255, 0.1);
     --text-primary: #f8fafc;
-    --text-secondary: #a1a1aa;
+    --text-secondary: #94a3b8;
+    --primary-color: #ffffff;
+    --primary-hover: #e2e8f0;
+    --accent-blue: #0a84ff;
+    --accent-red: #ff453a;
+    --shadow-float: 0 12px 32px -4px rgba(0, 0, 0, 0.6), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+    --shadow-card: 0 2px 8px -2px rgba(0, 0, 0, 0.4);
 }
 
 .container {
-    max-width: 800px; margin: 0 auto; width: 92%; position: relative; z-index: 10; padding-top: 40px;
+    max-width: 760px; margin: 0 auto; width: 92%; position: relative; z-index: 10; padding-top: 60px;
 }
 
 .header {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+    display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;
 }
 
 .header h1 {
-    font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary);
+    font-size: 2.2rem; font-weight: 800; letter-spacing: -0.04em; color: var(--text-primary); margin: 0;
 }
 
-/* Button Base */
+/* ======== ENTERPRISE BUTTONS ======== */
 .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 12px 24px; font-size: 0.95rem; font-weight: 600; 
-    border-radius: var(--radius-pill, 999px); cursor: pointer; border: none; 
-    transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); font-family: inherit;
+    padding: 10px 20px; font-size: 0.9rem; font-weight: 600; 
+    border-radius: 8px; cursor: pointer; border: none; 
+    transition: 0.15s ease; font-family: inherit;
 }
 
-/* Primary Button (Always White Text) */
 .btnPrimary { 
-    background: var(--ios-blue, #007aff); 
-    color: #ffffff !important; 
-    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25); 
+    background: var(--primary-color); color: var(--bg-main) !important; 
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
-.btnPrimary:hover { 
-    background: var(--ios-blue-hover, #0056b3); 
-    transform: translateY(-2px) scale(1.02); 
-    box-shadow: 0 8px 16px rgba(0, 122, 255, 0.35); 
-}
-.btnPrimary:active { transform: scale(0.95); }
+.btnPrimary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.btnPrimary:active { transform: scale(0.97); }
 
-/* Secondary Button (Adapts to Light/Dark) */
 .btnSecondary { 
-    background: var(--bg-input); 
-    color: var(--text-primary) !important; 
-    border: 1px solid var(--border-light); 
-    backdrop-filter: blur(20px);
+    background: var(--card-bg); color: var(--text-primary) !important; 
+    border: 1px solid var(--border-hard); box-shadow: var(--shadow-card);
 }
-.btnSecondary:hover { 
-    background: var(--bg-hover); 
-    transform: scale(1.02);
-}
-.btnSecondary:active { transform: scale(0.95); }
+.btnSecondary:hover { background: var(--input-bg); }
+.btnSecondary:active { transform: scale(0.97); }
 
-/* Composer Area */
+
+/* ======== THE COMMAND COMPOSER ======== */
 .composeArea {
-    background: var(--bg-glass); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
-    border: 1px solid var(--border-glass); border-radius: var(--radius-card, 24px); padding: 24px; margin-bottom: 40px;
-    box-shadow: var(--shadow-glass); animation: popIn 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; transform-origin: top center;
+    background: var(--card-bg); 
+    border: 1px solid var(--border-subtle); 
+    border-radius: 16px; padding: 20px; margin-bottom: 48px;
+    box-shadow: var(--shadow-float); 
+    animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    position: relative;
 }
-@keyframes popIn { from { opacity: 0; transform: scale(0.95) translateY(-20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+.composeArea::before {
+    content: ''; position: absolute; top: -1px; left: 10%; right: 10%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-hard), transparent);
+}
+
+@keyframes slideDown { 
+    from { opacity: 0; transform: translateY(-10px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
 
 .composeArea textarea {
-    width: 100%; min-height: 120px; padding: 16px; background: var(--bg-input); border: 1px solid var(--border-light);
-    border-radius: var(--radius-sm, 12px); color: var(--text-primary); font-size: 1.05rem; line-height: 1.6; resize: vertical; 
-    outline: none; transition: 0.3s ease; margin-bottom: 20px; font-family: inherit;
+    width: 100%; min-height: 100px; padding: 16px; 
+    background: var(--input-bg); border: 1px solid transparent;
+    border-radius: 12px; color: var(--text-primary); font-size: 1rem; line-height: 1.6; resize: vertical; 
+    outline: none; transition: 0.2s ease; margin-bottom: 16px; font-family: "Inter", sans-serif;
 }
-.composeArea textarea:focus { border-color: var(--ios-blue, #007aff); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); background: var(--bg-glass);}
-.composeArea textarea::placeholder { color: var(--text-secondary); }
+.composeArea textarea:focus { 
+    border-color: var(--accent-blue); background: var(--card-bg);
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+}
+.composeArea textarea::placeholder { color: var(--text-secondary); font-weight: 500; }
 
 .composeActions { display: flex; justify-content: flex-end; gap: 12px; }
 
-/* Notes Grid */
-.notesGrid { display: flex; flex-direction: column; gap: 16px; }
+
+/* ======== LINEAR-STYLE NOTE CARDS ======== */
+.notesGrid { display: flex; flex-direction: column; gap: 12px; }
 
 .noteCard {
-    background: var(--bg-glass); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%);
-    border: 1px solid var(--border-glass); border-radius: var(--radius-card, 24px); padding: 20px 24px; 
-    box-shadow: var(--shadow-glass); transition: 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
-    display: flex; flex-direction: row; align-items: flex-start; gap: 16px; animation: slideUpFade 0.5s ease both;
-}
-.noteCard:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
-
-@keyframes slideUpFade {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    background: var(--card-bg); 
+    border: 1px solid var(--border-subtle); border-radius: 12px; 
+    padding: 20px 24px; box-shadow: var(--shadow-card); 
+    transition: 0.2s ease; position: relative; overflow: hidden;
+    display: flex; flex-direction: row; align-items: flex-start; gap: 16px; 
+    animation: fadeIn 0.4s ease both;
 }
 
+/* The left-accent glow effect */
+.noteCard::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--border-hard); transition: 0.2s ease;
+}
+.noteCard:hover { 
+    border-color: var(--border-hard); transform: translateY(-1px); box-shadow: var(--shadow-float);
+}
+.noteCard:hover::before { background: var(--accent-blue); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Expand/Collapse Chevron */
 .noteArrow {
-    flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; 
-    border-radius: 50%; background: var(--bg-input); color: var(--text-secondary); transition: 0.3s ease;
-    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid var(--border-light);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; 
+    border-radius: 6px; background: transparent; color: var(--text-secondary); transition: 0.2s ease;
+    cursor: pointer; margin-top: 2px;
 }
-.noteArrow:hover { color: var(--text-primary); transform: scale(1.1); background: var(--bg-hover); }
-.noteArrow:active { transform: scale(0.9); }
+.noteArrow:hover { color: var(--text-primary); background: var(--input-bg); }
 .isCollapsed .noteArrow { transform: rotate(-90deg); }
-.isCollapsed .noteArrow:hover { transform: rotate(-90deg) scale(1.1); }
 
-.noteContent { flex-grow: 1; min-width: 0; cursor: text; }
-.noteTextContainer { width: 100%; transition: max-height 0.5s ease; overflow: hidden; }
-.noteText { color: var(--text-primary); font-size: 1.05rem; line-height: 1.6; word-wrap: break-word; overflow-wrap: break-word; padding-top: 4px; }
+.noteContent { flex-grow: 1; min-width: 0; }
+.noteTextContainer { width: 100%; transition: max-height 0.3s cubic-bezier(0.25, 1, 0.5, 1); overflow: hidden; }
+.noteText { 
+    color: var(--text-primary); font-size: 0.95rem; line-height: 1.6; 
+    word-wrap: break-word; overflow-wrap: break-word; 
+    white-space: pre-wrap; font-family: "Inter", sans-serif;
+}
 
 .hiddenBadge {
-    display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
-    background: var(--border-light); color: var(--text-primary); padding: 4px 10px; border-radius: 8px; margin-bottom: 6px;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    background: var(--input-bg); color: var(--text-secondary); padding: 4px 8px; border-radius: 6px; margin-bottom: 8px;
+    border: 1px solid var(--border-subtle);
 }
 
-.isCollapsed .noteTextContainer { max-height: 1.6em; }
-.isCollapsed .noteText { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-secondary); }
-.isExpanded .noteTextContainer { max-height: 3000px; }
-.isExpanded .noteText { white-space: pre-wrap; }
+/* Collapsed state fading logic */
+.isCollapsed .noteTextContainer { max-height: 1.6em; position: relative; }
+.isCollapsed .noteText { 
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; 
+    color: var(--text-secondary); 
+}
+.isExpanded .noteTextContainer { max-height: 5000px; }
 
+
+/* ======== FLOATING ACTION PILL ======== */
 .noteActions { 
-    flex-shrink: 0; display: flex; gap: 6px; opacity: 0; 
-    transform: translateX(10px); transition: 0.4s ease; flex-wrap: nowrap; align-items: flex-start;
+    position: absolute; right: 16px; top: 16px;
+    background: var(--card-bg); border: 1px solid var(--border-hard);
+    padding: 4px; border-radius: 999px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    display: flex; gap: 4px; opacity: 0; pointer-events: none;
+    transform: translateX(10px) scale(0.95); transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1); 
+    backdrop-filter: blur(10px);
 }
-.noteCard:hover .noteActions { opacity: 1; transform: translateX(0); }
+:global(.dark) .noteActions { box-shadow: 0 4px 12px rgba(0,0,0,0.8); }
+
+.noteCard:hover .noteActions { opacity: 1; transform: translateX(0) scale(1); pointer-events: auto; }
 
 /* Small Icon Buttons */
 .btnIcon { 
-    background: var(--bg-input); border: 1px solid var(--border-light); color: var(--text-secondary); 
-    width: 34px; height: 34px; border-radius: 50%; cursor: pointer; transition: 0.3s ease; 
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: transparent; color: var(--text-secondary); border: none;
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer; transition: 0.15s ease; 
+    display: flex; align-items: center; justify-content: center;
 }
-.btnIcon:hover { background: var(--ios-blue, #007aff); color: #ffffff !important; border-color: transparent;}
+.btnIcon:hover { background: var(--input-bg); color: var(--text-primary); }
 .btnIcon:active { transform: scale(0.9); }
-.btnIconDanger:hover { background: var(--ios-red, #ff3b30); color: #ffffff !important; border-color: transparent;}
+.btnIconDanger:hover { background: rgba(239, 68, 68, 0.1); color: var(--accent-red) !important; }
 
-/* Empty State */
-.emptyState { text-align: center; padding: 80px 20px; }
-.emptyStateIcon { font-size: 56px; color: var(--text-secondary); margin-bottom: 16px; opacity: 0.5;}
-.emptyState h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; color: var(--text-primary);}
-.emptyState p { font-size: 1rem; color: var(--text-secondary); }
+/* ======== EMPTY STATE ======== */
+.emptyState { text-align: center; padding: 100px 20px; display: flex; flex-direction: column; align-items: center; }
+.emptyStateIcon { font-size: 48px; color: var(--border-hard); margin-bottom: 16px; }
+.emptyState h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; color: var(--text-primary);}
+.emptyState p { font-size: 0.95rem; color: var(--text-secondary); margin: 0;}
 
-/* Modals & Auth */
+/* ======== MINIMAL AUTH MODAL ======== */
 .modalOverlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-    backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
+    position: fixed; inset: 0; background: rgba(0,0,0,0.3);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     display: flex; justify-content: center; align-items: center; z-index: 9999;
 }
 .loginCard {
-    background: var(--bg-glass); padding: 40px; border-radius: 32px; width: 90%; max-width: 380px; text-align: center; 
-    box-shadow: var(--shadow-hover); border: 1px solid var(--border-glass); animation: popIn 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+    background: var(--card-bg); padding: 40px; border-radius: 24px; width: 90%; max-width: 380px; text-align: center; 
+    box-shadow: var(--shadow-float); border: 1px solid var(--border-hard); animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.loginCard h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 8px; color: var(--text-primary); }
-.loginCard p { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 32px; }
+.loginCard h2 { font-size: 1.4rem; font-weight: 800; margin: 0 0 8px 0; color: var(--text-primary); letter-spacing: -0.5px;}
+.loginCard p { font-size: 0.95rem; color: var(--text-secondary); margin: 0 0 32px 0; }
 .loginCard input {
-    width: 100%; padding: 16px; margin-bottom: 24px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: var(--radius-sm, 12px);
-    text-align: center; font-size: 1.5rem; letter-spacing: 12px; color: var(--text-primary); outline: none; transition: 0.3s ease; font-family: monospace;
+    width: 100%; padding: 16px; margin-bottom: 24px; background: var(--input-bg); border: 1px solid var(--border-subtle); border-radius: 12px;
+    text-align: center; font-size: 1.5rem; letter-spacing: 12px; color: var(--text-primary); outline: none; transition: 0.2s ease; font-family: 'Roboto Mono', monospace; font-weight: 600;
 }
-.loginCard input:focus { border-color: var(--ios-blue, #007aff); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.2); background: var(--bg-glass);}
+.loginCard input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15); background: var(--card-bg);}
 
 @media (max-width: 768px) {
-    .noteActions { opacity: 1; transform: none; width: auto; justify-content: flex-start; margin-top: 10px;}
-    .noteCard { flex-direction: column; gap: 12px; padding-top: 48px; position: relative;}
-    .noteArrow { position: absolute; right: 20px; top: 20px; }
+    .noteActions { 
+        position: relative; opacity: 1; transform: none; right: auto; top: auto;
+        background: transparent; border: none; box-shadow: none; padding: 0;
+        justify-content: flex-end; margin-top: 16px; width: 100%; pointer-events: auto;
+    }
+    .noteCard { flex-direction: column; gap: 8px; padding: 20px; }
+    .noteArrow { position: absolute; right: 16px; top: 16px; }
 }
