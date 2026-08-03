@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
-import styles from "../styles/Drivers.module.css"; 
+import styles from "../styles/Drivers.module.css";
 
 export default function DriverConversion() {
   const [inputData, setInputData] = useState("");
@@ -13,8 +13,19 @@ export default function DriverConversion() {
   // UX State Machine: 'input' | 'scanning' | 'results'
   const [uiState, setUiState] = useState("input");
   const [isFocused, setIsFocused] = useState(false);
+  
+  // THE NEW MASTER TOGGLE
+  const [checkHighway, setCheckHighway] = useState(false);
 
   // --- LOGIC ENGINE ---
+  const highwayTrucks = [
+    "1301", "1319", "1395", "1416", "1419", "1423", "1429", "1430", "1431", "1434",
+    "1435", "1437", "1441", "1443", "1444", "1445", "1446", "1448", "1449", "1452",
+    "1454", "1457", "1459", "1460", "1461", "1462", "1464", "1465", "1466", "1472",
+    "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
+    "1501", "5101", "5103", "5105", "5110", "5112"
+  ];
+
   const extractBlocks = (raw) => {
     let blocks = [];
     const re = /"([^"]+)"/g;
@@ -28,7 +39,7 @@ export default function DriverConversion() {
       return blocks.map((b) => b.replace(/\r/g, "").replace(/\n{2,}/g, "\n").trim()).filter((b) => b.length > 0);
     }
 
-    const blockRegex = /((?:\d{3,8}[^]*?)(?=\n(?=(\d{3,8}\/|\d{3,8}\/|$))))/gm;
+    const blockRegex = /((?:\d{3,8}[^]*?)(?=\n(?=(\d{3,8}\/|\d{3,8}>|$))))/gm;
     let arr = [], m;
     while ((m = blockRegex.exec(raw)) !== null) {
       arr.push(m[1].trim());
@@ -92,10 +103,19 @@ export default function DriverConversion() {
     }
 
     let emptyCol = "";
-    // Note: Drivers 1 does not use the Highway Status column
-    const rawStr = [firstNum, cityState, tempType, emptyCol, timeOut].join("\t");
+    let highwayStatus = "";
+    
+    // Highway Logic Check
+    if (checkHighway && highwayTrucks.includes(firstNum)) {
+        highwayStatus = "ON HIGHWAY";
+    }
 
-    return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, rawStr };
+    // Dynamic Row Construction (5 columns vs 6 columns)
+    let rawStrArr = [firstNum, cityState, tempType, emptyCol, timeOut];
+    if (checkHighway) rawStrArr.push(highwayStatus);
+    const rawStr = rawStrArr.join("\t");
+
+    return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
   // ZERO-CLICK AUTO SCANNER
@@ -163,7 +183,7 @@ export default function DriverConversion() {
     setUiState("input");
   };
 
-  // Framer Motion Variants for Staggered Table Rows
+  // Framer Motion Variants
   const tableVariants = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.03 } }
@@ -175,15 +195,15 @@ export default function DriverConversion() {
 
   return (
     <>
-      <Head><title>Driver Data | Dispatch Pro</title></Head>
+      <Head><title>Delivery to Driver | Dispatch Pro</title></Head>
       <div className={styles.pageWrapper}>
         
         <div className={styles.topHeader}>
             <div className={styles.headerTitles}>
-                <div className={styles.iconBox}><span className="material-icons-round">local_shipping</span></div>
+                <div className={styles.iconBox}><span className="material-icons-round">sync_alt</span></div>
                 <div>
-                    <h1 className={styles.pageTitle}>Driver Data Converter</h1>
-                    <p className={styles.pageSubtitle}>Paste raw strings. Get clean, copyable rows instantly.</p>
+                    <h1 className={styles.pageTitle}>Delivery to Driver Converter</h1>
+                    <p className={styles.pageSubtitle}>Paste raw delivery strings. Get clean, copyable driver rows instantly.</p>
                 </div>
             </div>
             {uiState === "results" && (
@@ -201,19 +221,29 @@ export default function DriverConversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: SMART DROPZONE */}
+                {/* STAGE 1: SMART DROPZONE & TOGGLE */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
                         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.3 }}
                     >
+                        {/* THE MASTER TOGGLE */}
+                        <div className={styles.toggleWrapper}>
+                            <span className={styles.toggleLabel} onClick={() => setCheckHighway(!checkHighway)}>
+                                Check Highway Status
+                            </span>
+                            <div className={`${styles.toggleSwitch} ${checkHighway ? styles.toggleSwitchActive : ''}`} onClick={() => setCheckHighway(!checkHighway)}>
+                                <div className={styles.toggleKnob}></div>
+                            </div>
+                        </div>
+
                         <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
                             <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
                                 {isFocused ? 'keyboard_return' : 'content_paste'}
                             </span>
-                            <h3>{isFocused ? 'Ready to Paste' : 'Insert Data Blocks'}</h3>
-                            <p>{isFocused ? 'Press Ctrl+V to paste your data...' : 'Click anywhere in this box to paste your raw data strings.'}</p>
+                            <h3>{isFocused ? 'Ready to Paste' : 'Insert Load Data'}</h3>
+                            <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your raw data strings.'}</p>
                             
                             <textarea
                                 className={styles.hiddenTextarea}
@@ -227,7 +257,7 @@ export default function DriverConversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 2: SCANNING TERMINAL ANIMATION */}
+                {/* STAGE 2: SCANNING TERMINAL */}
                 {uiState === "scanning" && (
                     <motion.div 
                         key="scanning" className={styles.scanningStage}
@@ -257,6 +287,7 @@ export default function DriverConversion() {
                                         <th>Temp</th>
                                         <th>Empty</th>
                                         <th>Time</th>
+                                        {checkHighway && <th>Status</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -271,6 +302,15 @@ export default function DriverConversion() {
                                             </td>
                                             <td className={styles.colEmpty}>{row.empty || '-'}</td>
                                             <td className={styles.colTime}>{row.time || '-'}</td>
+                                            {checkHighway && (
+                                                <td>
+                                                    {row.status === "ON HIGHWAY" && (
+                                                        <span className={styles.statusBadge}>
+                                                            <span className={styles.pulseDot}></span> {row.status}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            )}
                                         </motion.tr>
                                     ))}
                                 </tbody>
