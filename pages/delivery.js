@@ -166,7 +166,7 @@ export default function DeliveryConversion() {
 
   return (
     <>
-      <Head><title>Load to Delivery | Dispatch Pro</title></Head>
+      <Head><title>Load to Delivery | Dispatch Pro</title><link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/calendar-view-week-rounded.svg?color=%23007aff" /></Head>
       
       <div className={styles.pageWrapper}>
         {/* LK Theme Background Decorations */}
