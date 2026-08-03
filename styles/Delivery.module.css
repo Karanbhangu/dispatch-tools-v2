@@ -148,3 +148,17 @@
 .emptyState { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 20px; text-align: center; color: var(--text-muted); }
 .emptyStateIcon { font-size: 48px; color: var(--border-hard); margin-bottom: 16px; }
 .emptyState h3 { font-size: 1rem; color: var(--text-main); font-weight: 600; margin: 0; }
+
+/* =========================================
+   HIDE EMOJIS (Restored)
+========================================= */
+.lkDecorations { display: none; }
+:global(.lk-theme) .lkDecorations { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.lkBubble { position: absolute; opacity: 0; bottom: -100px; animation: floatUp var(--duration) infinite cubic-bezier(0.45, 0.05, 0.55, 0.95); filter: drop-shadow(0 5px 10px rgba(255, 154, 158, 0.4)); }
+@keyframes floatUp { 0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; } 10% { opacity: 0.9; } 90% { opacity: 0.9; } 100% { transform: translateY(-120vh) rotate(360deg) scale(1.2); opacity: 0; } }
+
+.shinchanEmpty { display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none;}
+:global(.lk-theme) .emptyStateIcon { display: none; }
+:global(.lk-theme) .normalEmpty { display: none; }
+:global(.lk-theme) .shinchanEmpty { display: flex; animation: cuteWobble 3s infinite ease-in-out; }
+@keyframes cuteWobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
