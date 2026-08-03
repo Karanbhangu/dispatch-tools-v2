@@ -522,7 +522,7 @@ export default function Signatures() {
                                 </div>
                                 <div className={styles.inputGroup}>
                                     <label>Company Name</label>
-                                    <input type="text" value={profForm.company} onChange={e => setProfForm({...profForm, company: e.target.value})} placeholder="e.g. MK Xpress Inc" />
+                                    <input type="text" value={profForm.company} onChange={e => setProfForm({...profForm, company: e.target.value})} placeholder="e.g. XX INC" />
                                 </div>
                             </div>
                             <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
