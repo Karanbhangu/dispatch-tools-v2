@@ -8,6 +8,7 @@ export default function Drivers2Conversion() {
   const [inputData, setInputData] = useState("");
   const [outputRows, setOutputRows] = useState([]);
   const [clipboardRawData, setClipboardRawData] = useState("");
+  const [scanTimer, setScanTimer] = useState(null);
   
   // UX State Machine: 'input' | 'scanning' | 'results'
   const [uiState, setUiState] = useState("input");
@@ -21,17 +22,6 @@ export default function Drivers2Conversion() {
     "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
     "1501", "5101", "5103", "5105", "5110", "5112"
   ];
-
-  // MAGIC AUTO-SCAN: Instantly triggers when data is pasted
-  useEffect(() => {
-    if (inputData.trim() && uiState === "input") {
-      setUiState("scanning");
-      const timer = setTimeout(() => {
-        executeConversion(inputData);
-      }, 800); // 800ms visual scanning delay
-      return () => clearTimeout(timer);
-    }
-  }, [inputData, uiState]);
 
   const extractBlocks = (raw) => {
     let blocks = [];
@@ -83,7 +73,7 @@ export default function Drivers2Conversion() {
       }
     } else {
       cityLine = lines[lines.length - 1];
-      cityStateRaw = cityLine;
+      cityStateRaw = cityLine || "";
     }
 
     // Scrub commas into spaces to fix double-name city formatting (e.g. "M TOWNSHIP,NJ")
@@ -117,6 +107,25 @@ export default function Drivers2Conversion() {
     return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
+  const handlePasteOrInput = (e) => {
+    const val = e.target.value;
+    setInputData(val);
+
+    if (scanTimer) clearTimeout(scanTimer);
+
+    if (val.trim() !== "") {
+      setUiState("scanning");
+      
+      const timer = setTimeout(() => {
+        executeConversion(val);
+      }, 800);
+      
+      setScanTimer(timer);
+    } else {
+      setUiState("input");
+    }
+  };
+
   const executeConversion = (input) => {
     let blocks = extractBlocks(input.trim());
     let parsedRows = [];
@@ -142,7 +151,7 @@ export default function Drivers2Conversion() {
       setOutputRows([]);
       setClipboardRawData("");
       setUiState("input");
-      setInputData(""); // Clear bad input immediately
+      setInputData(""); 
       toast.error("No valid fleet data found to convert."); 
     }
   };
@@ -155,13 +164,13 @@ export default function Drivers2Conversion() {
   };
 
   const resetTool = () => {
+    if (scanTimer) clearTimeout(scanTimer);
     setInputData("");
     setOutputRows([]);
     setClipboardRawData("");
     setUiState("input");
   };
 
-  // Framer Motion Variants for Staggered Table Rows
   const tableVariants = {
     hidden: { opacity: 0 },
     show: { opacity: 1, transition: { staggerChildren: 0.03 } }
@@ -199,7 +208,6 @@ export default function Drivers2Conversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: SMART DROPZONE */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
@@ -216,7 +224,7 @@ export default function Drivers2Conversion() {
                             <textarea
                                 className={styles.hiddenTextarea}
                                 value={inputData}
-                                onChange={(e) => setInputData(e.target.value)}
+                                onChange={handlePasteOrInput}
                                 onFocus={() => setIsFocused(true)}
                                 onBlur={() => setIsFocused(false)}
                                 autoFocus
@@ -225,7 +233,6 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 2: SCANNING TERMINAL ANIMATION */}
                 {uiState === "scanning" && (
                     <motion.div 
                         key="scanning" className={styles.scanningStage}
@@ -243,7 +250,6 @@ export default function Drivers2Conversion() {
                     </motion.div>
                 )}
 
-                {/* STAGE 3: HYPER-CLEAN DATA TABLE */}
                 {uiState === "results" && (
                     <motion.div key="results" className={styles.resultsStage} initial="hidden" animate="show" variants={tableVariants}>
                         <div className={styles.tableWrapper}>
