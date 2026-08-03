@@ -11,6 +11,7 @@ export default function Drivers2Conversion() {
   
   // UX State Machine: 'input' | 'scanning' | 'results'
   const [uiState, setUiState] = useState("input");
+  const [isFocused, setIsFocused] = useState(false);
 
   // --- LOGIC ENGINE ---
   const highwayTrucks = [
@@ -18,8 +19,7 @@ export default function Drivers2Conversion() {
     "1435", "1437", "1441", "1443", "1444", "1445", "1446", "1448", "1449", "1452",
     "1454", "1457", "1459", "1460", "1461", "1462", "1464", "1465", "1466", "1472",
     "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
-    "1501", "5101", "5103", "5105", "5110", "5112", "6", "06", "7", "07", "8", "08",
-    "9", "09",
+    "1501", "5101", "5103", "5105", "5110", "5112"
   ];
 
   const extractBlocks = (raw) => {
@@ -60,7 +60,7 @@ export default function Drivers2Conversion() {
 
     if (cityLineIdx >= 0) {
       cityLine = lines[cityLineIdx];
-      cityStateRaw = cityLine.split("@")[0].trim().replace(/\s+/g, " ");
+      cityStateRaw = cityLine.split("@")[0];
       const tmatch = cityLine.match(/@ ?([0-9:]+)\s*([AP]M|pm|am)/i);
 
       if (tmatch) {
@@ -72,17 +72,21 @@ export default function Drivers2Conversion() {
       }
     } else {
       cityLine = lines[lines.length - 1];
-      cityStateRaw = cityLine.trim();
+      cityStateRaw = cityLine;
     }
 
-    let parts = cityStateRaw.split(" ");
+    // THE FIX: Scrub all commas into spaces FIRST to fix the "M TOWNSHIP,NJ" bug
+    let cleanCity = cityStateRaw.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+    
+    let parts = cleanCity.split(" ");
     let cityState = "";
+    
     if (parts.length >= 2) {
-      let state = parts.pop().replace(",", "");
+      let state = parts.pop();
       let city = parts.join(" ");
       cityState = (city + ", " + state).toUpperCase();
     } else {
-      cityState = cityStateRaw.toUpperCase();
+      cityState = cleanCity.toUpperCase();
     }
 
     let tempType = "V";
@@ -109,10 +113,10 @@ export default function Drivers2Conversion() {
       return;
     }
 
-    // Enter scanning state to show the terminal animation
+    // Trigger the scanning terminal animation
     setUiState("scanning");
 
-    // Process data after a short visual delay
+    // Process the data in the background and reveal after 800ms
     setTimeout(() => {
       executeConversion(raw);
     }, 800);
@@ -138,7 +142,7 @@ export default function Drivers2Conversion() {
       setOutputRows(parsedRows);
       setClipboardRawData(clipboardRows.join("\n"));
       setUiState("results");
-      toast.success("Manifest processed successfully.");
+      toast.success("Data successfully parsed.");
     } else {
       setOutputRows([]);
       setClipboardRawData("");
@@ -150,7 +154,7 @@ export default function Drivers2Conversion() {
   const handleCopy = () => {
     if (!clipboardRawData.trim()) return;
     navigator.clipboard.writeText(clipboardRawData).then(() => {
-        toast.success("Data copied to clipboard!");
+        toast.success("Copied to clipboard! ✨");
       }).catch(() => toast.error("Failed to copy"));
   };
 
@@ -161,14 +165,14 @@ export default function Drivers2Conversion() {
     setUiState("input");
   };
 
-  // Framer Motion Variants for Table Rows
+  // Framer Motion Variants for Staggered Table Rows
   const tableVariants = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.03 } }
+    show: { opacity: 1, transition: { staggerChildren: 0.04 } }
   };
   const rowVariants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } }
+    hidden: { opacity: 0, y: 15 },
+    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 350, damping: 25 } }
   };
 
   return (
@@ -199,31 +203,48 @@ export default function Drivers2Conversion() {
         <div className={styles.container}>
             <AnimatePresence mode="wait">
                 
-                {/* STAGE 1: INPUT BOX */}
+                {/* STAGE 1: SMART DROPZONE */}
                 {uiState === "input" && (
                     <motion.div 
                         key="input" className={styles.inputStage}
-                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.3 }}
                     >
-                        <div className={styles.inputContainer}>
+                        <div className={`${styles.dropzone} ${isFocused ? styles.dropzoneFocused : ''}`}>
+                            <span className={`material-icons-round ${styles.dropIcon} ${isFocused ? styles.dropIconFocused : ''}`}>
+                                {isFocused ? 'keyboard_return' : 'content_paste'}
+                            </span>
+                            <h3>{isFocused ? 'Ready to Paste' : 'Insert Load Data'}</h3>
+                            <p>{isFocused ? 'Press Ctrl+V to paste your manifest...' : 'Click anywhere in this box to paste your raw data strings.'}</p>
+                            
                             <textarea
-                                className={styles.mainTextarea}
+                                className={styles.hiddenTextarea}
                                 value={inputData}
                                 onChange={(e) => setInputData(e.target.value)}
-                                placeholder="Paste your raw data blocks here..."
+                                onFocus={() => setIsFocused(true)}
+                                onBlur={() => setIsFocused(false)}
                                 autoFocus
                             ></textarea>
-                            <div className={styles.inputActions}>
-                                <button className={styles.btnPrimary} onClick={handleConvertClick}>
-                                    <span className="material-icons-round">auto_awesome</span> Convert
-                                </button>
-                            </div>
                         </div>
+                        
+                        <AnimatePresence>
+                            {inputData.trim().length > 0 && (
+                                <motion.div 
+                                    className={styles.inputActions}
+                                    initial={{ opacity: 0, y: -10, height: 0 }}
+                                    animate={{ opacity: 1, y: 0, height: 'auto', marginTop: '20px' }}
+                                    exit={{ opacity: 0, y: -10, height: 0, marginTop: 0 }}
+                                >
+                                    <button className={styles.btnPrimary} onClick={handleConvertClick}>
+                                        <span className="material-icons-round">auto_awesome</span> Convert Data
+                                    </button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </motion.div>
                 )}
 
-                {/* STAGE 2: SCANNING ANIMATION */}
+                {/* STAGE 2: SCANNING TERMINAL ANIMATION */}
                 {uiState === "scanning" && (
                     <motion.div 
                         key="scanning" className={styles.scanningStage}
