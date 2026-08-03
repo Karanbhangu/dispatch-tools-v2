@@ -7,14 +7,14 @@ import styles from '../styles/Signatures.module.css';
 
 const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
-// FIXED SIGNATURE TEMPLATES
+// FIXED SIGNATURE TEMPLATES (Zero hardcoded margins/spaces)
 const DEFAULT_CORE_SIGS = {
     'none': '',
     'sig-1': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin-top: 24px;">
-            <tr><td style="padding: 0; padding-bottom: 12px;">
+        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <tr><td style="padding: 0; padding-bottom: 8px;">
                 <span style="font-size: 13px; font-weight: 500; color: #0F172A;">MC# <span class="tpl-mc">123456</span></span><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">May I have the information, please?</span><br><br>
+                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">May I have the information, please?</span><br>
                 <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Thanks,</span>
             </td></tr>
             <tr><td style="padding: 0;">
@@ -31,10 +31,10 @@ const DEFAULT_CORE_SIGS = {
         </table>
     `,
     'sig-2': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin-top: 24px;">
-            <tr><td style="padding: 0; padding-bottom: 12px;">
+        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+            <tr><td style="padding: 0; padding-bottom: 8px;">
                 <span style="font-size: 13px; font-weight: 500; color: #0F172A;">MC# <span class="tpl-mc">123456</span></span><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Can we haul it on a 53' reefer?</span><br><br>
+                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Can we haul it on a 53' reefer?</span><br>
                 <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Thanks,</span>
             </td></tr>
             <tr><td style="padding: 0;">
@@ -51,7 +51,7 @@ const DEFAULT_CORE_SIGS = {
         </table>
     `,
     'sig-3': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin-top: 24px;">
+        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
             <tr><td style="padding: 0; padding-bottom: 2px;">
                 <span class="tpl-name" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: -0.3px;">John Doe</span>
             </td></tr>
@@ -67,11 +67,33 @@ const DEFAULT_CORE_SIGS = {
     `
 };
 
-const ALL_ICONS = [
-    'mark_email_read', 'local_shipping', 'star', 'warning', 'info', 'support_agent', 'verified', 'campaign', 'assignment_turned_in', 'attach_money',
-    'bolt', 'schedule', 'tag', 'done_all', 'chat', 'forum', 'drafts', 'send', 'archive', 'inventory',
-    'build', 'gavel', 'payment', 'receipt', 'shopping_cart', 'store', 'work', 'rocket_launch', 'flight', 'directions_boat',
-    'map', 'pin_drop', 'public', 'business', 'person', 'group', 'handshake', 'thumb_up', 'favorite', 'lightbulb', 'api', 'code'
+// SMART ICON DICTIONARY
+const ICON_DATA = [
+    { id: 'mark_email_read', tags: ['email', 'mail', 'read', 'message'] },
+    { id: 'local_shipping', tags: ['truck', 'van', 'shipping', 'delivery', 'logistics', 'freight'] },
+    { id: 'attach_money', tags: ['money', 'cash', 'dollar', 'pay', 'payment', 'finance'] },
+    { id: 'warning', tags: ['alert', 'warning', 'error', 'danger'] },
+    { id: 'info', tags: ['info', 'help', 'details'] },
+    { id: 'support_agent', tags: ['support', 'agent', 'call', 'headset'] },
+    { id: 'verified', tags: ['check', 'verified', 'done', 'success'] },
+    { id: 'campaign', tags: ['announcement', 'loudspeaker', 'shout'] },
+    { id: 'assignment_turned_in', tags: ['task', 'done', 'complete', 'assignment'] },
+    { id: 'bolt', tags: ['fast', 'quick', 'lightning', 'flash'] },
+    { id: 'schedule', tags: ['time', 'clock', 'schedule', 'wait', 'appointment'] },
+    { id: 'tag', tags: ['number', 'hash', 'tag', 'id'] },
+    { id: 'chat', tags: ['chat', 'message', 'text'] },
+    { id: 'inventory', tags: ['box', 'package', 'inventory', 'stock'] },
+    { id: 'build', tags: ['fix', 'repair', 'tool', 'wrench'] },
+    { id: 'gavel', tags: ['legal', 'law', 'hammer', 'auction'] },
+    { id: 'receipt', tags: ['bill', 'receipt', 'invoice', 'paper'] },
+    { id: 'rocket_launch', tags: ['rocket', 'launch', 'fast', 'boost'] },
+    { id: 'flight', tags: ['plane', 'air', 'flight', 'travel'] },
+    { id: 'directions_boat', tags: ['boat', 'ship', 'ocean', 'sea'] },
+    { id: 'pin_drop', tags: ['location', 'map', 'pin', 'gps'] },
+    { id: 'public', tags: ['world', 'earth', 'global', 'web'] },
+    { id: 'business', tags: ['company', 'building', 'office'] },
+    { id: 'person', tags: ['user', 'person', 'profile'] },
+    { id: 'handshake', tags: ['deal', 'handshake', 'agree'] }
 ];
 
 const ICON_COLORS = ['#007aff', '#ff3b30', '#34c759', '#af52de', '#ff9500', '#8e8e93', '#1d1d1f'];
@@ -92,12 +114,16 @@ export default function Signatures() {
     const [composeIcon, setComposeIcon] = useState("mark_email_read");
     const [composeIconColor, setComposeIconColor] = useState("#007aff");
     const [iconSearch, setIconSearch] = useState("");
-    const [selectedSig, setSelectedSig] = useState("sig-3"); // The fixed signature attachment
+    const [allIconsModal, setAllIconsModal] = useState(false);
+    const [selectedSig, setSelectedSig] = useState("sig-3"); 
     const [editingCustomId, setEditingCustomId] = useState(null);
     const [composeContent, setComposeContent] = useState("");
 
     // Templates
     const [customTemplates, setCustomTemplates] = useState([]);
+
+    // Hover Tooltip State (Follows Cursor)
+    const [tooltipState, setTooltipState] = useState({ visible: false, x: 0, y: 0, html: "" });
 
     useEffect(() => {
         initProfiles();
@@ -107,13 +133,12 @@ export default function Signatures() {
         return () => observer.disconnect();
     }, []);
 
-    // Jodit Config - We remove colors here to prevent the gray-text glitch
     const joditConfig = useMemo(() => ({
         readonly: false,
         theme: isDark ? 'dark' : 'default',
         toolbarAdaptive: false,
         buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'fontsize', '|', 'ul', 'ol', 'align', '|', 'table', 'link', 'hr', '|', 'undo', 'redo', 'fullsize'],
-        height: 300,
+        height: 280,
         style: {
             background: isDark ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 255, 255, 0.5)',
             color: isDark ? '#f8fafc' : '#1d1d1f',
@@ -154,23 +179,6 @@ export default function Signatures() {
         toast.success("Profile Updated");
     };
 
-    const createNewProfile = () => {
-        const newProfile = { id: Date.now().toString(), profileName: "New Profile", mc: "", name: "", title: "", phone: "", company: "" };
-        const updatedProfiles = [...profiles, newProfile];
-        setProfiles(updatedProfiles);
-        setActiveProfileId(newProfile.id);
-        localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
-        localStorage.setItem('active_profile_id', newProfile.id);
-        openProfileModal(newProfile);
-    };
-
-    const resetAllData = () => {
-        if(window.confirm("FACTORY RESET: Wipe all profiles and templates? Cannot be undone.")) {
-            localStorage.clear();
-            window.location.reload();
-        }
-    };
-
     const applyProfileDataToHTML = (htmlString, profile) => {
         if (!htmlString) return "";
         const temp = document.createElement('div');
@@ -198,7 +206,6 @@ export default function Signatures() {
         return temp.innerHTML;
     };
 
-    // THE FIX: Aggressive Sanitization to kill all dark-mode injected colors
     const sanitizeForEmail = (htmlString) => {
         const temp = document.createElement('div');
         temp.innerHTML = htmlString;
@@ -206,15 +213,12 @@ export default function Signatures() {
         const allElements = temp.querySelectorAll('*');
         for (let i = 0; i < allElements.length; i++) {
             const el = allElements[i];
-            
-            // Nuke any gray/white/dark text colors injected by WYSIWYG
             if (el.style.color) {
                 const c = el.style.color.replace(/\s/g, '');
                 if (c.includes('rgb(248,250,252)') || c.includes('#f8fafc') || c.includes('a1a1aa') || c.includes('rgb(161,161,170)')) {
-                    el.style.color = '#0F172A'; // Force strong black for email
+                    el.style.color = '#0F172A'; 
                 }
             }
-            // Nuke dark backgrounds
             if (el.style.backgroundColor) {
                 const bg = el.style.backgroundColor.replace(/\s/g, '');
                 if (bg.includes('rgba(0,0,0') || bg.includes('rgba(255,255,255') || bg.includes('#1c1c1e')) {
@@ -246,7 +250,7 @@ export default function Signatures() {
         setComposeIcon(tpl.icon || 'mark_email_read');
         setComposeIconColor(tpl.iconColor || '#007aff');
         setSelectedSig(tpl.signatureType || 'sig-3');
-        setComposeContent(tpl.bodyHTML || tpl.fullHTML); // Fallback for old templates
+        setComposeContent(tpl.bodyHTML || tpl.fullHTML); 
         setComposeModalOpen(true);
     };
 
@@ -289,7 +293,6 @@ export default function Signatures() {
             } catch (err) { console.warn("Clipboard fallback"); }
         }
         
-        // Fallback
         const tempDiv = document.createElement('div');
         tempDiv.style.all = 'initial'; tempDiv.style.position = 'absolute'; tempDiv.style.left = '-9999px';
         tempDiv.innerHTML = cleanHTML;
@@ -301,22 +304,43 @@ export default function Signatures() {
         document.body.removeChild(tempDiv);
     };
 
-    // Copies standard hardcoded templates
-    const copyStandardSignature = (sigId) => {
-        executeCopy(applyProfileDataToHTML(DEFAULT_CORE_SIGS[sigId], activeProfile));
+    const handlePreviewHover = (e, htmlStr) => {
+        setTooltipState({ visible: true, x: e.clientX, y: e.clientY, html: htmlStr });
+    };
+    const handlePreviewMove = (e) => {
+        setTooltipState(prev => ({ ...prev, x: e.clientX, y: e.clientY }));
+    };
+    const handlePreviewLeave = () => {
+        setTooltipState(prev => ({ ...prev, visible: false }));
     };
 
-    // Copies custom template (Body + Selected Signature)
-    const copyCustomTemplate = (tpl) => {
-        const fullPayload = tpl.bodyHTML + DEFAULT_CORE_SIGS[tpl.signatureType];
-        executeCopy(applyProfileDataToHTML(fullPayload, activeProfile));
-    };
-
-    const filteredIcons = ALL_ICONS.filter(icon => icon.includes(iconSearch.toLowerCase()));
+    // Filter Icons Smartly
+    const filteredIcons = ICON_DATA.filter(iconObj => {
+        const query = iconSearch.toLowerCase();
+        if(!query) return true;
+        return iconObj.id.includes(query) || iconObj.tags.some(tag => tag.includes(query));
+    });
 
     return (
         <>
         <Head><title>Email Signatures | Dispatch Pro</title></Head>
+        
+        {/* CURSOR HOVER TOOLTIP PORTAL */}
+        <AnimatePresence>
+            {tooltipState.visible && (
+                <motion.div 
+                    className={styles.cursorTooltip}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                    style={{ left: tooltipState.x + 15, top: tooltipState.y + 15 }}
+                >
+                    <div dangerouslySetInnerHTML={{ __html: tooltipState.html }}></div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+
         <div className={styles.pageWrapper}>
             <div className={styles.container}>
                 <div className={styles.header}>
@@ -331,38 +355,33 @@ export default function Signatures() {
                         <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className={styles.btnIcon} onClick={() => openProfileModal(activeProfile)} title="Edit Profile Details">
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>manage_accounts</span>
                         </motion.button>
-                        <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className={`${styles.btnIcon} ${styles.btnDangerIcon}`} onClick={resetAllData} title="Factory Reset">
-                            <span className="material-icons-round" style={{ fontSize: '18px' }}>restart_alt</span>
-                        </motion.button>
                     </div>
                 </div>
 
-                <div className={styles.templatesGrid}>
+                <motion.div className={styles.templatesGrid} layout>
                     {/* Fixed Templates */}
                     {['sig-1', 'sig-2', 'sig-3'].map((sigId, i) => {
                         const titles = ["General Inquiry", "Reefer Inquiry", "Standard Signature"];
                         const icons = ["contact_mail", "ac_unit", "badge"];
                         const html = applyProfileDataToHTML(DEFAULT_CORE_SIGS[sigId], activeProfile);
                         return (
-                            <motion.div key={sigId} className={styles.templateCard} whileHover="hover" initial="rest">
+                            <motion.div key={sigId} className={styles.templateCard} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
                                 <div className={styles.cardTitle}>
                                     <div className={styles.cardTitleLeft}>
                                         <span className="material-icons-round" style={{ color: 'var(--ios-blue)' }}>{icons[i]}</span> {titles[i]}
                                     </div>
                                 </div>
-                                <div className={styles.previewPane}>
-                                    <div style={{ width: '100%', opacity: 0.5 }} dangerouslySetInnerHTML={{ __html: html }}></div>
-                                    {/* Glassy Hover Tooltip */}
-                                    <motion.div 
-                                        className={styles.glassyTooltip}
-                                        variants={{ rest: { opacity: 0, y: 10, scale: 0.95, pointerEvents: 'none' }, hover: { opacity: 1, y: 0, scale: 1, pointerEvents: 'auto' } }}
-                                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                                    >
-                                        <div dangerouslySetInnerHTML={{ __html: html }}></div>
-                                    </motion.div>
+                                <div 
+                                    className={styles.previewPane}
+                                    onMouseEnter={(e) => handlePreviewHover(e, html)}
+                                    onMouseMove={handlePreviewMove}
+                                    onMouseLeave={handlePreviewLeave}
+                                >
+                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: html }}></div>
+                                    <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => copyStandardSignature(sigId)}>
+                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
                                         <span className="material-icons-round">content_copy</span> Copy Signature
                                     </button>
                                 </div>
@@ -371,10 +390,10 @@ export default function Signatures() {
                     })}
 
                     {/* Custom Templates */}
-                    {customTemplates.filter(t => t.profileId === activeProfileId || !t.profileId).map(tpl => {
+                    {customTemplates.filter(t => t.profileId === activeProfileId || !t.profileId).map((tpl, i) => {
                         const combinedHtml = applyProfileDataToHTML(tpl.bodyHTML + DEFAULT_CORE_SIGS[tpl.signatureType], activeProfile);
                         return (
-                            <motion.div key={tpl.id} className={styles.templateCard} whileHover="hover" initial="rest">
+                            <motion.div key={tpl.id} className={styles.templateCard} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i + 3) * 0.05 }}>
                                 <div className={styles.cardTitle}>
                                     <div className={styles.cardTitleLeft}>
                                         <span className="material-icons-round" style={{ color: tpl.iconColor || 'var(--ios-blue)' }}>{tpl.icon || 'mark_email_read'}</span>
@@ -384,19 +403,17 @@ export default function Signatures() {
                                         <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span>
                                     </button>
                                 </div>
-                                <div className={styles.previewPane}>
-                                    <div style={{ width: '100%', opacity: 0.5 }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
-                                    {/* Glassy Hover Tooltip */}
-                                    <motion.div 
-                                        className={styles.glassyTooltip}
-                                        variants={{ rest: { opacity: 0, y: 10, scale: 0.95, pointerEvents: 'none' }, hover: { opacity: 1, y: 0, scale: 1, pointerEvents: 'auto' } }}
-                                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                                    >
-                                        <div dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
-                                    </motion.div>
+                                <div 
+                                    className={styles.previewPane}
+                                    onMouseEnter={(e) => handlePreviewHover(e, combinedHtml)}
+                                    onMouseMove={handlePreviewMove}
+                                    onMouseLeave={handlePreviewLeave}
+                                >
+                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
+                                    <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => copyCustomTemplate(tpl)}>
+                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
                                         <span className="material-icons-round">content_copy</span> Copy
                                     </button>
                                     <button className={styles.btnSecondary} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
@@ -406,7 +423,7 @@ export default function Signatures() {
                             </motion.div>
                         )
                     })}
-                </div>
+                </motion.div>
             </div>
 
             {/* PROFILE MODAL (GLASSY) */}
@@ -448,14 +465,6 @@ export default function Signatures() {
                                 <button className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
                                 <button className={styles.btnPrimary} onClick={saveProfile} style={{ flex: 1 }}>Save Profile</button>
                             </div>
-                            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                                <button className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round" style={{ fontSize: '16px' }}>add</span> New Profile</button>
-                                {profiles.length > 1 && (
-                                    <button className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={() => { if(window.confirm("Delete?")) { const rem = profiles.filter(p => p.id !== activeProfileId); setProfiles(rem); setActiveProfileId(rem[0].id); setProfileModalOpen(false); localStorage.setItem('signature_profiles_v3', JSON.stringify(rem)); } }} style={{ flex: 1 }}>
-                                        <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span> Delete
-                                    </button>
-                                )}
-                            </div>
                         </motion.div>
                     </motion.div>
                 )}
@@ -463,7 +472,7 @@ export default function Signatures() {
 
             {/* COMPOSE CUSTOM EMAIL MODAL (GLASSY) */}
             <AnimatePresence>
-                {composeModalOpen && (
+                {composeModalOpen && !allIconsModal && (
                     <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                         <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
                             <div className={styles.modalHeader}>
@@ -479,17 +488,21 @@ export default function Signatures() {
 
                                 <div className={styles.iconSelectionRow}>
                                     <div className={styles.inputGroup} style={{ flex: 1, marginBottom: 0 }}>
-                                        <label>Select Icon</label>
-                                        <input type="text" className={styles.iconSearch} placeholder="Search icons..." value={iconSearch} onChange={e => setIconSearch(e.target.value)} />
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginLeft: '4px' }}>
+                                            <label style={{ margin: 0 }}>Select Icon</label>
+                                            <button className={styles.textBtn} onClick={() => setAllIconsModal(true)}>View All Icons</button>
+                                        </div>
+                                        <input type="text" className={styles.iconSearch} placeholder="Search icons (e.g. truck, money, fast)..." value={iconSearch} onChange={e => setIconSearch(e.target.value)} />
                                         <div className={styles.iconGrid}>
-                                            {filteredIcons.slice(0, 20).map(icon => (
-                                                <div key={icon} className={`${styles.iconOption} ${composeIcon === icon ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(icon)} style={composeIcon === icon ? { backgroundColor: composeIconColor } : {}}>
-                                                    <span className="material-icons-round">{icon}</span>
+                                            {filteredIcons.slice(0, 15).map(iconObj => (
+                                                <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(iconObj.id)} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
+                                                    <span className="material-icons-round">{iconObj.id}</span>
                                                 </div>
                                             ))}
+                                            {filteredIcons.length === 0 && <span style={{ padding: '10px', color: 'var(--text-secondary)' }}>No icons found</span>}
                                         </div>
                                     </div>
-                                    <div className={styles.inputGroup} style={{ width: '100px', marginBottom: 0 }}>
+                                    <div className={styles.inputGroup} style={{ width: '120px', marginBottom: 0 }}>
                                         <label>Color</label>
                                         <div className={styles.colorGrid}>
                                             {ICON_COLORS.map(color => (
@@ -501,8 +514,7 @@ export default function Signatures() {
 
                                 <div className={styles.inputGroup}>
                                     <label>Email Body</label>
-                                    {/* Force text color strictly to black in wrapper to prevent WYSIWYG gray glitch */}
-                                    <div style={{ color: '#0F172A', background: 'var(--bg-glass)', borderRadius: '12px', overflow: 'hidden' }}>
+                                    <div style={{ color: '#0F172A', background: 'var(--bg-glass)', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-light)' }}>
                                         <JoditEditor value={composeContent} config={joditConfig} onBlur={newContent => setComposeContent(newContent)} onChange={() => {}} />
                                     </div>
                                 </div>
@@ -524,8 +536,31 @@ export default function Signatures() {
                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>save</span> Save
                                 </button>
                                 <button className={styles.btnPrimary} onClick={() => { executeCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
-                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Email
+                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Full Email
                                 </button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* FULL ICON BROWSER MODAL */}
+            <AnimatePresence>
+                {allIconsModal && (
+                    <motion.div className={styles.modalOverlay} style={{ zIndex: 10000 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                        <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}>
+                            <div className={styles.modalHeader}>
+                                <h2>All Icons</h2>
+                                <button className={styles.btnIcon} onClick={() => setAllIconsModal(false)}><span className="material-icons-round">close</span></button>
+                            </div>
+                            <div className={styles.scrollableContentLarge}>
+                                <div className={styles.iconGrid} style={{ maxHeight: 'none', padding: '16px' }}>
+                                    {ICON_DATA.map(iconObj => (
+                                        <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => { setComposeIcon(iconObj.id); setAllIconsModal(false); }} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
+                                            <span className="material-icons-round">{iconObj.id}</span>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
                         </motion.div>
                     </motion.div>
