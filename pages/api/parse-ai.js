@@ -14,7 +14,6 @@ export default async function handler(req, res) {
     }
 
     // 2. Explicitly check if the API key exists
-    console.log(process.env.GEMINI_API_KEY || "Fuddi");
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
         console.error("❌ BACKEND ERROR: GEMINI_API_KEY is missing from .env.local!");
@@ -26,7 +25,7 @@ export default async function handler(req, res) {
         
         // Initialize the API securely inside the handler
         const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
         const prompt = `
         You are a senior logistics dispatcher and an enterprise data extraction AI.
