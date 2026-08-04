@@ -10,7 +10,6 @@ class EnterpriseRateConEngine {
     constructor() {
         this.fullText = "";
     }
-
     async parse(file) {
         this.fullText = "";
         
