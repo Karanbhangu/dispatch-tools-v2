@@ -7,98 +7,90 @@ if (typeof window !== "undefined") {
 }
 
 class NewLoadEngine {
-    constructor() {
-        this.fullText = "";
-    }
+    constructor() { this.fullText = ""; }
 
+    // --- SINGLE FILE PARSE ---
     async parse(file) {
         this.fullText = "";
         await this.extractTextFromPDF(file);
-        return await this.callSecureAIEngine(this.fullText);
+        return await this.callSecureAIEngine(this.fullText, '/api/parse-load-ai');
     }
 
+    // --- BATCH FILE PARSE (NEW) ---
+    async parseBatch(files, progressCallback) {
+        let combinedText = "";
+        
+        // 1. Read all files locally to avoid sending massive PDFs over the network
+        for (let i = 0; i < files.length; i++) {
+            progressCallback(i + 1, files.length, "Reading PDFs...");
+            this.fullText = "";
+            await this.extractTextFromPDF(files[i]);
+            combinedText += `\n=== START PDF: ${files[i].name} ===\n${this.fullText}\n`;
+        }
+
+        // 2. Make ONE single API call with all text
+        progressCallback(files.length, files.length, "Sending to AI Engine...");
+        
+        try {
+            const response = await fetch('/api/parse-batch-ai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ combinedOcrText: combinedText })
+            });
+
+            if (!response.ok) throw new Error("Batch API failed.");
+            return await response.json(); // Returns an array of parsed loads
+        } catch (error) {
+            console.error("[BatchEngine] Error:", error);
+            throw new Error("BATCH_API_FAILURE");
+        }
+    }
+
+    // --- INTERNAL TEXT EXTRACTOR ---
     async extractTextFromPDF(file) {
         try {
             const arrayBuffer = await file.arrayBuffer();
-            const data = new Uint8Array(arrayBuffer);
-            const pdf = await pdfjsLib.getDocument({ data }).promise;
-            
+            const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
             let allLines = [];
             let characterCount = 0;
             
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
-                
                 textContent.items.forEach(item => {
                     const text = item.str.trim();
-                    if (text) {
-                        characterCount += text.length;
-                        allLines.push(text);
-                    }
+                    if (text) { characterCount += text.length; allLines.push(text); }
                 });
             }
 
             if (characterCount > 40) {
-                console.log("[NewLoadEngine] Clean digital text layer found. Bypassing Tesseract.");
                 this.fullText = allLines.join(" ");
                 return;
             }
 
-            console.warn("[NewLoadEngine] Scanned document detected. Running Tesseract...");
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const viewport = page.getViewport({ scale: 1.5 }); 
                 const canvas = document.createElement("canvas");
                 const ctx = canvas.getContext("2d");
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
-
+                canvas.height = viewport.height; canvas.width = viewport.width;
                 await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
                 const { data: { text } } = await Tesseract.recognize(canvas, 'eng');
                 this.fullText += " " + text;
             }
-            
         } catch (error) {
             console.error("[NewLoadEngine] PDF Extraction Failure:", error);
             throw new Error("PDF_ENGINE_FAILURE");
         }
     }
 
-    async callSecureAIEngine(ocrText) {
-        try {
-            // HITTING THE NEW API ENDPOINT
-            const response = await fetch('/api/parse-load-ai', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ocrText })
-            });
-
-            if (!response.ok) {
-                throw new Error("AI Backend returned an error.");
-            }
-
-            const parsedJson = await response.json();
-
-            // Mapping strictly to the NewLoad shape
-            return {
-                brokerLoad: parsedJson.brokerLoad || "",
-                broker: parsedJson.broker || "",
-                rate: parsedJson.rate || "", // <--- ADD THIS LINE
-                fromLocation: parsedJson.fromLocation || "",
-                puDate: parsedJson.puDate || "",
-                puTime: parsedJson.puTime || "",
-                drops: parsedJson.drops && parsedJson.drops.length > 0 
-                    ? parsedJson.drops.map((d, i) => ({ id: Date.now() + i, date: d.date || "", time: d.time || "", address: d.address || "" }))
-                    : [{ id: Date.now(), date: "", time: "", address: "" }],
-                temp: parsedJson.temp || ""
-            };
-
-        } catch (error) {
-            console.error("[NewLoadEngine] AI Fetch Error:", error);
-            throw new Error("AI_ENGINE_FAILURE");
-        }
+    async callSecureAIEngine(ocrText, endpoint) {
+        const response = await fetch(endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ocrText })
+        });
+        if (!response.ok) throw new Error("AI Backend returned an error.");
+        return await response.json();
     }
 }
 
