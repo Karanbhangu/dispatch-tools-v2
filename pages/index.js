@@ -24,6 +24,7 @@ export default function LoadDispatchPro() {
     const [savedFormats, setSavedFormats] = useState([]);
     
     // --- AI / SPLIT SCREEN STATE ---
+    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [pdfUrl, setPdfUrl] = useState(null);
     const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
@@ -50,11 +51,8 @@ export default function LoadDispatchPro() {
             return;
         }
 
-        // Set the URL to render the PDF in the iframe on the left
-        const fileUrl = URL.createObjectURL(file);
-        setPdfUrl(fileUrl);
         setAiState("analyzing");
-
+        
         try {
             // Run our massive new engine
             const parsedData = await EnterpriseRateConEngine.parse(file);
@@ -71,8 +69,13 @@ export default function LoadDispatchPro() {
             setPuNumber(parsedData.puNumber || "");
             setTemp(parsedData.temp || "");
 
+            // Transition to Split Screen Viewer
+            const fileUrl = URL.createObjectURL(file);
+            setPdfUrl(fileUrl);
+            setIsAiModalOpen(false);
             setAiState("idle");
             toast.success("Rate Con Scanned! Verify details on the right.");
+
         } catch (error) {
             console.error("Parser Error:", error);
             toast.error("Failed to parse document. You can still fill it manually.");
@@ -81,12 +84,13 @@ export default function LoadDispatchPro() {
     };
 
     const closeSplitScreen = () => {
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
         setPdfUrl(null);
         setAiState("idle");
     };
 
     // ==========================================
-    // STANDARD LOGIC (Adding Drops, Formats, etc)
+    // STANDARD LOGIC
     // ==========================================
     const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
     const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
@@ -223,72 +227,115 @@ export default function LoadDispatchPro() {
             <title>Load Dispatch | Dispatch Pro</title>
         </Head>
 
-        {/* If no PDF is loaded, show the centered dropzone */}
-        {!pdfUrl && (
-            <div className={styles.centeredUploadContainer}>
-                <div 
-                    className={`${styles.mainDropzone} ${isDragging ? styles.mainDropzoneActive : ''}`}
-                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                    onDragLeave={() => setIsDragging(false)}
-                    onDrop={(e) => {
-                        e.preventDefault(); setIsDragging(false);
-                        handlePdfUpload(e.dataTransfer.files[0]);
-                    }}
-                >
-                    <input 
-                        type="file" accept="application/pdf" className={styles.hiddenFile} 
-                        onChange={(e) => handlePdfUpload(e.target.files[0])} id="main-pdf-upload"
-                    />
-                    <label htmlFor="main-pdf-upload" className={styles.mainDropzoneLabel}>
-                        <span className="material-icons-round">picture_as_pdf</span>
-                        <h2>Drag & Drop Rate Confirmation</h2>
-                        <p>Upload a PDF to automatically extract dates, addresses, and load specs</p>
-                    </label>
-                </div>
-            </div>
-        )}
-
-        {/* The Split Screen Layout (Only visible when PDF is uploaded) */}
-        <div className={pdfUrl ? styles.splitScreenLayout : styles.hidden}>
-            
-            {/* LEFT: PDF Viewer */}
-            <div className={styles.pdfPane}>
-                <div className={styles.paneHeader}>
-                    <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
-                    <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
-                        <span className="material-icons-round">close</span>
-                    </button>
-                </div>
-                <div className={styles.iframeContainer}>
-                    {aiState === "analyzing" && (
-                        <div className={styles.aiOverlay}>
-                            <div className={styles.scanSpinner}></div>
-                            <p>Engine Analyzing Zip Codes & Anchors...</p>
+        {/* AI UPLOAD MODAL */}
+        <AnimatePresence>
+            {isAiModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
+                    <motion.div 
+                        className={styles.aiModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                    >
+                        <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}>
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        
+                        <div className={styles.aiModalHeader}>
+                            <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
+                            <h2>Smart PDF Extraction</h2>
+                            <p>Upload any Rate Confirmation PDF. Our local engine will automatically map out the addresses, dates, and specs.</p>
                         </div>
-                    )}
-                    {pdfUrl && <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />}
-                </div>
-            </div>
 
-            {/* RIGHT: The Form */}
-            <div className={styles.formPane}>
-                <div className={styles.formContainer}>
+                        {aiState === "idle" && (
+                            <div 
+                                className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
+                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(false);
+                                    handlePdfUpload(e.dataTransfer.files[0]);
+                                }}
+                            >
+                                <input 
+                                    type="file" accept="application/pdf" className={styles.hiddenFile} 
+                                    onChange={(e) => handlePdfUpload(e.target.files[0])} id="pdf-upload"
+                                />
+                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
+                                    <span className="material-icons-round">upload_file</span>
+                                    <h3>Drag & Drop Rate Con (PDF)</h3>
+                                    <p>or click to browse your files</p>
+                                </label>
+                            </div>
+                        )}
+
+                        {aiState !== "idle" && (
+                            <div className={styles.aiProcessingState}>
+                                <div className={styles.scanSpinner}></div>
+                                <h3 className={styles.aiPulseText}>
+                                    {aiState === "reading" ? "Decrypting PDF Layers..." : "Mapping Contextual Logistics Data..."}
+                                </h3>
+                                <div className={styles.aiTerminal}>
+                                    <div className={styles.laserLine}></div>
+                                    <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING ZIP CODES & ADDRESSES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
+                                </div>
+                            </div>
+                        )}
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
+
+        {/* DYNAMIC LAYOUT WRAPPER */}
+        <div className={pdfUrl ? styles.splitScreenLayout : styles.normalLayout}>
+            
+            {/* LEFT: PDF Viewer (Only renders when PDF exists) */}
+            {pdfUrl && (
+                <div className={styles.pdfPane}>
+                    <div className={styles.paneHeader}>
+                        <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
+                        <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
+                            <span className="material-icons-round">close</span>
+                        </button>
+                    </div>
+                    <div className={styles.iframeContainer}>
+                        <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                    </div>
+                </div>
+            )}
+
+            {/* RIGHT/CENTER: THE FORM */}
+            <div className={pdfUrl ? styles.formPane : styles.fullWidthPane}>
+                <div className={pdfUrl ? styles.splitFormContainer : styles.container}>
+                    
                     <div className={styles.pageHeaderGroup}>
                         <h1 className={styles.pageTitle}>
-                            <span className={`material-icons-round ${styles.icon}`}>description</span> Dispatch Details
+                            <span className={`material-icons-round ${styles.icon}`}>description</span> 
+                            {pdfUrl ? "Verify Details" : "Load Dispatch Information"}
                         </h1>
+                        
+                        {/* Only show AI button if PDF isn't already loaded */}
+                        {!pdfUrl && (
+                            <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                                <span className="material-icons-round">auto_awesome</span>
+                                Auto-Fill via PDF
+                            </button>
+                        )}
                     </div>
 
                     <div className={styles.formRow}>
+                        {/* Pickup Col */}
                         <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup</h2>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Details</h2>
                             <div className={styles.formGroup}>
                                 <label className={`${styles.label} ${styles.required}`}>Pickup Date</label>
-                                <input type="text" className={styles.input} value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
+                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Time</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
+                                <label className={`${styles.label} ${styles.required}`}>Pickup Time Window</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
                             </div>
                             <div className={styles.formGroup}>
                                 <label className={`${styles.label} ${styles.required}`}>Pickup Address</label>
@@ -296,28 +343,32 @@ export default function LoadDispatchPro() {
                             </div>
                         </div>
 
+                        {/* Drop Col */}
                         <div className={styles.formCol}>
                             <div className={styles.headerWithBtn}>
-                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drops</h2>
-                                <button className={styles.btnInlineAdd} onClick={addDrop} title="Add drop"><span className="material-icons-round">add</span></button>
+                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drop Details</h2>
+                                <button className={styles.btnInlineAdd} onClick={addDrop} title="Add another drop">
+                                    <span className="material-icons-round">add</span>
+                                </button>
                             </div>
+                            
                             <div>
                                 {drops.map((drop, index) => (
                                     <div key={drop.id} className={styles.dropItem}>
                                         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                             {drops.length > 1 && (
                                                 <button className={styles.removeDropBtn} onClick={() => removeDrop(drop.id)}>
-                                                    <span className="material-icons-round">close</span> Remove
+                                                    <span className={`material-icons-round ${styles.icon}`}>close</span> Remove
                                                 </button>
                                             )}
                                         </div>
                                         <div className={styles.formGroup}>
                                             <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Date' : `Drop ${index + 1} Date`}</label>
-                                            <input type="text" className={styles.input} value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
+                                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time' : `Drop ${index + 1} Time`}</label>
-                                            <input type="text" className={`${styles.input} ${styles.uppercase}`} value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
+                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time Window' : `Drop ${index + 1} Time Window`}</label>
+                                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
                                         </div>
                                         <div className={styles.formGroup}>
                                             <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Address' : `Drop ${index + 1} Address`}</label>
@@ -331,7 +382,7 @@ export default function LoadDispatchPro() {
 
                     <div className={styles.formRow}>
                         <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Specs</h2>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Load Specs</h2>
                             <div className={styles.formGroup}>
                                 <label className={styles.label}>Commodity</label>
                                 <input type="text" className={styles.input} value={commodity} onChange={e => setCommodity(e.target.value)} />
@@ -341,15 +392,15 @@ export default function LoadDispatchPro() {
                                 <input type="text" className={styles.input} value={puNumber} onChange={e => setPuNumber(e.target.value)} />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Temp</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} value={temp} onChange={e => setTemp(e.target.value)} />
+                                <label className={`${styles.label} ${styles.required}`}>Temperature</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={e => setTemp(e.target.value)} />
                             </div>
                         </div>
 
                         <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Info</h2>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Additional Info</h2>
                             <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Check In</label>
+                                <label className={`${styles.label} ${styles.required}`}>Check In Location</label>
                                 <div className={styles.dropdownContainer}>
                                     <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
                                         <option value="">Select Location</option>
@@ -372,11 +423,38 @@ export default function LoadDispatchPro() {
                     </div>
 
                     <div className={styles.buttonGroup}>
-                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate</button>
-                        <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy</button>
-                        <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save format</button>
-                        <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear</button>
+                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
+                        <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
+                        <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
+                        <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
+                        <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
+                        
                         <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
+                    </div>
+
+                    <div className={styles.savedFormatsSection}>
+                        <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
+                        <div className={styles.formatsContainer}>
+                            {savedFormats.length === 0 ? (
+                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
+                            ) : (
+                                savedFormats.map((format, index) => {
+                                    const dropsPreview = format.drops && format.drops.length > 1 
+                                        ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
+                                        : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
+                                    
+                                    const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
+
+                                    return (
+                                        <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
+                                            <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
+                                            <span>{format.name}</span>
+                                            <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
                     </div>
 
                     {output && (
