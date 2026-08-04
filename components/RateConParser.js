@@ -1,4 +1,3 @@
-// components/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
 import Tesseract from 'tesseract.js';
 
@@ -6,12 +5,15 @@ if (typeof window !== "undefined") {
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 }
 
+// ============================================================================
+// ENTERPRISE LOGISTICS DICTIONARY & HEURISTICS REGISTRY
+// ============================================================================
 const DICTIONARY = {
-    pickupAnchors: ["SHIPPER", "PICKUP", "ORIGIN", "PU", "P/U", "SENDER", "LOAD AT", "STOP 1", "S H I P P E R"],
-    dropAnchors: ["CONSIGNEE", "DELIVERY", "DESTINATION", "DEL", "RECEIVER", "UNLOAD AT", "DROP", "C O N S I G N E E"],
-    commodityKeywords: ["COMMODITY", "DESCRIPTION", "PRODUCT", "ITEMS", "CONTENTS", "MATERIAL", "LIST OF ITEMS", "FREIGHT"],
+    pickupAnchors: ["SHIPPER", "PICKUP", "ORIGIN", "PU", "P/U", "SENDER", "LOAD AT", "STOP 1", "S H I P P E R", "PICKUP 1", "PICKUP 2"],
+    dropAnchors: ["CONSIGNEE", "DELIVERY", "DESTINATION", "DEL", "RECEIVER", "UNLOAD AT", "DROP", "C O N S I G N E E", "DELIVERY 1", "DELIVERY 2"],
+    commodityKeywords: ["COMMODITY", "DESCRIPTION", "PRODUCT", "ITEMS", "CONTENTS", "MATERIAL", "LIST OF ITEMS", "FREIGHT", "METHOD"],
     tempKeywords: ["TEMP", "TEMPERATURE", "DEGREES", "REEFER", "CLIMATE", "SET TO", "MAINTAIN", "KEEP AT"],
-    referenceKeywords: ["PO#", "PO", "REF#", "REFERENCE", "LOAD#", "ORDER#", "BOL#", "PRO#", "PU#", "PICKUP#", "CONF#"],
+    referenceKeywords: ["PRO#", "PRO #", "PO#", "PO", "REF#", "REFERENCE", "LOAD#", "ORDER#", "BOL#", "PU#", "PICKUP#", "CONF#"],
     regions: [
         "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI",
         "MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT",
@@ -19,7 +21,7 @@ const DICTIONARY = {
     ],
     noiseToScrub: [
         "SHIPPER INFORMATION:", "CONSIGNEE INFORMATION:", "ADDRESS:", "NAME:", "INSTRUCTIONS:", "PO:", "REF:", 
-        "REFERENCE:", "STOP:", "DATE:", "TIME:", "APPT:", "APPOINTMENT:"
+        "REFERENCE:", "STOP:", "DATE:", "TIME:", "APPT:", "APPOINTMENT:", "HOURS", "STOP NOTES"
     ]
 };
 
@@ -68,11 +70,12 @@ class EnterpriseRateConEngine {
                 const textContent = await page.getTextContent();
                 
                 if (textContent.items.length > 50) {
-                    isDigitalText = true; // Confirmed it has a readable text layer
+                    isDigitalText = true; 
                 }
 
+                // SORTING: Highly sensitive Y-axis sorting for columnar data
                 textContent.items.sort((a, b) => {
-                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) return b.transform[5] - a.transform[5];
+                    if (Math.abs(b.transform[5] - a.transform[5]) > 4) return b.transform[5] - a.transform[5];
                     return a.transform[4] - b.transform[4];
                 });
 
@@ -82,11 +85,11 @@ class EnterpriseRateConEngine {
                 textContent.items.forEach(item => {
                     const text = item.str.trim();
                     if (text === "") return;
-                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 5) {
+                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 4) {
                         allLines.push(currentLine.trim());
                         currentLine = "";
                     }
-                    currentLine += text + " ";
+                    currentLine += text + " | "; // Added pipe to demarcate columns
                     lastY = item.transform[5];
                 });
                 
@@ -102,11 +105,8 @@ class EnterpriseRateConEngine {
             this.rawLines = allLines.filter(line => line.trim().length > 0);
             this.fullText = this.rawLines.join("\n");
             
-            // ==========================================================
-            // EXPLICIT CONSOLE LOG OF OCR/EXTRACTED TEXT FOR DEBUGGING
-            // ==========================================================
             console.log("\n=======================================================");
-            console.log("🧠 RATE CON ENGINE: FINAL EXTRACTED TEXT FOR ANALYSIS");
+            console.log("🧠 RATE CON ENGINE: FINAL EXTRACTED TEXT");
             console.log("=======================================================\n");
             console.log(this.fullText);
             console.log("\n=======================================================\n");
@@ -117,42 +117,37 @@ class EnterpriseRateConEngine {
         }
     }
 
-    // --- NEW: THE DEEP OCR METHOD ---
     async performTrueOCR(pdf) {
         let ocrLines = [];
-        
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
-            // Scale up to 2.0 to give Tesseract a high-res image to read
             const viewport = page.getViewport({ scale: 2.0 }); 
-            
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
             canvas.height = viewport.height;
             canvas.width = viewport.width;
 
-            // Render PDF page visually to the hidden canvas
             await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-            // Run Military-Grade OCR on the canvas image
             const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
                 logger: m => console.log(`[Tesseract OCR] ${m.status}: ${(m.progress * 100).toFixed(2)}%`)
             });
 
-            // Split the resulting massive string back into individual lines
             const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
             ocrLines.push(...lines);
         }
-        
         return ocrLines;
     }
 
     executeHeuristicPipeline() {
+        this.extractSpecs(); // Run specs first to catch PRO numbers
         this.locateAndScoreAddresses();
-        this.extractChronologicalDates();
-        this.extractSpecs();
+        this.extractTargetedDates(); // Replaces generic chronological extraction
     }
 
+    // ========================================================================
+    // ALGORITHM 1: EXPLICIT ANCHOR & ZIP SCORING
+    // ========================================================================
     locateAndScoreAddresses() {
         let addressBlocks = [];
         let buffer = []; 
@@ -162,8 +157,9 @@ class EnterpriseRateConEngine {
             const upperLine = line.toUpperCase();
 
             buffer.push({ index: i, text: line, upper: upperLine });
-            if (buffer.length > 6) buffer.shift();
+            if (buffer.length > 8) buffer.shift(); // Expanded buffer for column layouts
 
+            // Trigger on Zip Code
             if (REGEX.stateZipStrict.test(upperLine) || REGEX.canadianPostal.test(upperLine)) {
                 let blockText = buffer.map(b => b.text).join("\n");
                 let cleanBlock = this.scrubAddressNoise(blockText);
@@ -180,16 +176,16 @@ class EnterpriseRateConEngine {
 
     scoreAddressContext(zipCodeIndex) {
         let score = { type: "UNKNOWN", weight: 0 };
-        const lookbackLimit = Math.max(0, zipCodeIndex - 15);
+        const lookbackLimit = Math.max(0, zipCodeIndex - 20);
 
         for (let i = zipCodeIndex; i >= lookbackLimit; i--) {
             const line = this.rawLines[i].toUpperCase();
             if (DICTIONARY.pickupAnchors.some(keyword => line.includes(keyword))) {
-                score = { type: "PICKUP", weight: 10 - (zipCodeIndex - i) }; 
+                score = { type: "PICKUP", weight: 20 - (zipCodeIndex - i) }; 
                 break;
             }
             if (DICTIONARY.dropAnchors.some(keyword => line.includes(keyword))) {
-                score = { type: "DROP", weight: 10 - (zipCodeIndex - i) };
+                score = { type: "DROP", weight: 20 - (zipCodeIndex - i) };
                 break;
             }
         }
@@ -198,6 +194,9 @@ class EnterpriseRateConEngine {
 
     scrubAddressNoise(blockText) {
         let scrubbed = blockText;
+        // Strip out column artifacts
+        scrubbed = scrubbed.replace(/\|\s*(?:P\/U Date|Delv Date|Order Qty).*$/gim, "");
+        
         DICTIONARY.noiseToScrub.forEach(noise => {
             const regex = new RegExp(noise, "ig");
             scrubbed = scrubbed.replace(regex, "");
@@ -206,11 +205,12 @@ class EnterpriseRateConEngine {
         scrubbed = scrubbed.split('\n').filter(line => {
             if (line.match(/\b\d{3}[-.]?\d{3}[-.]?\d{4}\b/)) return false; 
             if (line.includes("@")) return false; 
-            if (line.trim().length < 3) return false; 
+            if (line.trim().length < 3) return false;
+            if (line.toUpperCase().includes("PICKUP 1") || line.toUpperCase().includes("DELIVERY 1")) return false; 
             return true;
-        }).join('\n');
+        }).join('\n').replace(/\|/g, "").trim();
 
-        return scrubbed.trim();
+        return scrubbed;
     }
 
     assignAddressesToState(scoredBlocks) {
@@ -236,49 +236,52 @@ class EnterpriseRateConEngine {
         }
     }
 
-    extractChronologicalDates() {
-        let matches = [...this.fullText.matchAll(REGEX.date)];
-        let validPairs = [];
+    // ========================================================================
+    // ALGORITHM 2: TARGETED DATE MAPPING
+    // ========================================================================
+    extractTargetedDates() {
+        const upperText = this.fullText.toUpperCase();
         
-        matches.forEach(m => {
-            const dateStr = m[1];
-            const contextStart = Math.max(0, m.index - 30);
-            const contextEnd = Math.min(this.fullText.length, m.index + m[0].length + 50);
-            const context = this.fullText.substring(contextStart, contextEnd).replace(/\|/g, ' ');
+        // Target specific explicitly labeled dates first
+        const explicitPickup = this.fullText.match(/(?:P\/U Date|Pickup Date|Ship Date)\s*\|?\s*(\d{2}\/\d{2}\/\d{4})/i);
+        const explicitDrop = this.fullText.match(/(?:Delv Date|Delivery Date|Drop Date)\s*\|?\s*(\d{2}\/\d{2}\/\d{4})/i);
 
-            if (!context.toLowerCase().includes("generated") && !context.toLowerCase().includes("printed")) {
-                let timeMatch = context.match(REGEX.time);
-                let timeStr = timeMatch ? timeMatch[0].trim() : "";
-                
-                if (timeStr) {
-                    const parts = timeStr.split(/\s+/);
-                    if (parts.length >= 4 && parts[0] === parts[2] && parts[1] === parts[3]) {
-                        timeStr = `${parts[0]} ${parts[1]}`;
-                    }
-                }
-                validPairs.push({ date: dateStr, time: timeStr });
-            }
-        });
-
-        const uniquePairs = validPairs.filter((v, i, a) => a.findIndex(t => (t.date === v.date && t.time === v.time)) === i);
-
-        if (uniquePairs.length > 0) {
-            this.parsedResult.pickupDate = uniquePairs[0].date;
-            this.parsedResult.pickupTime = uniquePairs[0].time;
+        if (explicitPickup) this.parsedResult.pickupDate = explicitPickup[1];
+        if (explicitDrop && this.parsedResult.drops.length > 0) {
+            this.parsedResult.drops[0].date = explicitDrop[1];
         }
+
+        // Search for trailing times attached to "Deliver @" or "Pickup#"
+        const timeMatchPu = this.fullText.match(/Pickup#.*?(\d{4}-\d{4}|\d{4})/i) || this.fullText.match(/FCFS\s*(.*?)(?:\||$)/i);
+        const timeMatchDel = this.fullText.match(/Deliver @\s*(\d{4})/i);
+
+        if (timeMatchPu && !this.parsedResult.pickupTime) this.parsedResult.pickupTime = timeMatchPu[1].trim();
+        if (timeMatchDel && this.parsedResult.drops.length > 0) this.parsedResult.drops[0].time = timeMatchDel[1].trim();
         
-        if (uniquePairs.length > 1 && this.parsedResult.drops.length > 0) {
-            for (let i = 1; i < uniquePairs.length && i <= this.parsedResult.drops.length; i++) {
-                this.parsedResult.drops[i-1].date = uniquePairs[i].date;
-                this.parsedResult.drops[i-1].time = uniquePairs[i].time;
-            }
+        // Fallback: If no explicit dates, use chronological
+        if (!this.parsedResult.pickupDate) {
+            let matches = [...this.fullText.matchAll(REGEX.date)];
+            let validDates = [];
+            matches.forEach(m => {
+                const context = this.fullText.substring(Math.max(0, m.index - 20), Math.min(this.fullText.length, m.index + 20)).toLowerCase();
+                if (!context.includes("generated") && !context.includes("printed") && !context.includes("date:")) {
+                    validDates.push(m[1]);
+                }
+            });
+            const unique = [...new Set(validDates)];
+            if (unique.length > 0) this.parsedResult.pickupDate = unique[0];
+            if (unique.length > 1 && this.parsedResult.drops.length > 0) this.parsedResult.drops[0].date = unique[1];
         }
     }
 
+    // ========================================================================
+    // ALGORITHM 3: LOAD SPECS
+    // ========================================================================
     extractSpecs() {
         const upperText = this.fullText.toUpperCase();
 
-        const loadMatch = upperText.match(/(?:LOAD\s*#|PO\s*#|PO:|REFERENCE\s*#|CONF\s*#|ORDER\s*#)\s*[:#]?\s*([A-Z0-9/-]{5,20})/);
+        // Target PRO# specifically, then fallback to Load/PO
+        const loadMatch = upperText.match(/(?:PRO\s*#|LOAD\s*#|PO\s*#|CONF\s*#|ORDER\s*#)\s*\|?\s*([A-Z0-9/-]{5,20})/);
         if (loadMatch) this.parsedResult.puNumber = loadMatch[1].replace(/CONF#/g, '').trim();
 
         const tempMatch = upperText.match(/(?:TEMPERATURE|TEMP)\s*[:\-]?\s*(\d{2,3})/);
@@ -290,21 +293,13 @@ class EnterpriseRateConEngine {
             this.parsedResult.temp = "DRY";
         }
 
-        const commMatch = this.fullText.match(/(?:Commodity|Product|Description|Items)\s*[:\-]?\s*([A-Za-z\s]{4,30})/i);
-        if (commMatch && !commMatch[1].toUpperCase().includes("WEIGHT")) {
-            this.parsedResult.commodity = commMatch[1].trim();
+        // Hunt for specific method types
+        if (upperText.includes("FLAT") || upperText.includes("FLATBED")) {
+            this.parsedResult.commodity = "FLATBED";
         } else {
-            for (let line of this.rawLines) {
-                if (/Pallet|Pieces|Cases|Skids/i.test(line)) {
-                    const upperWords = line.match(/\b[A-Z]{4,}\b/g);
-                    if (upperWords) {
-                        const filtered = upperWords.filter(w => !["PALLET", "PIECES", "HAZMAT", "TOTAL", "WEIGHT"].includes(w));
-                        if (filtered.length > 0) {
-                            this.parsedResult.commodity = filtered[0]; 
-                            break;
-                        }
-                    }
-                }
+            const commMatch = this.fullText.match(/(?:Commodity|Product|Description|Items)\s*[:\-]?\s*([A-Za-z\s]{4,30})/i);
+            if (commMatch && !commMatch[1].toUpperCase().includes("WEIGHT")) {
+                this.parsedResult.commodity = commMatch[1].trim();
             }
         }
     }
