@@ -22,8 +22,8 @@ export default async function handler(req, res) {
         console.log("✅ Backend received OCR text, sending to Gemini AI...");
         const genAI = new GoogleGenerativeAI(apiKey);
 
-        // Updated array targeting currently active production names
-        const modelNames = ["gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash-latest"];
+        // Current production model endpoints
+        const modelNames = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"];
         let result = null;
         let lastError = null;
 
@@ -86,6 +86,11 @@ export default async function handler(req, res) {
 
     } catch (error) {
         console.error("❌ BACKEND AI CRASH:", error.message || error);
-        return res.status(500).json({ error: error.message.includes('429') ? 'API Quota Exceeded. Check Google AI Studio plan.' : 'Failed to process document through AI Engine.' });
+        const isQuota = error.message && error.message.includes('429');
+        return res.status(500).json({ 
+            error: isQuota 
+                ? 'Google AI API Quota Exceeded. Please generate a new API key at aistudio.google.com' 
+                : 'Failed to process document through AI Engine.' 
+        });
     }
 }
