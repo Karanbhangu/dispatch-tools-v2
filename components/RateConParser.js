@@ -1,5 +1,6 @@
 // components/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
+import Tesseract from 'tesseract.js';
 
 if (typeof window !== "undefined") {
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -57,16 +58,21 @@ class EnterpriseRateConEngine {
             const arrayBuffer = await file.arrayBuffer();
             const data = new Uint8Array(arrayBuffer);
             const pdf = await pdfjsLib.getDocument({ data }).promise;
-            let allLines = [];
             
+            let allLines = [];
+            let isDigitalText = false;
+            
+            // --- PASS 1: Attempt Standard Digital Text Extraction ---
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
                 
+                if (textContent.items.length > 50) {
+                    isDigitalText = true; // Confirmed it has a readable text layer
+                }
+
                 textContent.items.sort((a, b) => {
-                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) {
-                        return b.transform[5] - a.transform[5];
-                    }
+                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) return b.transform[5] - a.transform[5];
                     return a.transform[4] - b.transform[4];
                 });
 
@@ -87,18 +93,58 @@ class EnterpriseRateConEngine {
                 if (currentLine) allLines.push(currentLine.trim());
             }
 
+            // --- PASS 2: TRUE OCR FALLBACK (If Scanned/Faxed Image) ---
+            if (!isDigitalText) {
+                console.warn("[EnterpriseEngine] No text layer found. Initializing Tesseract.js Deep OCR...");
+                allLines = await this.performTrueOCR(pdf);
+            }
+
             this.rawLines = allLines.filter(line => line.trim().length > 0);
             this.fullText = this.rawLines.join("\n");
             
-            // --- CONSOLE LOG FOR RAW EXTRACTED TEXT ---
-            console.log("========== EXTRACTED PDF TEXT ==========");
+            // ==========================================================
+            // EXPLICIT CONSOLE LOG OF OCR/EXTRACTED TEXT FOR DEBUGGING
+            // ==========================================================
+            console.log("\n=======================================================");
+            console.log("🧠 RATE CON ENGINE: FINAL EXTRACTED TEXT FOR ANALYSIS");
+            console.log("=======================================================\n");
             console.log(this.fullText);
-            console.log("========================================");
+            console.log("\n=======================================================\n");
             
         } catch (error) {
-            console.error("[EnterpriseEngine] PDF Extraction Failure:", error);
+            console.error("[EnterpriseEngine] PDF/OCR Extraction Failure:", error);
             throw new Error("PDF_ENGINE_FAILURE");
         }
+    }
+
+    // --- NEW: THE DEEP OCR METHOD ---
+    async performTrueOCR(pdf) {
+        let ocrLines = [];
+        
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            // Scale up to 2.0 to give Tesseract a high-res image to read
+            const viewport = page.getViewport({ scale: 2.0 }); 
+            
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            // Render PDF page visually to the hidden canvas
+            await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+            // Run Military-Grade OCR on the canvas image
+            const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
+                logger: m => console.log(`[Tesseract OCR] ${m.status}: ${(m.progress * 100).toFixed(2)}%`)
+            });
+
+            // Split the resulting massive string back into individual lines
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+            ocrLines.push(...lines);
+        }
+        
+        return ocrLines;
     }
 
     executeHeuristicPipeline() {
