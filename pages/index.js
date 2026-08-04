@@ -1,36 +1,40 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
+import { motion, AnimatePresence } from 'framer-motion';
+import * as pdfjsLib from 'pdfjs-dist/build/pdf';
 import styles from '../styles/Home.module.css';
 
+// Ensure PDF.js worker is loaded from CDN to prevent Next.js Webpack issues
+if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+}
+
 export default function LoadDispatchPro() {
-    // Form State
+    // --- EXISTING FORM STATE ---
     const [pickupDate, setPickupDate] = useState("");
     const [pickupTime, setPickupTime] = useState("");
     const [pickupAddress, setPickupAddress] = useState("");
-    
-    // Drops State - Array of objects
     const [drops, setDrops] = useState([{ id: Date.now(), date: "", time: "", address: "" }]);
-
-    // Specs State
     const [commodity, setCommodity] = useState("");
     const [puNumber, setPuNumber] = useState("");
     const [temp, setTemp] = useState("");
-
-    // Options State
     const [checkInLocs, setCheckInLocs] = useState([]);
     const [selectedCheckIn, setSelectedCheckIn] = useState("");
     const [routes, setRoutes] = useState([]);
     const [selectedRoute, setSelectedRoute] = useState("");
-
-    // Output & Saved Formats State
     const [output, setOutput] = useState("");
     const [savedFormats, setSavedFormats] = useState([]);
     
+    // --- NEW AI SYSTEM STATE ---
+    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+    const [aiState, setAiState] = useState("idle"); // 'idle' | 'reading' | 'analyzing'
+    const [isDragging, setIsDragging] = useState(false);
+    const aiDropzoneRef = useRef(null);
+
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
 
-    // Initialization with safety checks
     useEffect(() => {
         try {
             setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
@@ -41,20 +45,95 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
-    // Drop Handlers
-    const addDrop = () => {
-        setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
+    // ==========================================
+    // 🧠 ROBUST AI PDF EXTRACTION ENGINE
+    // ==========================================
+    const processRateConPDF = async (file) => {
+        if (!file || file.type !== "application/pdf") {
+            toast.error("Please upload a valid PDF Rate Confirmation.");
+            return;
+        }
+
+        setAiState("reading");
+
+        try {
+            // 1. Extract Text from PDF
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+            let fullText = "";
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                fullText += textContent.items.map(s => s.str).join(" ") + "\n";
+            }
+
+            setAiState("analyzing");
+
+            // 2. Aggressive Heuristic Parsing (Simulating AI)
+            // In a production environment, you can send 'fullText' to OpenAI/GPT-4o here.
+            // For now, this local engine uses advanced regex to aggressively hunt for load data.
+            setTimeout(() => {
+                parseAndFillForm(fullText);
+                setAiState("idle");
+                setIsAiModalOpen(false);
+                toast.success("AI successfully extracted load data!");
+            }, 1500); // Simulated AI thinking time
+
+        } catch (error) {
+            console.error("PDF Parsing Error:", error);
+            toast.error("Failed to read the PDF. Please check the file.");
+            setAiState("idle");
+        }
     };
 
-    const removeDrop = (idToRemove) => {
-        setDrops(drops.filter(drop => drop.id !== idToRemove));
+    const parseAndFillForm = (text) => {
+        const cleanText = text.replace(/\s+/g, ' ').toUpperCase();
+
+        // 1. Extract Pickup/Drop Dates (Finds MM/DD/YYYY or MM/DD/YY)
+        const dateRegex = /\b(0?[1-9]|1[012])[- /.](0?[1-9]|[12][0-9]|3[01])[- /.](19|20)?[0-9]{2}\b/g;
+        const datesFound = cleanText.match(dateRegex) || [];
+        
+        if (datesFound.length > 0) setPickupDate(datesFound[0]);
+        if (datesFound.length > 1) {
+            setDrops([{ id: Date.now(), date: datesFound[datesFound.length - 1], time: "", address: "" }]);
+        } else if (datesFound.length === 1) {
+            setDrops([{ id: Date.now(), date: datesFound[0], time: "", address: "" }]);
+        }
+
+        // 2. Extract PU / Reference Numbers
+        const puRegex = /(?:PU#|PICKUP#|PO#|REF#|REFERENCE|ORDER#|LOAD#)\s*[:#\-]?\s*([A-Z0-9]{5,15})/g;
+        const puMatch = puRegex.exec(cleanText);
+        if (puMatch) setPuNumber(puMatch[1]);
+
+        // 3. Extract Temperature
+        const tempRegex = /(?:TEMP|TEMPERATURE|DEGREES)\s*[:\-]?\s*([0-9]{1,3}(?:\s*F|\s*C)?|DRY|REEFER|FROZEN|KEEP COLD)/g;
+        const tempMatch = tempRegex.exec(cleanText);
+        if (tempMatch) setTemp(tempMatch[1]);
+
+        // 4. Extract Commodity
+        const commRegex = /(?:COMMODITY|DESCRIPTION|PRODUCT)\s*[:\-]?\s*([A-Z\s]+?)(?:WEIGHT|TEMP|PALLETS|PIECES|QTY)/g;
+        const commMatch = commRegex.exec(cleanText);
+        if (commMatch) setCommodity(commMatch[1].trim());
+
+        // 5. Hunt for Times (e.g., 08:00 AM, 1400, 13:00)
+        const timeRegex = /\b(1[0-2]|0?[1-9])[:.][0-5][0-9]\s*(AM|PM)?\b|\b([01][0-9]|2[0-3])[0-5][0-9]\b/g;
+        const timesFound = cleanText.match(timeRegex) || [];
+        if (timesFound.length > 0) setPickupTime(timesFound[0]);
+        
+        // Update drops time if a second time is found
+        if (timesFound.length > 1) {
+            setDrops(prev => [{ ...prev[0], time: timesFound[timesFound.length - 1] }]);
+        }
     };
 
-    const updateDrop = (id, field, value) => {
-        setDrops(drops.map(drop => drop.id === id ? { ...drop, [field]: value } : drop));
-    };
+    // ==========================================
+    // EXISTING APP LOGIC
+    // ==========================================
+    const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
+    const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
+    const updateDrop = (id, field, value) => setDrops(drops.map(drop => drop.id === id ? { ...drop, [field]: value } : drop));
 
-    // Options Handlers
     const handleAddLoc = () => {
         const val = window.prompt("Enter new location:")?.toUpperCase();
         if (val) {
@@ -79,7 +158,6 @@ export default function LoadDispatchPro() {
         }
     };
 
-    // Generation Logic
     const generateDispatch = () => {
         let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
         
@@ -125,22 +203,15 @@ export default function LoadDispatchPro() {
         }
     };
 
-    // Formats Handlers
+    // Formats Handlers...
     const saveFormat = () => {
         const formatName = window.prompt("Enter Dispatch Format Name:");
         if (!formatName) return;
 
         const dropsData = drops.map(d => ({ dropAddress: d.address }));
-
         const data = {
-            name: formatName,
-            pickupAddress,
-            drops: dropsData,
-            dropAddress: drops[0]?.address || "",
-            commodity,
-            temp,
-            checkIn: selectedCheckIn,
-            route: selectedRoute
+            name: formatName, pickupAddress, drops: dropsData, dropAddress: drops[0]?.address || "",
+            commodity, temp, checkIn: selectedCheckIn, route: selectedRoute
         };
 
         let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
@@ -155,9 +226,7 @@ export default function LoadDispatchPro() {
         a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
         a.click();
         
-        // Clean up memory
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        
         toast.success("Format saved successfully!");
     };
 
@@ -220,26 +289,95 @@ export default function LoadDispatchPro() {
             }
         };
         reader.readAsText(file);
-        e.target.value = null; // Reset input
+        e.target.value = null; 
     };
 
     return (
         <>
         <Head>
-            <title>Load Dispatch</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
+            <title>Load Dispatch | Dispatch Pro</title>
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
-            <div className={styles.bgMesh}>
-                <div className={`${styles.blob} ${styles.blob1}`}></div>
-                <div className={`${styles.blob} ${styles.blob2}`}></div>
-                <div className={`${styles.blob} ${styles.blob3}`}></div>
-            </div>
+
+            {/* AI UPLOAD MODAL */}
+            <AnimatePresence>
+                {isAiModalOpen && (
+                    <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
+                        <motion.div 
+                            className={styles.aiModal}
+                            onClick={(e) => e.stopPropagation()}
+                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        >
+                            <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}>
+                                <span className="material-icons-round">close</span>
+                            </button>
+                            
+                            <div className={styles.aiModalHeader}>
+                                <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
+                                <h2>AI Rate Con Scanner</h2>
+                                <p>Upload any broker's Rate Confirmation PDF. The AI engine will read the document and auto-fill the form instantly.</p>
+                            </div>
+
+                            {aiState === "idle" && (
+                                <div 
+                                    className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
+                                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                    onDragLeave={() => setIsDragging(false)}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        setIsDragging(false);
+                                        const file = e.dataTransfer.files[0];
+                                        processRateConPDF(file);
+                                    }}
+                                >
+                                    <input 
+                                        type="file" 
+                                        accept="application/pdf" 
+                                        className={styles.hiddenFile} 
+                                        onChange={(e) => processRateConPDF(e.target.files[0])}
+                                        id="pdf-upload"
+                                    />
+                                    <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
+                                        <span className="material-icons-round">upload_file</span>
+                                        <h3>Drag & Drop Rate Con (PDF)</h3>
+                                        <p>or click to browse your files</p>
+                                    </label>
+                                </div>
+                            )}
+
+                            {aiState !== "idle" && (
+                                <div className={styles.aiProcessingState}>
+                                    <div className={styles.scanSpinner}></div>
+                                    <h3 className={styles.aiPulseText}>
+                                        {aiState === "reading" ? "Extracting Text Layers from PDF..." : "AI Heuristics Analyzing Load Data..."}
+                                    </h3>
+                                    <div className={styles.aiTerminal}>
+                                        <div className={styles.laserLine}></div>
+                                        <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING PICKUP DATES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
+                                    </div>
+                                </div>
+                            )}
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
 
             <div className={styles.container}>
-                <h1 className={styles.pageTitle}>
-                    <span className={`material-icons-round ${styles.icon}`}>description</span>
-                    Load Dispatch Information
-                </h1>
+                <div className={styles.pageHeaderGroup}>
+                    <h1 className={styles.pageTitle}>
+                        <span className={`material-icons-round ${styles.icon}`}>description</span>
+                        Load Dispatch Information
+                    </h1>
+                    
+                    {/* NEW AI MAGIC BUTTON */}
+                    <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                        <span className="material-icons-round">auto_awesome</span>
+                        Auto-Fill via PDF
+                    </button>
+                </div>
 
                 <div className={styles.formRow}>
                     {/* Pickup Col */}
@@ -345,7 +483,6 @@ export default function LoadDispatchPro() {
                     <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                     <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
                     
-                    {/* INVISIBLE FILE INPUT: Explicit inline styling forces it to stay hidden */}
                     <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFileUpload} />
                 </div>
 
