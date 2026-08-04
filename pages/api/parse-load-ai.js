@@ -26,19 +26,20 @@ export default async function handler(req, res) {
         let result = null;
         let lastError = null;
 
-        const prompt = `
+       const prompt = `
         You are a senior logistics dispatcher and an enterprise data extraction AI.
         I am going to provide you with raw OCR text extracted from a freight broker's Rate Confirmation PDF.
         Your job is to analyze the text and extract the exact load specifications for our spreadsheet system.
 
         RULES for EXTRACTION:
-        1. Broker Name: Identify the freight brokerage company issuing the load (e.g., C.H. Robinson, TQL, FRWD Logistics, MK Xpress). 
+        1. Broker Name: Identify the freight brokerage company issuing the load. 
         2. Broker Load #: Look for the PRO#, PO#, LOAD#, or ORDER#.
-        3. Pickup Location: Identify the origin/shipper. Format STRICTLY as "CITY, ST" (e.g., "NEW BERLIN, NY"). DO NOT include street addresses or zip codes.
-        4. Drop Locations: Identify the destination/consignee. Format STRICTLY as "CITY, ST". If there are multiple stops, list them all in order. DO NOT include street addresses or zip codes.
-        5. Dates: Map the correct dates to the specific pickup and drop locations. Format as MM/DD/YYYY.
-        6. Times: Extract time windows (e.g., 0800-1200 or 8AM-3PM).
-        7. Temperature: Look for specific degrees (e.g., 34F) or "Reefer" / "Continuous". Return "DRY" if none is found.
+        3. Rate: Find the total rate, price, or amount for the load (e.g., "$4,000.00"). Include the dollar sign.
+        4. Pickup Location: Identify the origin. Format STRICTLY as "CITY, ST". DO NOT include street addresses or zip codes.
+        5. Drop Locations: Identify the destination. Format STRICTLY as "CITY, ST".
+        6. Dates: Map the correct dates to the specific locations. Format as MM/DD/YYYY.
+        7. Times: Extract time windows and ALWAYS convert them to 12-hour format with AM/PM. (e.g., "14:00" becomes "2:00 PM", "0800-1200" becomes "8:00 AM - 12:00 PM"). You MUST include AM or PM.
+        8. Temperature: Look for specific degrees or "Reefer". Return "DRY" if none is found.
 
         OUTPUT FORMAT:
         You must return ONLY a valid, raw JSON object. Do not include markdown tags (\`\`\`json), do not include conversational text.
@@ -46,6 +47,7 @@ export default async function handler(req, res) {
         {
             "brokerLoad": "",
             "broker": "",
+            "rate": "",
             "fromLocation": "",
             "puDate": "",
             "puTime": "",
