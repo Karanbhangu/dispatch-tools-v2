@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import styles from '../styles/Navbar.module.css';
 
 const NAV_ITEMS = [
@@ -12,6 +12,34 @@ const NAV_ITEMS = [
     { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
+
+// --- INDIVIDUAL ICON ANIMATION PHYSICS ---
+const navIconVariants = {
+    home: {
+        idle: { scale: 1, y: 0 },
+        active: { scale: 1.15, y: -2, transition: { type: "spring", stiffness: 400, damping: 10 } }
+    },
+    add_box: {
+        idle: { scale: 1, rotate: 0 },
+        active: { scale: 1.15, rotate: 90, transition: { type: "spring", stiffness: 400, damping: 12 } }
+    },
+    local_shipping: {
+        idle: { x: 0, scale: 1 },
+        active: { x: 3, scale: 1.15, transition: { type: "spring", stiffness: 400, damping: 12 } }
+    },
+    calendar_view_week: {
+        idle: { scale: 1, y: 0 },
+        active: { scale: 1.15, y: -2, transition: { type: "spring", stiffness: 400, damping: 10 } }
+    },
+    edit_note: {
+        idle: { scale: 1, rotate: 0 },
+        active: { scale: 1.15, rotate: -15, transition: { type: "spring", stiffness: 400, damping: 10 } }
+    },
+    draw: {
+        idle: { scale: 1, rotate: 0, x: 0, y: 0 },
+        active: { scale: 1.15, rotate: -20, x: 2, y: -2, transition: { type: "spring", stiffness: 400, damping: 10 } }
+    }
+};
 
 // --- CUSTOM SLEEK & ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
@@ -48,23 +76,11 @@ const AnimatedTruckLogo = () => {
 
                 {/* Sleek Dynamic Speed Lines */}
                 <motion.g 
-                    variants={{ 
-                        idle: { opacity: 0 }, 
-                        hover: { opacity: 1 } 
-                    }}
+                    variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
                 >
-                    <motion.line x1="-3" y1="7" x2="2" y2="7" 
-                        animate={{ x: [0, -14], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.5, ease: "linear" }} 
-                    />
-                    <motion.line x1="-5" y1="11" x2="-1" y2="11" 
-                        animate={{ x: [0, -18], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.4, delay: 0.2, ease: "linear" }} 
-                    />
-                    <motion.line x1="-2" y1="15" x2="2" y2="15" 
-                        animate={{ x: [0, -12], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.45, delay: 0.1, ease: "linear" }} 
-                    />
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.5, ease: "linear" }} />
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -18], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.4, delay: 0.2, ease: "linear" }} />
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -12], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.45, delay: 0.1, ease: "linear" }} />
                 </motion.g>
 
             </svg>
@@ -121,7 +137,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 className={styles.dynamicIsland}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
-                {/* Brand & Animated Logo */}
+                {/* Brand & Animated Logo - Wrapped entirely so hover anywhere triggers it! */}
                 <Link href="/" passHref legacyBehavior>
                     <motion.a 
                         className={styles.brand}
@@ -130,7 +146,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         whileHover="hover"
                     >
                         <AnimatedTruckLogo />
-                        <span className={styles.brandText}>Dispatch Pro</span>
+                        <span className={styles.brandText}>D Pro</span>
                     </motion.a>
                 </Link>
                 
@@ -140,33 +156,40 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
                             const isHovered = hoveredPath === item.path;
-                            const showText = isActive || isHovered;
+                            const showState = (isActive || isHovered) ? "active" : "idle";
 
                             return (
                                 <Link href={item.path} key={item.path} passHref legacyBehavior>
                                     <motion.a
-                                        layout
                                         className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
                                         onMouseEnter={() => setHoveredPath(item.path)}
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
+                                        initial="idle"
+                                        animate={showState}
                                     >
                                         {isActive && (
                                             <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
                                         )}
-                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>{item.icon}</motion.span>
-                                        <AnimatePresence initial={false}>
-                                            {showText && (
-                                                <motion.div
-                                                    layout
-                                                    className={styles.labelWrapper}
-                                                    initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}
-                                                    transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                                                >
-                                                    <span className={styles.islandLabel}>{item.label}</span>
-                                                </motion.div>
-                                            )}
-                                        </AnimatePresence>
+                                        
+                                        <motion.span 
+                                            className={`material-icons-round ${styles.islandIcon}`}
+                                            variants={navIconVariants[item.icon]}
+                                        >
+                                            {item.icon}
+                                        </motion.span>
+
+                                        {/* Pure Width Mask - Fixes the unmount rendering glitch permanently */}
+                                        <motion.div
+                                            className={styles.labelWrapper}
+                                            variants={{
+                                                idle: { width: 0, opacity: 0 },
+                                                active: { width: "auto", opacity: 1 }
+                                            }}
+                                            transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                                        >
+                                            <span className={styles.islandLabel}>{item.label}</span>
+                                        </motion.div>
                                     </motion.a>
                                 </Link>
                             );
