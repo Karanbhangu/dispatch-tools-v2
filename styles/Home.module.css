@@ -154,7 +154,6 @@
 }
 
 @keyframes scanLaser { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
-
 /* ========================================= */
 /* --- DYNAMIC LAYOUT WRAPPERS --- */
 /* ========================================= */
@@ -179,23 +178,24 @@
     z-index: 10;
 }
 
-/* Professional 40/60 Split Screen Layout */
+/* Professional "Sticky" Dashboard Layout */
 .splitScreenLayout {
     display: flex; 
-    height: calc(100vh - 80px); 
-    margin-top: 80px; 
+    align-items: flex-start; /* Required for sticky to work */
+    max-width: 1600px; /* Expanded so the 42% is actually big enough */
+    margin: 100px auto 40px; 
+    padding: 0 24px;
+    gap: 32px;
     width: 100%;
-    background: var(--bg-main); 
-    overflow: hidden;
 }
 
-/* --- LEFT: 40% PDF WINDOW WIDGET --- */
+/* --- LEFT: STICKY PDF WIDGET --- */
 .pdfPaneWrapper {
-    flex: 0 0 40%; 
-    height: 100%;
-    min-width: 450px;
-    max-width: 650px;
-    padding: 24px; /* Gives the PDF window room to float */
+    flex: 0 0 42%; /* 42% of 1600px is very spacious */
+    min-width: 500px;
+    position: sticky;
+    top: 100px; /* Sticks just below the navbar */
+    height: calc(100vh - 120px); /* Takes up viewport height minus padding */
     display: flex;
     flex-direction: column;
 }
@@ -210,7 +210,7 @@
     box-shadow: var(--shadow-float);
     display: flex;
     flex-direction: column;
-    overflow: hidden; /* Keeps the iframe corners rounded */
+    overflow: hidden; 
 }
 
 .paneHeader {
@@ -234,16 +234,11 @@
 .iframeContainer { flex: 1; position: relative; width: 100%; height: 100%; background: #525659; }
 .pdfIframe { width: 100%; height: 100%; border: none; }
 
-/* --- RIGHT: WIDE FORM PANE (60%) --- */
+/* --- RIGHT: FORM PANE (No Double Scrollbars!) --- */
 .formPane {
-    flex: 1; /* Takes the remaining 60% */
-    overflow-y: auto; 
-    background: transparent;
-    padding: 24px 24px 24px 0; /* Padding inside the scroll area */
+    flex: 1; 
+    /* Removed overflow-y so it scrolls naturally with the main browser window */
 }
-.formPane::-webkit-scrollbar { width: 8px; }
-.formPane::-webkit-scrollbar-track { background: transparent; }
-.formPane::-webkit-scrollbar-thumb { background: var(--border-hard); border-radius: 4px; }
 
 .fullWidthPane {
     width: 100%;
@@ -251,19 +246,17 @@
 
 .splitFormContainer {
     width: 100%; 
-    max-width: 1000px; /* Let it stretch out nicely in the 60% space */
-    margin: 0 auto 40px; 
     background: var(--card-bg); 
-    padding: 30px 40px;
+    padding: 40px;
     border-radius: 20px; 
     border: 1px solid var(--border-hard); 
     box-shadow: var(--shadow-sm);
 }
 
 @media (max-width: 1200px) {
-    .splitScreenLayout { flex-direction: column; overflow-y: auto; padding: 16px; }
-    .pdfPaneWrapper { flex: none; width: 100%; max-width: 100%; height: 60vh; padding: 0 0 24px 0; }
-    .formPane { flex: none; height: auto; overflow: visible; padding: 0; }
+    .splitScreenLayout { flex-direction: column; padding: 16px; margin-top: 80px; }
+    .pdfPaneWrapper { flex: none; width: 100%; max-width: 100%; height: 60vh; position: relative; top: 0; margin-bottom: 24px; }
+    .formPane { flex: none; width: 100%; padding: 0; }
 }
 
 @media (max-width: 800px) { 
