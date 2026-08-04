@@ -13,40 +13,6 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- SINGLE-RUN, LIGHTNING-FAST HOVER PHYSICS FOR NAV ICONS ---
-const navIconVariants = {
-    home: {
-        idle: { scale: 1, y: 0 },
-        // Single quick press and pop
-        hover: { scale: [1, 0.8, 1.15, 1], y: [0, 2, -2, 0], transition: { duration: 0.35, ease: "easeInOut" } }
-    },
-    add_box: {
-        idle: { scale: 1 },
-        // Single quick drop/expand
-        hover: { scale: [1, 1.25, 0.9, 1], transition: { duration: 0.35, ease: "easeInOut" } }
-    },
-    local_shipping: {
-        idle: { x: 0, rotate: 0 },
-        // Single drive forward and brake
-        hover: { x: [0, 4, -1, 0], rotate: [0, 5, -5, 0], transition: { duration: 0.4, ease: "easeInOut" } }
-    },
-    route: {
-        idle: { x: 0, y: 0 },
-        // Single quick zigzag
-        hover: { y: [0, -3, 2, 0], x: [0, 3, -2, 0], transition: { duration: 0.4, ease: "easeInOut" } }
-    },
-    edit_note: {
-        idle: { rotate: 0, x: 0 },
-        // Single fast scribble
-        hover: { rotate: [0, -15, 15, -10, 0], x: [0, 2, -2, 1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
-    },
-    draw: {
-        idle: { x: 0, y: 0 },
-        // Single sharp signature swipe
-        hover: { x: [0, 6, -2, 3, 0], y: [0, -4, 2, -1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
-    }
-};
-
 // --- CONTINUOUSLY ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
@@ -170,23 +136,17 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         onMouseEnter={() => setHoveredPath(item.path)}
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
-                                        initial="idle"
-                                        animate="idle"
-                                        whileHover="hover"
                                     >
                                         {isActive && (
                                             <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
                                         )}
                                         
-                                        {/* SINGLE-RUN PURPOSEFUL HOVER ICON */}
-                                        <motion.span 
-                                            className={`material-icons-round ${styles.islandIcon}`}
-                                            variants={navIconVariants[item.icon]}
-                                        >
+                                        {/* STATIC ICON */}
+                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* Pure Width Mask tied directly to state */}
+                                        {/* Pure Width Mask for Text Reveal */}
                                         <motion.div
                                             className={styles.labelWrapper}
                                             animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }}
