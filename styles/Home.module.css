@@ -158,7 +158,7 @@
 /* --- DYNAMIC LAYOUT WRAPPERS --- */
 /* ========================================= */
 
-/* Normal Centered Layout */
+/* Normal Centered Layout (When no PDF is loaded) */
 .normalLayout {
     width: 100%;
     min-height: 100vh;
@@ -178,24 +178,24 @@
     z-index: 10;
 }
 
-/* Professional "Sticky" Dashboard Layout */
+/* Professional "Sticky" Dashboard Layout - FULL WIDTH */
 .splitScreenLayout {
     display: flex; 
-    align-items: flex-start; /* Required for sticky to work */
-    max-width: 1600px; /* Expanded so the 42% is actually big enough */
+    align-items: flex-start; 
+    max-width: 100%; /* Blows out the old 1600px limit to fill ultra-wide screens */
     margin: 100px auto 40px; 
-    padding: 0 24px;
-    gap: 32px;
+    padding: 0 40px; /* Clean breathing room on the extreme edges */
+    gap: 40px; /* Nice wide gap between PDF and Form */
     width: 100%;
 }
 
 /* --- LEFT: STICKY PDF WIDGET --- */
 .pdfPaneWrapper {
-    flex: 0 0 42%; /* 42% of 1600px is very spacious */
-    min-width: 500px;
+    flex: 0 0 45%; /* Takes exactly 45% of whatever your screen width is */
+    min-width: 600px; /* Prevents it from crushing on smaller laptops */
     position: sticky;
     top: 100px; /* Sticks just below the navbar */
-    height: calc(100vh - 120px); /* Takes up viewport height minus padding */
+    height: calc(100vh - 120px); 
     display: flex;
     flex-direction: column;
 }
@@ -236,8 +236,7 @@
 
 /* --- RIGHT: FORM PANE (No Double Scrollbars!) --- */
 .formPane {
-    flex: 1; 
-    /* Removed overflow-y so it scrolls naturally with the main browser window */
+    flex: 1; /* Takes the remaining 55% of the screen */
 }
 
 .fullWidthPane {
@@ -246,6 +245,7 @@
 
 .splitFormContainer {
     width: 100%; 
+    max-width: none; /* REMOVED limit so it fully stretches to fill its space */
     background: var(--card-bg); 
     padding: 40px;
     border-radius: 20px; 
@@ -254,8 +254,8 @@
 }
 
 @media (max-width: 1200px) {
-    .splitScreenLayout { flex-direction: column; padding: 16px; margin-top: 80px; }
-    .pdfPaneWrapper { flex: none; width: 100%; max-width: 100%; height: 60vh; position: relative; top: 0; margin-bottom: 24px; }
+    .splitScreenLayout { flex-direction: column; padding: 24px; margin-top: 80px; }
+    .pdfPaneWrapper { flex: none; width: 100%; min-width: auto; height: 60vh; position: relative; top: 0; margin-bottom: 24px; }
     .formPane { flex: none; width: 100%; padding: 0; }
 }
 
