@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
-import EnterpriseRateConEngine from '../components/RateConParser';
+import NewLoadEngine from '../components/NewLoadParser';
 import styles from '../styles/NewLoad.module.css';
 
 export default function NewLoad() {
@@ -63,16 +63,17 @@ export default function NewLoad() {
         setAiState("analyzing");
         
         try {
-            const parsedData = await EnterpriseRateConEngine.parse(file);
+            // Hit the dedicated New Load Engine
+            const parsedData = await NewLoadEngine.parse(file);
 
-            // Map AI output to NewLoad state
-            setBrokerLoad(parsedData.puNumber || "");
-            setFromLocation(parsedData.pickupAddress || "");
-            setPuDate(parsedData.pickupDate || "");
-            setPuTime(parsedData.pickupTime || "");
+            setBrokerLoad(parsedData.brokerLoad || "");
+            setBroker(parsedData.broker || "");
+            setFromLocation(parsedData.fromLocation || "");
+            setPuDate(parsedData.puDate || "");
+            setPuTime(parsedData.puTime || "");
             setTemp(parsedData.temp || "");
             
-            // Handle drops
+            // Handle drops mapping
             if (parsedData.drops && parsedData.drops.length > 0) {
                 setDelDate(parsedData.drops[0].date || "");
                 setDelTime(parsedData.drops[0].time || "");
@@ -116,6 +117,7 @@ export default function NewLoad() {
             }
         });
 
+        // Generate final string for Excel/Sheets
         const rawTab = [
             brokerLoad.trim(), 
             broker.trim().toUpperCase(), 
@@ -354,7 +356,7 @@ export default function NewLoad() {
                             <label className={styles.label}>Del Date</label>
                             <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={delDate} onChange={(e) => {
                                 setDelDate(e.target.value);
-                                setDelDay(getDayName(e.target.value)); // Auto-update day when typing
+                                setDelDay(getDayName(e.target.value)); 
                             }} />
                         </div>
                         <div className={styles.gridCols2}>
