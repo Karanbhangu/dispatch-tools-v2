@@ -1,37 +1,4 @@
-/* --- LAYOUT WRAPPERS --- */
-.normalLayout {
-    width: 100%;
-    min-height: 100vh;
-    padding-bottom: 80px;
-}
-
-.splitScreenLayout {
-    display: flex; height: calc(100vh - 80px); margin-top: 80px; width: 100%;
-    background: var(--bg-main); overflow: hidden;
-}
-
-/* RIGHT: FORM PANE (Used in split screen) */
-.formPane {
-    flex: 1; overflow-y: auto; padding: 20px; background: var(--bg-main);
-}
-
-/* Full Width Pane (Used in normal layout) */
-.fullWidthPane {
-    width: 100%;
-}
-
-/* Form Container variants */
-.container {
-    max-width: 1200px; margin: 100px auto 0; background-color: var(--card-bg); padding: 40px;
-    border-radius: 20px; border: 1px solid var(--border-hard);
-    box-shadow: var(--shadow-float); transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-    position: relative; z-index: 10;
-}
-
-.splitFormContainer {
-    max-width: 800px; margin: 0 auto; background: var(--card-bg); padding: 30px;
-    border-radius: 16px; border: 1px solid var(--border-hard); box-shadow: var(--shadow-sm);
-}
+/* styles/Home.module.css */
 
 .pageTitle { text-align: center; color: var(--text-main); margin-bottom: 35px; font-weight: 800; font-size: 2rem; display: flex; justify-content: center; align-items: center; gap: 12px; letter-spacing: -0.5px; }
 .pageTitle .icon { color: var(--primary); font-size: 32px; }
@@ -117,9 +84,6 @@
 .removeDropBtn .icon { font-size: 16px; }
 
 .modalOverlay { position: fixed; inset: 0; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 5000; }
-.loginCard { background: var(--card-bg); padding: 40px; border-radius: 24px; border: 1px solid var(--border-hard); text-align: center; width: 100%; max-width: 380px; box-shadow: var(--shadow-float); }
-.loginCard h2 { justify-content: center; margin-bottom: 25px; font-size: 1.5rem; color: var(--text-main); font-weight: 800; }
-.loginInput { text-align: center; letter-spacing: 8px; font-size: 1.25rem; margin-bottom: 20px; }
 
 /* --- AI MAGIC BUTTON --- */
 .pageHeaderGroup { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; flex-wrap: wrap; gap: 16px; }
@@ -190,41 +154,100 @@
 
 @keyframes scanLaser { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
 
-/* LEFT: PDF PANE */
+/* ========================================= */
+/* --- DYNAMIC LAYOUT WRAPPERS --- */
+/* ========================================= */
+
+.normalLayout {
+    width: 100%;
+    min-height: 100vh;
+    padding-bottom: 80px;
+    background: var(--bg-main);
+}
+
+.splitScreenLayout {
+    display: flex; 
+    height: calc(100vh - 80px); 
+    margin-top: 80px; 
+    width: 100%;
+    background: var(--bg-main); 
+    overflow: hidden;
+    padding: 24px;
+    gap: 24px;
+}
+
+/* --- LEFT: PROFESSIONAL PDF PANE --- */
+.pdfPaneWrapper {
+    flex: 0 0 40%;
+    min-width: 400px;
+    max-width: 600px;
+    height: 100%;
+}
+
 .pdfPane {
-    flex: 1; border-right: 1px solid var(--border-hard); display: flex; flex-direction: column;
-    background: #525659; /* Standard PDF viewer background */
+    width: 100%;
+    height: 100%;
+    border-radius: 20px;
+    border: 1px solid var(--border-hard);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-float);
+    display: flex; 
+    flex-direction: column;
+    overflow: hidden; /* Keeps iframe corners rounded */
 }
+
 .paneHeader {
-    background: var(--card-bg); padding: 12px 20px; display: flex; justify-content: space-between;
-    align-items: center; border-bottom: 1px solid var(--border-hard); box-shadow: var(--shadow-sm); z-index: 10;
+    background: var(--card-bg); padding: 16px 20px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 1px solid var(--border-hard); z-index: 10;
 }
-.paneHeader h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+.paneHeader h3 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
 .paneHeader h3 .material-icons-round { color: var(--primary); }
 .closePdfBtn {
-    background: transparent; border: none; color: var(--text-muted); cursor: pointer;
-    display: flex; align-items: center; justify-content: center; padding: 4px; border-radius: 50%; transition: 0.2s;
+    background: var(--input-bg); border: 1px solid var(--border-hard); color: var(--text-muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: 50%; transition: 0.2s;
 }
-.closePdfBtn:hover { background: var(--danger-light); color: var(--danger); }
+.closePdfBtn:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
 
-.iframeContainer { flex: 1; position: relative; width: 100%; height: 100%; }
+.iframeContainer { flex: 1; position: relative; width: 100%; height: 100%; background: #525659; }
 .pdfIframe { width: 100%; height: 100%; border: none; }
 
-.aiOverlay {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20;
+/* --- RIGHT: FORM PANE --- */
+.formPane {
+    flex: 1; 
+    overflow-y: auto; 
+    background: transparent;
+    padding-right: 10px; /* Slight padding for scrollbar */
 }
-.aiOverlay p { color: #ffffff; font-weight: 700; font-size: 1.2rem; animation: pulse 1.5s infinite; }
+.formPane::-webkit-scrollbar { width: 8px; }
+.formPane::-webkit-scrollbar-track { background: transparent; }
+.formPane::-webkit-scrollbar-thumb { background: var(--border-hard); border-radius: 4px; }
 
-@media (max-width: 1000px) {
-    .splitScreenLayout { flex-direction: column; overflow-y: auto; }
-    .pdfPane { height: 50vh; flex: none; border-right: none; border-bottom: 2px solid var(--primary); }
-    .formPane { flex: none; height: auto; overflow: visible; }
+/* Form Container variants */
+.fullWidthPane {
+    width: 100%;
+}
+
+.container {
+    max-width: 1200px; margin: 100px auto 40px; background-color: var(--card-bg); padding: 40px;
+    border-radius: 20px; border: 1px solid var(--border-hard);
+    box-shadow: var(--shadow-float); transition: 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    position: relative; z-index: 10;
+}
+
+.splitFormContainer {
+    width: 100%; max-width: 800px; margin: 0 auto 40px; background: var(--card-bg); padding: 30px;
+    border-radius: 20px; border: 1px solid var(--border-hard); box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 1100px) {
+    .splitScreenLayout { flex-direction: column; overflow-y: auto; padding: 16px; }
+    .pdfPaneWrapper { flex: none; width: 100%; max-width: 100%; height: 50vh; margin-bottom: 20px; }
+    .formPane { flex: none; height: auto; overflow: visible; padding-right: 0; }
 }
 
 @media (max-width: 800px) { 
     .formRow { flex-direction: column; gap: 20px; }
-    .container { padding: 20px; }
+    .container, .splitFormContainer { padding: 20px; }
     .pageTitle { font-size: 1.6rem; }
     .pageHeaderGroup { flex-direction: column; align-items: stretch; text-align: center; } 
     .aiMagicBtn { justify-content: center; } 
