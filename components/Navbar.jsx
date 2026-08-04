@@ -13,7 +13,7 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- SINGLE-RUN, LIGHTNING-FAST HOVER PHYSICS ---
+// --- SINGLE-RUN, LIGHTNING-FAST HOVER PHYSICS FOR NAV ICONS ---
 const navIconVariants = {
     home: {
         idle: { scale: 1, y: 0 },
@@ -47,7 +47,7 @@ const navIconVariants = {
     }
 };
 
-// --- SINGLE-RUN ANIMATED TRUCK LOGO ---
+// --- CONTINUOUSLY ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
@@ -56,9 +56,10 @@ const AnimatedTruckLogo = () => {
                 {/* Truck Body Group */}
                 <motion.g 
                     variants={{
-                        idle: { y: 0, x: 0, rotate: 0 },
-                        // One single, powerful rev forward
-                        hover: { y: [0, -1.5, 1, 0], x: [0, 3, -1, 0], rotate: [0, -3, 2, 0], transition: { duration: 0.4, ease: "easeInOut" } } 
+                        // Gentle infinite bounce when idling
+                        idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
+                        // Violent, fast engine revving infinitely when hovered
+                        hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } 
                     }} 
                     style={{ transformOrigin: "bottom left" }}
                 >
@@ -71,24 +72,20 @@ const AnimatedTruckLogo = () => {
                 <motion.g 
                     variants={{ 
                         idle: { x: 0 },
-                        hover: { x: [0, 3, -1, 0], transition: { duration: 0.4, ease: "easeInOut" } } 
+                        hover: { x: 1.5, transition: { duration: 0.1 } } 
                     }}
                 >
                     <circle cx="5" cy="17" r="2.2" />
                     <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
 
-                {/* Speed Lines that fire exactly ONCE on hover */}
-                <motion.g variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}>
-                    <motion.line x1="-3" y1="7" x2="2" y2="7" 
-                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -16], opacity: [0, 1, 0], transition: { duration: 0.35, ease: "easeOut" } } }} 
-                    />
-                    <motion.line x1="-5" y1="11" x2="-1" y2="11" 
-                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -20], opacity: [0, 1, 0], transition: { duration: 0.35, delay: 0.05, ease: "easeOut" } } }} 
-                    />
-                    <motion.line x1="-2" y1="15" x2="2" y2="15" 
-                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -14], opacity: [0, 1, 0], transition: { duration: 0.35, delay: 0.1, ease: "easeOut" } } }} 
-                    />
+                {/* Extremely Fast Speed Lines (Infinite on Hover) */}
+                <motion.g 
+                    variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
+                >
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" animate={{ x: [0, -16], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.2, ease: "linear" }} />
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -20], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.15, delay: 0.1, ease: "linear" }} />
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.25, delay: 0.05, ease: "linear" }} />
                 </motion.g>
 
             </svg>
