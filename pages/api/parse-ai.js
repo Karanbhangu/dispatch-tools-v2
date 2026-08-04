@@ -14,8 +14,8 @@ export default async function handler(req, res) {
     }
 
     // 2. Explicitly check if the API key exists
+    console.log(process.env.GEMINI_API_KEY;);
     const apiKey = process.env.GEMINI_API_KEY;
-    console.log(apiKey);
     if (!apiKey) {
         console.error("❌ BACKEND ERROR: GEMINI_API_KEY is missing from .env.local!");
         return res.status(500).json({ error: 'API Key missing on server.' });
