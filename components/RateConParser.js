@@ -1,234 +1,187 @@
 // utils/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
 
-// --- THE BULLETPROOF WORKER FIX FOR NEXT.JS ---
 if (typeof window !== "undefined") {
-    // Forces the exact matching worker version using the new .mjs format required by v4+
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 }
 
-// --- MASSIVE DICTIONARY OF LOGISTICS ALIASES ---
-const DICT = {
-    pickup: ["SHIPPER", "PICKUP", "ORIGIN", "PU", "P/U", "SENDER", "LOAD AT", "STOP 1"],
-    delivery: ["CONSIGNEE", "DELIVERY", "DESTINATION", "DEL", "RECEIVER", "UNLOAD AT", "DROP"],
-    commodity: ["COMMODITY", "DESCRIPTION", "PRODUCT", "ITEMS", "CONTENTS", "MATERIAL", "LIST OF ITEMS"],
-    weight: ["WEIGHT", "WGT", "LBS", "POUNDS", "GROSS"],
-    temp: ["TEMP", "TEMPERATURE", "DEGREES", "REEFER", "CLIMATE", "SET TO", "MAINTAIN"],
-    reference: ["PO#", "PO", "REF#", "REFERENCE", "LOAD#", "ORDER#", "BOL#", "PRO#", "PU#", "PICKUP#"],
-    states: ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"]
-};
-
-// --- COMPLEX REGEX PATTERNS ---
-const REGEX = {
-    zip: /\b\d{5}(?:-\d{4})?\b/,
-    stateZip: new RegExp(`\\b(?:${DICT.states.join("|")})\\s+\\d{5}(?:-\\d{4})?\\b`, "i"),
-    date: /\b((?:0?[1-9]|1[012])[- /.](?:0?[1-9]|[12][0-9]|3[01])[- /.](?:19|20)?\d{2})\b/g,
-    time: /\b((?:[01]?\d|2[0-3])[:]?([0-5]\d)?\s*(?:AM|PM|am|pm)?(?:\s*-\s*(?:[01]?\d|2[0-3])[:]?([0-5]\d)?\s*(?:AM|PM|am|pm)?)?)\b/g,
-    tempValue: /\b(-?\d{1,3})\s*(?:F|C|DEGREES)?\b/i
-};
-
 class RateConParser {
     constructor() {
-        this.rawItems = [];
+        this.rawText = "";
         this.lines = [];
-        this.blocks = [];
-        this.fullText = "";
     }
 
     async parse(file) {
-        await this.extractSpatialData(file);
-        this.buildContextualLines();
-        this.identifyBlocks();
-        return this.extractData();
+        await this.extractText(file);
+        return this.runHeuristics();
     }
 
-    // ==========================================
-    // PHASE 1: SPATIAL DATA EXTRACTION
-    // ==========================================
-    async extractSpatialData(file) {
+    async extractText(file) {
         try {
-            // Convert to strict Uint8Array to bypass browser ArrayBuffer quirks
             const arrayBuffer = await file.arrayBuffer();
             const data = new Uint8Array(arrayBuffer);
-            
             const pdf = await pdfjsLib.getDocument({ data }).promise;
-            this.rawItems = [];
-
+            
+            let fullTextArray = [];
+            
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
                 
-                textContent.items.forEach(item => {
-                    if (item.str.trim() === "") return; 
-                    this.rawItems.push({
-                        text: item.str,
-                        x: item.transform[4],
-                        y: item.transform[5],
-                        height: item.height,
-                        width: item.width,
-                        page: i
-                    });
+                // Sort by Y (top to bottom), then X (left to right) with a 5px tolerance
+                textContent.items.sort((a, b) => {
+                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) return b.transform[5] - a.transform[5];
+                    return a.transform[4] - b.transform[4];
                 });
+
+                let currentLine = "";
+                let lastY = -1;
+
+                textContent.items.forEach(item => {
+                    if (item.str.trim() === "") return;
+                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 5) {
+                        fullTextArray.push(currentLine.trim());
+                        currentLine = "";
+                    }
+                    currentLine += item.str + " ";
+                    lastY = item.transform[5];
+                });
+                if (currentLine) fullTextArray.push(currentLine.trim());
             }
+
+            this.lines = fullTextArray.filter(line => line.trim() !== "");
+            this.rawText = this.lines.join("\n");
+            
         } catch (error) {
-            console.error("PDF.js Core Processing Error:", error);
-            throw new Error("PDF_ENGINE_FAILURE"); 
+            console.error("PDF.js Extraction Error:", error);
+            throw new Error("PDF_ENGINE_FAILURE");
         }
     }
 
-    // ==========================================
-    // PHASE 2: CONTEXTUAL LINE RECONSTRUCTION
-    // ==========================================
-    buildContextualLines() {
-        this.rawItems.sort((a, b) => {
-            if (Math.abs(b.y - a.y) > 5) return b.y - a.y; 
-            return a.x - b.x;
-        });
-
-        let currentLine = { y: -1, items: [] };
-        this.lines = [];
-
-        this.rawItems.forEach(item => {
-            if (currentLine.y === -1 || Math.abs(currentLine.y - item.y) > 5) {
-                if (currentLine.items.length > 0) this.lines.push(currentLine);
-                currentLine = { y: item.y, items: [item] };
-            } else {
-                currentLine.items.push(item);
-            }
-        });
-        if (currentLine.items.length > 0) this.lines.push(currentLine);
-
-        this.fullText = this.lines.map(l => l.items.map(i => i.text).join(" ")).join("\n");
-    }
-
-    // ==========================================
-    // PHASE 3: LOGICAL ZONING (BLOCKING)
-    // ==========================================
-    identifyBlocks() {
-        this.blocks = {
-            addresses: [],
-            dates: [],
-            specs: []
-        };
-
-        let currentAddressBuffer = [];
-        
-        for (let i = 0; i < this.lines.length; i++) {
-            const lineText = this.lines[i].items.map(it => it.text).join(" ");
-            const upperLine = lineText.toUpperCase();
-
-            if (upperLine.includes("PAGE") || upperLine.includes("GENERATED")) continue;
-
-            currentAddressBuffer.push(lineText);
-            if (currentAddressBuffer.length > 4) currentAddressBuffer.shift();
-
-            if (REGEX.stateZip.test(upperLine)) {
-                let cleanBlock = currentAddressBuffer.join("\n")
-                    .replace(/(Shipper Information:|Consignee Information:|Address:|Name:|Stop \d:?)/ig, '')
-                    .replace(/^\s*[\r\n]/gm, '')
-                    .trim();
-                
-                if (!this.blocks.addresses.includes(cleanBlock)) {
-                    this.blocks.addresses.push(cleanBlock);
-                }
-                currentAddressBuffer = []; 
-            }
-
-            if (DICT.commodity.some(k => upperLine.includes(k)) || 
-                DICT.reference.some(k => upperLine.includes(k)) || 
-                DICT.temp.some(k => upperLine.includes(k))) {
-                this.blocks.specs.push(lineText);
-            }
-        }
-    }
-
-    // ==========================================
-    // PHASE 4: AGGRESSIVE DATA EXTRACTION
-    // ==========================================
-    extractData() {
+    runHeuristics() {
         let result = {
             pickupDate: "", pickupTime: "", pickupAddress: "",
             drops: [],
             commodity: "", puNumber: "", temp: ""
         };
 
-        // 1. EXTRACT ADDRESSES
-        if (this.blocks.addresses.length >= 1) result.pickupAddress = this.blocks.addresses[0];
-        if (this.blocks.addresses.length >= 2) {
-            for (let i = 1; i < this.blocks.addresses.length; i++) {
-                result.drops.push({ id: Date.now() + i, date: "", time: "", address: this.blocks.addresses[i] });
-            }
-        } else if (this.blocks.addresses.length === 1) {
+        const upperText = this.rawText.toUpperCase();
+
+        // 1. EXTRACT ADDRESSES (Anchor-Based)
+        let shipperBlock = this.extractBlockAfterAnchor(["SHIPPER INFORMATION", "SHIPPER:", "PICKUP:", "ORIGIN:"]);
+        let consigneeBlock = this.extractBlockAfterAnchor(["CONSIGNEE INFORMATION", "CONSIGNEE:", "DELIVERY:", "DESTINATION:"]);
+
+        if (shipperBlock) result.pickupAddress = this.cleanAddress(shipperBlock);
+        if (consigneeBlock) {
+            result.drops.push({ id: Date.now(), date: "", time: "", address: this.cleanAddress(consigneeBlock) });
+        } else {
             result.drops.push({ id: Date.now(), date: "", time: "", address: "" });
         }
 
         // 2. EXTRACT DATES & TIMES
-        let matches = [...this.fullText.matchAll(REGEX.date)];
-        let validDatetimes = [];
-        
-        matches.forEach(m => {
-            const contextStart = Math.max(0, m.index - 20);
-            const contextEnd = Math.min(this.fullText.length, m.index + m[0].length + 40);
-            const context = this.fullText.substring(contextStart, contextEnd).replace(/\|/g, ' ');
-
-            if (!context.toLowerCase().includes("generated") && !context.toLowerCase().includes("printed")) {
-                let timeMatch = context.match(REGEX.time);
-                validDatetimes.push({ 
-                    date: m[1], 
-                    time: timeMatch ? timeMatch[0].trim() : "" 
-                });
-            }
-        });
-
-        const uniqueDT = validDatetimes.filter((v,i,a) => a.findIndex(t => (t.date === v.date && t.time === v.time)) === i);
-
-        if (uniqueDT.length > 0) {
-            result.pickupDate = uniqueDT[0].date;
-            result.pickupTime = uniqueDT[0].time;
+        const dates = this.extractDatesAndTimes();
+        if (dates.length > 0) {
+            result.pickupDate = dates[0].date;
+            result.pickupTime = dates[0].time;
         }
-        
-        if (uniqueDT.length > 1 && result.drops.length > 0) {
-            for (let i = 1; i < uniqueDT.length && i <= result.drops.length; i++) {
-                result.drops[i-1].date = uniqueDT[i].date;
-                result.drops[i-1].time = uniqueDT[i].time;
-            }
+        if (dates.length > 1 && result.drops.length > 0) {
+            result.drops[0].date = dates[1].date;
+            result.drops[0].time = dates[1].time;
         }
 
-        // 3. EXTRACT REFERENCE / PU NUMBER
-        for (let line of this.blocks.specs) {
-            const loadMatch = line.match(/(?:Load #|PO:|Reference #|PO|PU#|Order#)\s*[:#]?\s*([A-Z0-9/-]{5,20})/i);
-            if (loadMatch) {
-                result.puNumber = loadMatch[1].trim();
-                break;
-            }
+        // 3. EXTRACT LOAD / PO NUMBERS
+        const loadMatch = upperText.match(/(?:LOAD\s*#|PO\s*#|PO:|REFERENCE\s*#|CONF\s*#)\s*[:#]?\s*([A-Z0-9/-]{5,20})/);
+        if (loadMatch) {
+            result.puNumber = loadMatch[1].replace(/CONF#/, '').trim();
         }
 
         // 4. EXTRACT TEMPERATURE
-        const fullUpper = this.fullText.toUpperCase();
-        const tempMatch = fullUpper.match(/(?:TEMP|TEMPERATURE|DEGREES)\s*[:\-]?\s*(-?\d{1,3})/);
+        const tempMatch = upperText.match(/(?:TEMPERATURE|TEMP)\s*[:\-]?\s*(\d{2,3})/);
         if (tempMatch) {
             result.temp = tempMatch[1] + "F";
-        } else if (fullUpper.includes("REEFER") || fullUpper.includes("CONTINUOUS") || fullUpper.includes("KEEP COLD")) {
+        } else if (upperText.includes("REEFER") || upperText.includes("CONTINUOUS")) {
             result.temp = "REEFER";
         } else {
             result.temp = "DRY";
         }
 
         // 5. EXTRACT COMMODITY
-        const tableMatch = this.fullText.match(/\|\s*([A-Za-z\s]+)\s*\|\s*[\d,]{3,}\b/);
-        if (tableMatch && !tableMatch[1].includes("Pallet") && !tableMatch[1].includes("Pieces")) {
-            result.commodity = tableMatch[1].trim();
+        // Look for common commodity keywords or bypass table formatting
+        const commMatch = this.rawText.match(/(?:Commodity|Product|Description|Items)\s*[:\-]?\s*([A-Za-z\s]+)/i);
+        if (commMatch && commMatch[1].trim().length > 2) {
+            result.commodity = commMatch[1].trim();
         } else {
-            const fallback = this.fullText.match(/(?:Pallet|Pieces|Type).*?\|\s*([A-Za-z\s]+)\s*\|/i);
-            if (fallback) result.commodity = fallback[1].trim();
-        }
-
-        if (!result.commodity) {
-            const altMatch = this.fullText.match(/(?:COMMODITY|PRODUCT|DESCRIPTION)\s*[:\-]?\s*([A-Z\s]{3,20})/i);
-            if (altMatch) result.commodity = altMatch[1].trim();
+            // Fallback for SFL-style table rows (e.g., "23 | Pallet | ... | JUICE | 43,014")
+            for (let line of this.lines) {
+                if (/Pallet|Pieces|Cases/i.test(line) && /[A-Za-z]{4,}/.test(line)) {
+                    // Extract the most prominent uppercase word from the row
+                    const words = line.match(/\b[A-Z]{4,}\b/g);
+                    if (words && !words.includes("PALLET")) {
+                        result.commodity = words[0];
+                        break;
+                    }
+                }
+            }
         }
 
         return result;
+    }
+
+    // --- HELPER: Anchor Block Extraction ---
+    extractBlockAfterAnchor(anchors) {
+        for (let i = 0; i < this.lines.length; i++) {
+            const upperLine = this.lines[i].toUpperCase();
+            if (anchors.some(anchor => upperLine.includes(anchor))) {
+                // Grab the next 4-5 lines as the potential address block
+                let block = [];
+                for (let j = 1; j <= 5; j++) {
+                    if (this.lines[i + j]) {
+                        const nextLine = this.lines[i + j].trim();
+                        // Stop if we hit another header or date
+                        if (/(?:Date|Time|PO:|Load|Weight|Contact)/i.test(nextLine)) break;
+                        if (nextLine.length > 0 && !/Name:|Address:|Instructions:/i.test(nextLine)) {
+                            block.push(nextLine);
+                        }
+                    }
+                }
+                return block.join("\n");
+            }
+        }
+        return null;
+    }
+
+    // --- HELPER: Clean Address Output ---
+    cleanAddress(addressStr) {
+        return addressStr
+            .replace(/Name:\s*/ig, '')
+            .replace(/Address:\s*/ig, '')
+            .replace(/PO:\s*[A-Z0-9/-]+/ig, '') // Remove nested POs
+            .replace(/^\s*[\r\n]/gm, '')
+            .trim();
+    }
+
+    // --- HELPER: Chronological Date/Time Extraction ---
+    extractDatesAndTimes() {
+        const datetimeRegex = /\b(\d{1,2}\/\d{1,2}\/\d{2,4})\b[\s|]*((?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?(?:\s*-\s*(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?)?)?/g;
+        let matches = [...this.rawText.matchAll(datetimeRegex)];
+        let results = [];
+
+        matches.forEach(m => {
+            const dateStr = m[1];
+            let timeStr = m[2] ? m[2].replace(/\|/g, '').trim() : "";
+            
+            // Fix duplicated times like "4:00 AM 4:00 AM"
+            if (timeStr) {
+                const timeParts = timeStr.split(/\s+/);
+                if (timeParts.length >= 4 && timeParts[0] === timeParts[2] && timeParts[1] === timeParts[3]) {
+                    timeStr = `${timeParts[0]} ${timeParts[1]}`;
+                }
+            }
+            results.push({ date: dateStr, time: timeStr });
+        });
+
+        // Deduplicate
+        return results.filter((v, i, a) => a.findIndex(t => (t.date === v.date && t.time === v.time)) === i);
     }
 }
 
