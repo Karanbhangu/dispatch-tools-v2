@@ -27,8 +27,9 @@ export default function NewLoad() {
     const [clipboardRawData, setClipboardRawData] = useState("");
     const [savedFormats, setSavedFormats] = useState([]);
     
-    // UI Feedback
+    // UI Feedback & PDF Viewer State
     const [toast, setToast] = useState({ show: false, message: "", type: "success" });
+    const [pdfUrl, setPdfUrl] = useState(null);
 
     // AI Modal State
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -39,6 +40,13 @@ export default function NewLoad() {
     useEffect(() => {
         setSavedFormats(JSON.parse(localStorage.getItem("saved_load_formats")) || []);
     }, []);
+
+    // Cleanup object URL to prevent memory leaks when closing the PDF
+    useEffect(() => {
+        return () => {
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        };
+    }, [pdfUrl]);
 
     const showToast = (message, type = "success") => {
         setToast({ show: true, message, type });
@@ -68,7 +76,7 @@ export default function NewLoad() {
 
             setBrokerLoad(parsedData.brokerLoad || "");
             setBroker(parsedData.broker || "");
-            setRate(parsedData.rate || ""); // <--- ADD THIS LINE
+            setRate(parsedData.rate || "");
             setFromLocation(parsedData.fromLocation || "");
             setPuDate(parsedData.puDate || "");
             setPuTime(parsedData.puTime || "");
@@ -87,6 +95,10 @@ export default function NewLoad() {
                 setDestinations(mappedDestinations);
             }
 
+            // Create a local URL so the browser can display the PDF next to the form
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl); // clear old one
+            setPdfUrl(URL.createObjectURL(file));
+
             setIsAiModalOpen(false);
             setAiState("idle");
             showToast("Rate Con Scanned successfully!");
@@ -94,8 +106,19 @@ export default function NewLoad() {
         } catch (error) {
             console.error("Parser Error:", error);
             showToast("Failed to parse document. You can fill manually.", "error");
+            
+            // Even if the AI fails, we still want to show the PDF so you can type it manually
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+            setPdfUrl(URL.createObjectURL(file));
+            
+            setIsAiModalOpen(false);
             setAiState("idle");
         }
+    };
+
+    const closePdfViewer = () => {
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        setPdfUrl(null);
     };
 
     // --- MULTI-DROP LOGIC ---
@@ -161,6 +184,7 @@ export default function NewLoad() {
             setDelDate(""); setDelDay(""); setDelTime("");
             setDestinations([{ id: Date.now(), value: "" }]);
             setGeneratedData(null); setClipboardRawData("");
+            closePdfViewer();
         }
     };
 
@@ -270,173 +294,190 @@ export default function NewLoad() {
         </AnimatePresence>
 
         <div className={styles.pageWrapper}>
-            <div className={styles.container}>
+            {/* The Dynamic Split Layout */}
+            <div className={`${styles.mainLayout} ${pdfUrl ? styles.isSplit : ''}`}>
                 
-                <div className={styles.pageHeaderGroup}>
-                    <h1 className={styles.pageTitle}>
-                        <span className={`material-icons-round ${styles.icon}`}>post_add</span>
-                        Load Entry Pro
-                    </h1>
-                    <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
-                        <span className="material-icons-round">auto_awesome</span>
-                        Auto-Fill via PDF
-                    </button>
-                </div>
-
-                <div className={styles.formRow}>
-                    {/* Col 1: Basic Details */}
-                    <div>
-                        <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>tag</span> Load Specs</h2>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Broker Load #</label>
-                            <input type="text" className={styles.input} placeholder="e.g. 2642536" value={brokerLoad} onChange={(e) => setBrokerLoad(e.target.value)} />
-                        </div>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Broker Name</label>
-                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. C.H. ROBINSON" value={broker} onChange={(e) => setBroker(e.target.value)} />
-                        </div>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Rate</label>
-                            <input type="text" className={styles.input} placeholder="e.g. $4,300" value={rate} onChange={(e) => setRate(e.target.value)} />
-                        </div>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Temp/Dry</label>
-                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={(e) => setTemp(e.target.value)} />
-                        </div>
-                    </div>
-
-                    {/* Col 2: Pickup Routing */}
-                    <div>
-                        <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Location</h2>
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>From (Origin)</label>
-                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. NEW BERLIN, NY" value={fromLocation} onChange={(e) => setFromLocation(e.target.value)} />
-                        </div>
-                        <div className={styles.gridCols2}>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Pickup Date</label>
-                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={puDate} onChange={(e) => setPuDate(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Pickup Time</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="10:00 AM" value={puTime} onChange={(e) => setPuTime(e.target.value)} />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Col 3: Delivery Routing (Multi-Drop) */}
-                    <div>
-                        <div className={styles.headerWithBtn}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Destinations</h2>
-                            <button className={styles.btnInlineAdd} onClick={addDestination} title="Add another destination">
-                                <span className="material-icons-round">add</span>
+                {/* PDF VIEWER PANE (Only visible if a PDF is loaded) */}
+                {pdfUrl && (
+                    <div className={styles.pdfViewerPane}>
+                        <div className={styles.pdfHeader}>
+                            <h3><span className="material-icons-round">picture_as_pdf</span> Rate Confirmation Document</h3>
+                            <button onClick={closePdfViewer} className={styles.closePdfBtn} title="Close PDF Viewer">
+                                <span className="material-icons-round">close</span>
                             </button>
                         </div>
-                        
-                        <div>
-                            {destinations.map((dest, index) => (
-                                <div key={dest.id} className={`${styles.formGroup} ${styles.destItem}`}>
-                                    <label className={styles.label}>To ({destinations.length === 1 ? 'Drop 1' : `Drop ${index + 1}`})</label>
-                                    <input 
-                                        type="text" 
-                                        className={`${styles.input} ${styles.uppercase}`} 
-                                        placeholder="e.g. TURLOCK, CA" 
-                                        value={dest.value}
-                                        onChange={(e) => updateDestination(dest.id, e.target.value)}
-                                    />
-                                    {index > 0 && (
-                                        <button className={styles.removeDestBtn} onClick={() => removeDestination(dest.id)} title="Remove Destination">
-                                            <span className="material-icons-round" style={{ fontSize: '16px' }}>close</span>
-                                        </button>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
+                        <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="PDF Viewer" />
+                    </div>
+                )}
 
-                        <div className={styles.formGroup}>
-                            <label className={styles.label}>Del Date</label>
-                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={delDate} onChange={(e) => {
-                                setDelDate(e.target.value);
-                                setDelDay(getDayName(e.target.value)); 
-                            }} />
-                        </div>
-                        <div className={styles.gridCols2}>
+                {/* MAIN FORM PANE */}
+                <div className={styles.container}>
+                    <div className={styles.pageHeaderGroup}>
+                        <h1 className={styles.pageTitle}>
+                            <span className={`material-icons-round ${styles.icon}`}>post_add</span>
+                            Load Entry Pro
+                        </h1>
+                        <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                            <span className="material-icons-round">auto_awesome</span>
+                            Auto-Fill via PDF
+                        </button>
+                    </div>
+
+                    <div className={styles.formRow}>
+                        {/* Col 1: Basic Details */}
+                        <div>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>tag</span> Load Specs</h2>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Del Day</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="FRIDAY" value={delDay} onChange={(e) => setDelDay(e.target.value)} />
+                                <label className={styles.label}>Broker Load #</label>
+                                <input type="text" className={styles.input} placeholder="e.g. 2642536" value={brokerLoad} onChange={(e) => setBrokerLoad(e.target.value)} />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className={styles.label}>Del Time</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="7:30 AM" value={delTime} onChange={(e) => setDelTime(e.target.value)} />
+                                <label className={styles.label}>Broker Name</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. C.H. ROBINSON" value={broker} onChange={(e) => setBroker(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Rate</label>
+                                <input type="text" className={styles.input} placeholder="e.g. $4,300" value={rate} onChange={(e) => setRate(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Temp/Dry</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={(e) => setTemp(e.target.value)} />
+                            </div>
+                        </div>
+
+                        {/* Col 2: Pickup Routing */}
+                        <div>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Location</h2>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>From (Origin)</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. NEW BERLIN, NY" value={fromLocation} onChange={(e) => setFromLocation(e.target.value)} />
+                            </div>
+                            <div className={styles.gridCols2}>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Pickup Date</label>
+                                    <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={puDate} onChange={(e) => setPuDate(e.target.value)} />
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Pickup Time</label>
+                                    <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="10:00 AM" value={puTime} onChange={(e) => setPuTime(e.target.value)} />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Col 3: Delivery Routing (Multi-Drop) */}
+                        <div>
+                            <div className={styles.headerWithBtn}>
+                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Destinations</h2>
+                                <button className={styles.btnInlineAdd} onClick={addDestination} title="Add another destination">
+                                    <span className="material-icons-round">add</span>
+                                </button>
+                            </div>
+                            
+                            <div>
+                                {destinations.map((dest, index) => (
+                                    <div key={dest.id} className={`${styles.formGroup} ${styles.destItem}`}>
+                                        <label className={styles.label}>To ({destinations.length === 1 ? 'Drop 1' : `Drop ${index + 1}`})</label>
+                                        <input 
+                                            type="text" 
+                                            className={`${styles.input} ${styles.uppercase}`} 
+                                            placeholder="e.g. TURLOCK, CA" 
+                                            value={dest.value}
+                                            onChange={(e) => updateDestination(dest.id, e.target.value)}
+                                        />
+                                        {index > 0 && (
+                                            <button className={styles.removeDestBtn} onClick={() => removeDestination(dest.id)} title="Remove Destination">
+                                                <span className="material-icons-round" style={{ fontSize: '16px' }}>close</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Del Date</label>
+                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={delDate} onChange={(e) => {
+                                    setDelDate(e.target.value);
+                                    setDelDay(getDayName(e.target.value)); 
+                                }} />
+                            </div>
+                            <div className={styles.gridCols2}>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Del Day</label>
+                                    <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="FRIDAY" value={delDay} onChange={(e) => setDelDay(e.target.value)} />
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <label className={styles.label}>Del Time</label>
+                                    <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="7:30 AM" value={delTime} onChange={(e) => setDelTime(e.target.value)} />
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div className={styles.buttonGroup}>
-                    <button className={`${styles.btn} ${styles.btnAccent}`} onClick={handleGenerate}>
-                        <span className="material-icons-round">bolt</span> Generate Load
-                    </button>
-                    <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleCopy} disabled={!generatedData}>
-                        <span className="material-icons-round">content_copy</span> Copy to Sheets
-                    </button>
-                    <button className={`${styles.btn} ${styles.btnPrimary}`} style={{ backgroundColor: 'var(--secondary)' }} onClick={saveFormat}>
-                        <span className="material-icons-round">bookmark_add</span> Save Format
-                    </button>
-                    <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleClear}>
-                        <span className="material-icons-round">refresh</span> Clear Form
-                    </button>
-                </div>
+                    <div className={styles.buttonGroup}>
+                        <button className={`${styles.btn} ${styles.btnAccent}`} onClick={handleGenerate}>
+                            <span className="material-icons-round">bolt</span> Generate Load
+                        </button>
+                        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleCopy} disabled={!generatedData}>
+                            <span className="material-icons-round">content_copy</span> Copy to Sheets
+                        </button>
+                        <button className={`${styles.btn} ${styles.btnPrimary}`} style={{ backgroundColor: 'var(--secondary)' }} onClick={saveFormat}>
+                            <span className="material-icons-round">bookmark_add</span> Save Format
+                        </button>
+                        <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleClear}>
+                            <span className="material-icons-round">refresh</span> Clear Form
+                        </button>
+                    </div>
 
-                <div className={styles.savedFormatsSection}>
-                    <h3><span className="material-icons-round">bookmarks</span> Saved Load Formats</h3>
-                    <div className={styles.formatsContainer}>
-                        {savedFormats.length === 0 ? (
-                            <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet.</span>
-                        ) : (
-                            savedFormats.map((format, index) => (
-                                <div key={index} className={styles.formatChip} onClick={() => applyFormat(format)}>
-                                    <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>bookmark</span>
-                                    <span>{format.name}</span>
-                                    <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
-                                </div>
-                            ))
+                    <div className={styles.savedFormatsSection}>
+                        <h3><span className="material-icons-round">bookmarks</span> Saved Load Formats</h3>
+                        <div className={styles.formatsContainer}>
+                            {savedFormats.length === 0 ? (
+                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet.</span>
+                            ) : (
+                                savedFormats.map((format, index) => (
+                                    <div key={index} className={styles.formatChip} onClick={() => applyFormat(format)}>
+                                        <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>bookmark</span>
+                                        <span>{format.name}</span>
+                                        <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
+                    <div className={`${styles.outputbox} ${generatedData ? styles.outputboxVisible : ''}`}>
+                        {generatedData && (
+                            <table className={styles.minimalTable}>
+                                <thead>
+                                    <tr>
+                                        <th>Load</th><th>Broker</th><th>Rate</th><th>Route</th>
+                                        <th>PU Date</th><th>PU Time</th><th>Del Date</th>
+                                        <th>Del Day</th><th>Del Time</th>
+                                        <th>Status</th><th>Truck</th><th>Driver</th><th>Trailer</th>
+                                        <th>Temp</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>{generatedData.brokerLoad}</td>
+                                        <td>{generatedData.broker}</td>
+                                        <td>{generatedData.rate}</td>
+                                        <td style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis' }} title={generatedData.routeString}>{generatedData.routeString}</td>
+                                        <td>{generatedData.puDate}</td>
+                                        <td>{generatedData.puTime}</td>
+                                        <td>{generatedData.delDate}</td>
+                                        <td>{generatedData.delDay}</td>
+                                        <td>{generatedData.delTime}</td>
+                                        <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
+                                        <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
+                                        <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
+                                        <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
+                                        <td><strong>{generatedData.temp}</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         )}
                     </div>
-                </div>
-
-                <div className={`${styles.outputbox} ${generatedData ? styles.outputboxVisible : ''}`}>
-                    {generatedData && (
-                        <table className={styles.minimalTable}>
-                            <thead>
-                                <tr>
-                                    <th>Load</th><th>Broker</th><th>Rate</th><th>Route</th>
-                                    <th>PU Date</th><th>PU Time</th><th>Del Date</th>
-                                    <th>Del Day</th><th>Del Time</th>
-                                    <th>Status</th><th>Truck</th><th>Driver</th><th>Trailer</th>
-                                    <th>Temp</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>{generatedData.brokerLoad}</td>
-                                    <td>{generatedData.broker}</td>
-                                    <td>{generatedData.rate}</td>
-                                    <td style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis' }} title={generatedData.routeString}>{generatedData.routeString}</td>
-                                    <td>{generatedData.puDate}</td>
-                                    <td>{generatedData.puTime}</td>
-                                    <td>{generatedData.delDate}</td>
-                                    <td>{generatedData.delDay}</td>
-                                    <td>{generatedData.delTime}</td>
-                                    <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
-                                    <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
-                                    <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
-                                    <td><span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>(blank)</span></td>
-                                    <td><strong>{generatedData.temp}</strong></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    )}
                 </div>
             </div>
 
