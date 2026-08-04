@@ -2,16 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import * as pdfjsLib from 'pdfjs-dist/build/pdf';
+import RateConParser from '../components/RateConParser';
 import styles from '../styles/Home.module.css';
 
-// Ensure PDF.js worker is loaded from CDN to prevent Next.js Webpack issues
-if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-}
-
 export default function LoadDispatchPro() {
-    // --- EXISTING FORM STATE ---
+    // --- FORM STATE ---
     const [pickupDate, setPickupDate] = useState("");
     const [pickupTime, setPickupTime] = useState("");
     const [pickupAddress, setPickupAddress] = useState("");
@@ -26,9 +21,9 @@ export default function LoadDispatchPro() {
     const [output, setOutput] = useState("");
     const [savedFormats, setSavedFormats] = useState([]);
     
-    // --- NEW AI SYSTEM STATE ---
+    // --- AI MODAL STATE ---
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
-    const [aiState, setAiState] = useState("idle"); // 'idle' | 'reading' | 'analyzing'
+    const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
 
     const fileInputRef = useRef(null);
@@ -45,148 +40,50 @@ export default function LoadDispatchPro() {
     }, []);
 
     // ==========================================
-    // 🧠 ROBUST LOGISTICS NLP EXTRACTION ENGINE
+    // EXECUTE LOCAL RATE CON PARSER
     // ==========================================
-    const processRateConPDF = async (file) => {
+    const handlePdfUpload = async (file) => {
         if (!file || file.type !== "application/pdf") {
-            toast.error("Please upload a valid PDF Rate Confirmation.");
+            toast.error("Please upload a valid PDF.");
             return;
         }
 
         setAiState("reading");
 
         try {
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
-            
-            // Extract raw text but preserve newlines for contextual analysis
-            let rawLines = [];
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                const textContent = await page.getTextContent();
-                
-                // Sort text items by Y coordinate (top to bottom), then X (left to right)
-                // This rebuilds broken PDF tables into a readable format.
-                let lastY = -1;
-                let currentLine = "";
-                
-                const items = textContent.items.sort((a, b) => {
-                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) return b.transform[5] - a.transform[5];
-                    return a.transform[4] - b.transform[4];
-                });
-
-                items.forEach(item => {
-                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 5) {
-                        rawLines.push(currentLine.trim());
-                        currentLine = "";
-                    }
-                    currentLine += item.str + " ";
-                    lastY = item.transform[5];
-                });
-                if (currentLine) rawLines.push(currentLine.trim());
-            }
+            // Send file to our massive local parser engine
+            const parsedData = await RateConParser.parse(file);
 
             setAiState("analyzing");
 
+            // Simulate processing time for UX, then apply data
             setTimeout(() => {
-                smartParseData(rawLines);
+                setPickupDate(parsedData.pickupDate || "");
+                setPickupTime(parsedData.pickupTime || "");
+                setPickupAddress(parsedData.pickupAddress || "");
+                
+                if (parsedData.drops && parsedData.drops.length > 0) {
+                    setDrops(parsedData.drops);
+                }
+
+                setCommodity(parsedData.commodity || "");
+                setPuNumber(parsedData.puNumber || "");
+                setTemp(parsedData.temp || "");
+
                 setAiState("idle");
                 setIsAiModalOpen(false);
-                toast.success("Load data successfully extracted!");
-            }, 1200);
+                toast.success("Local NLP engine successfully extracted load data!");
+            }, 1000);
 
         } catch (error) {
-            console.error("PDF Parsing Error:", error);
-            toast.error("Failed to read the PDF. Please check the file.");
+            console.error("Parser Error:", error);
+            toast.error("Failed to parse document. File may be protected or corrupted.");
             setAiState("idle");
         }
     };
 
-    const smartParseData = (lines) => {
-        let pDate = "", pTime = "", pAddr = "", dDate = "", dTime = "", dAddr = "", pu = "", tmp = "", comm = "";
-        const fullText = lines.join(" ");
-
-        // --- 1. CONTEXTUAL ADDRESS EXTRACTION ---
-        // Hunts for Zip Codes (State + 5 digits) and grabs the 3 lines preceding it.
-        let addressBlocks = [];
-        let currentBlock = [];
-        for (let i = 0; i < lines.length; i++) {
-            let line = lines[i];
-            // Filter out noise that breaks addresses
-            if (!line.includes("Apptment") && !line.includes("Ready Date") && !line.includes("PO:") && line.trim() !== "") {
-                currentBlock.push(line);
-            }
-            // Trigger: Found a Zip Code
-            if (/[A-Z]{2}\s+\d{5}/.test(line)) {
-                let addr = currentBlock.slice(Math.max(currentBlock.length - 3, 0)).join('\n');
-                addr = addr.replace(/(Shipper Information:|Consignee Information:|Address:)/ig, '').trim();
-                addressBlocks.push(addr);
-                currentBlock = []; // Reset for next address
-            }
-        }
-        
-        if (addressBlocks.length >= 1) pAddr = addressBlocks[0];
-        if (addressBlocks.length >= 2) dAddr = addressBlocks[1];
-
-        // --- 2. CHRONOLOGICAL DATE & TIME EXTRACTION ---
-        // Matches "8/4/2026 8:00 AM-12:00 PM" regardless of pipe '|' separators
-        const datetimeRegex = /\b(\d{1,2}\/\d{1,2}\/\d{2,4})\b(?:[\s|]*((?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?(?:\s*-\s*(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?)?))?/g;
-        let matches = [...fullText.matchAll(datetimeRegex)];
-        let validDatetimes = [];
-        
-        matches.forEach(m => {
-            // Ignore system generated dates
-            if (!m.input.substring(Math.max(0, m.index - 15), m.index).includes("Generated")) {
-                validDatetimes.push({ date: m[1], time: m[2] ? m[2].replace(/\|/g, '').trim() : "" });
-            }
-        });
-
-        // Deduplicate Appt/Ready dates that are identical
-        const uniqueDT = validDatetimes.filter((v,i,a) => a.findIndex(t => (t.date === v.date && t.time === v.time)) === i);
-
-        if (uniqueDT.length > 0) {
-            pDate = uniqueDT[0].date;
-            pTime = uniqueDT[0].time;
-        }
-        if (uniqueDT.length > 1) {
-            dDate = uniqueDT[1].date;
-            dTime = uniqueDT[1].time;
-        }
-
-        // --- 3. COMMODITY EXTRACTION ---
-        // Hunts specifically for item lists bounded by tables or weights
-        const commMatch = fullText.match(/\|\s*([A-Za-z\s]+)\s*\|\s*[\d,]{3,}\b/);
-        if (commMatch && !commMatch[1].includes("Pallet")) {
-            comm = commMatch[1].trim();
-        } else {
-            // Fallback for "List of Items | JUICE | 43,014"
-            const fallback = fullText.match(/(?:Pallet|Pieces).*?\|\s*([A-Za-z\s]+)\s*\|/i);
-            if (fallback) comm = fallback[1].trim();
-        }
-
-        // --- 4. TEMPERATURE EXTRACTION ---
-        const tempMatch = fullText.match(/Temperature:\s*(\d{2,3})/i);
-        if (tempMatch) tmp = tempMatch[1] + "F";
-        else if (/reefer/i.test(fullText)) tmp = "REEFER";
-        else tmp = "DRY";
-
-        // --- 5. PU# / LOAD # EXTRACTION ---
-        const loadMatch = fullText.match(/(?:Load #|PO:|Reference #|PO)\s*[:#]?\s*([A-Z0-9/-]+)/i);
-        if (loadMatch) pu = loadMatch[1];
-
-
-        // --- APPLY TO UI STATE ---
-        setPickupDate(pDate);
-        setPickupTime(pTime);
-        setPickupAddress(pAddr);
-        setDrops([{ id: Date.now(), date: dDate, time: dTime, address: dAddr }]);
-        setTemp(tmp);
-        setCommodity(comm);
-        setPuNumber(pu);
-    };
-
     // ==========================================
-    // EXISTING APP LOGIC
+    // STANDARD APP LOGIC
     // ==========================================
     const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
     const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
@@ -218,7 +115,6 @@ export default function LoadDispatchPro() {
 
     const generateDispatch = () => {
         let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
-        
         if (commodity.trim() !== "") res += `COMMODITY: ${commodity.trim().toUpperCase()}\n`;
         res += `PU# ${puNumber}\n`;
         if (temp.toUpperCase() !== "DRY") res += `TEMP: ${temp.toUpperCase()}\n`;
@@ -239,16 +135,12 @@ export default function LoadDispatchPro() {
         res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
 
         setOutput(res);
-        setTimeout(() => {
-            outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 100);
+        setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     };
 
     const copyOutput = () => {
         if (!output) return;
-        navigator.clipboard.writeText(output).then(() => {
-            toast.success("Dispatch copied to clipboard!");
-        });
+        navigator.clipboard.writeText(output).then(() => toast.success("Dispatch copied to clipboard!"));
     };
 
     const resetForm = () => {
@@ -261,94 +153,6 @@ export default function LoadDispatchPro() {
         }
     };
 
-    const saveFormat = () => {
-        const formatName = window.prompt("Enter Dispatch Format Name:");
-        if (!formatName) return;
-
-        const dropsData = drops.map(d => ({ dropAddress: d.address }));
-        const data = {
-            name: formatName, pickupAddress, drops: dropsData, dropAddress: drops[0]?.address || "",
-            commodity, temp, checkIn: selectedCheckIn, route: selectedRoute
-        };
-
-        let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
-        localFormats.push(data);
-        localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
-        setSavedFormats(localFormats);
-
-        const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
-        const a = document.createElement("a");
-        const url = URL.createObjectURL(blob);
-        a.href = url; 
-        a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
-        a.click();
-        
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success("Format saved successfully!");
-    };
-
-    const applyFormat = (data) => {
-        setPickupAddress(data.pickupAddress || "");
-        setCommodity(data.commodity || "");
-        setTemp(data.temp || "");
-
-        if (data.drops && data.drops.length > 0) {
-            const newDrops = data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" }));
-            setDrops(newDrops);
-        } else if (data.dropAddress) {
-            setDrops([{ id: Date.now(), date: "", time: "", address: data.dropAddress }]);
-        } else {
-            setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
-        }
-
-        if (data.checkIn) {
-            if (!checkInLocs.includes(data.checkIn)) {
-                const newLocs = [...checkInLocs, data.checkIn];
-                setCheckInLocs(newLocs);
-                localStorage.setItem('saved_locs', JSON.stringify(newLocs));
-            }
-            setSelectedCheckIn(data.checkIn);
-        }
-        
-        if (data.route) {
-            if (!routes.includes(data.route)) {
-                const newRoutes = [...routes, data.route];
-                setRoutes(newRoutes);
-                localStorage.setItem('saved_rts', JSON.stringify(newRoutes));
-            }
-            setSelectedRoute(data.route);
-        }
-        toast.success(`Loaded format: ${data.name || 'File'}`);
-    };
-
-    const deleteFormat = (e, index) => {
-        e.stopPropagation();
-        const formatName = savedFormats[index].name;
-        if (window.confirm(`Delete "${formatName}" shortcut?`)) {
-            const updated = [...savedFormats];
-            updated.splice(index, 1);
-            setSavedFormats(updated);
-            localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
-            toast.success("Format deleted");
-        }
-    };
-
-    const handleFileUpload = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            try {
-                const d = JSON.parse(ev.target.result);
-                applyFormat(d);
-            } catch (err) {
-                toast.error("Invalid format file");
-            }
-        };
-        reader.readAsText(file);
-        e.target.value = null; 
-    };
-
     return (
         <>
         <Head>
@@ -356,7 +160,7 @@ export default function LoadDispatchPro() {
             <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
 
-            {/* ROBUST AI UPLOAD MODAL */}
+            {/* LOCAL AI UPLOAD MODAL */}
             <AnimatePresence>
                 {isAiModalOpen && (
                     <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
@@ -373,8 +177,8 @@ export default function LoadDispatchPro() {
                             
                             <div className={styles.aiModalHeader}>
                                 <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
-                                <h2>Smart PDF Extraction</h2>
-                                <p>Upload any Rate Confirmation PDF. Our local NLP engine will automatically map out the addresses, dates, and specs.</p>
+                                <h2>Local NLP Rate Con Scanner</h2>
+                                <p>Upload any Rate Confirmation PDF. Our secure local engine will map out addresses, dates, and specs without sending data to the cloud.</p>
                             </div>
 
                             {aiState === "idle" && (
@@ -385,15 +189,14 @@ export default function LoadDispatchPro() {
                                     onDrop={(e) => {
                                         e.preventDefault();
                                         setIsDragging(false);
-                                        const file = e.dataTransfer.files[0];
-                                        processRateConPDF(file);
+                                        handlePdfUpload(e.dataTransfer.files[0]);
                                     }}
                                 >
                                     <input 
                                         type="file" 
                                         accept="application/pdf" 
                                         className={styles.hiddenFile} 
-                                        onChange={(e) => processRateConPDF(e.target.files[0])}
+                                        onChange={(e) => handlePdfUpload(e.target.files[0])}
                                         id="pdf-upload"
                                     />
                                     <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
@@ -408,7 +211,7 @@ export default function LoadDispatchPro() {
                                 <div className={styles.aiProcessingState}>
                                     <div className={styles.scanSpinner}></div>
                                     <h3 className={styles.aiPulseText}>
-                                        {aiState === "reading" ? "Decrypting PDF Layers..." : "Mapping Contextual Logistics Data..."}
+                                        {aiState === "reading" ? "Mapping Spatial Document Coordinates..." : "Running Heuristics Dictionary..."}
                                     </h3>
                                     <div className={styles.aiTerminal}>
                                         <div className={styles.laserLine}></div>
@@ -421,7 +224,6 @@ export default function LoadDispatchPro() {
                 )}
             </AnimatePresence>
 
-
             <div className={styles.container}>
                 <div className={styles.pageHeaderGroup}>
                     <h1 className={styles.pageTitle}>
@@ -429,7 +231,6 @@ export default function LoadDispatchPro() {
                         Load Dispatch Information
                     </h1>
                     
-                    {/* NEW AI MAGIC BUTTON */}
                     <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
                         <span className="material-icons-round">auto_awesome</span>
                         Auto-Fill via PDF
@@ -536,36 +337,7 @@ export default function LoadDispatchPro() {
                 <div className={styles.buttonGroup}>
                     <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
                     <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
-                    <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
-                    <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                     <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
-                    
-                    <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFileUpload} />
-                </div>
-
-                <div className={styles.savedFormatsSection}>
-                    <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
-                    <div className={styles.formatsContainer}>
-                        {savedFormats.length === 0 ? (
-                            <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
-                        ) : (
-                            savedFormats.map((format, index) => {
-                                const dropsPreview = format.drops && format.drops.length > 1 
-                                    ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
-                                    : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
-                                
-                                const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
-
-                                return (
-                                    <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
-                                        <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
-                                        <span>{format.name}</span>
-                                        <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
                 </div>
 
                 {output && (
