@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
+import { motion, AnimatePresence } from 'framer-motion';
+import EnterpriseRateConEngine from '../components/RateConParser';
 import styles from '../styles/NewLoad.module.css';
 
 export default function NewLoad() {
@@ -28,6 +30,11 @@ export default function NewLoad() {
     // UI Feedback
     const [toast, setToast] = useState({ show: false, message: "", type: "success" });
 
+    // AI Modal State
+    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+    const [aiState, setAiState] = useState("idle"); 
+    const [isDragging, setIsDragging] = useState(false);
+
     // Initialization
     useEffect(() => {
         setSavedFormats(JSON.parse(localStorage.getItem("saved_load_formats")) || []);
@@ -38,18 +45,61 @@ export default function NewLoad() {
         setTimeout(() => setToast({ show: false, message, type }), 3000);
     };
 
+    // --- HELPER: GET DAY OF WEEK ---
+    const getDayName = (dateString) => {
+        if (!dateString) return "";
+        const date = new Date(dateString);
+        if (isNaN(date)) return "";
+        return date.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    };
+
+    // --- AI / PDF LOGIC ---
+    const handlePdfUpload = async (file) => {
+        if (!file || file.type !== "application/pdf") {
+            showToast("Please upload a valid PDF.", "error");
+            return;
+        }
+
+        setAiState("analyzing");
+        
+        try {
+            const parsedData = await EnterpriseRateConEngine.parse(file);
+
+            // Map AI output to NewLoad state
+            setBrokerLoad(parsedData.puNumber || "");
+            setFromLocation(parsedData.pickupAddress || "");
+            setPuDate(parsedData.pickupDate || "");
+            setPuTime(parsedData.pickupTime || "");
+            setTemp(parsedData.temp || "");
+            
+            // Handle drops
+            if (parsedData.drops && parsedData.drops.length > 0) {
+                setDelDate(parsedData.drops[0].date || "");
+                setDelTime(parsedData.drops[0].time || "");
+                setDelDay(getDayName(parsedData.drops[0].date));
+                
+                const mappedDestinations = parsedData.drops.map((drop, idx) => ({
+                    id: Date.now() + idx,
+                    value: drop.address || ""
+                }));
+                setDestinations(mappedDestinations);
+            }
+
+            setIsAiModalOpen(false);
+            setAiState("idle");
+            showToast("Rate Con Scanned successfully!");
+
+        } catch (error) {
+            console.error("Parser Error:", error);
+            showToast("Failed to parse document. You can fill manually.", "error");
+            setAiState("idle");
+        }
+    };
+
     // --- MULTI-DROP LOGIC ---
-    const addDestination = () => {
-        setDestinations([...destinations, { id: Date.now(), value: "" }]);
-    };
-
-    const removeDestination = (idToRemove) => {
-        setDestinations(destinations.filter(dest => dest.id !== idToRemove));
-    };
-
-    const updateDestination = (id, val) => {
-        setDestinations(destinations.map(dest => dest.id === id ? { ...dest, value: val } : dest));
-    };
+    const addDestination = () => setDestinations([...destinations, { id: Date.now(), value: "" }]);
+    const removeDestination = (idToRemove) => setDestinations(destinations.filter(dest => dest.id !== idToRemove));
+    const updateDestination = (id, val) => setDestinations(destinations.map(dest => dest.id === id ? { ...dest, value: val } : dest));
 
     // --- ENGINE LOGIC ---
     const handleGenerate = () => {
@@ -66,8 +116,6 @@ export default function NewLoad() {
             }
         });
 
-        // Tab-separated string specifically for pasting to sheets
-        // Status, Truck, Driver, Trailer are explicitly empty strings
         const rawTab = [
             brokerLoad.trim(), 
             broker.trim().toUpperCase(), 
@@ -85,16 +133,9 @@ export default function NewLoad() {
         setClipboardRawData(rawTab);
         
         setGeneratedData({
-            brokerLoad,
-            broker: broker.toUpperCase(),
-            rate,
-            routeString,
-            puDate,
-            puTime: puTime.toUpperCase(),
-            delDate,
-            delDay: delDay.toUpperCase(),
-            delTime: delTime.toUpperCase(),
-            temp: temp.toUpperCase()
+            brokerLoad, broker: broker.toUpperCase(), rate, routeString,
+            puDate, puTime: puTime.toUpperCase(), delDate, delDay: delDay.toUpperCase(),
+            delTime: delTime.toUpperCase(), temp: temp.toUpperCase()
         });
 
         showToast("String generated successfully!");
@@ -116,8 +157,7 @@ export default function NewLoad() {
             setFromLocation(""); setPuDate(""); setPuTime("");
             setDelDate(""); setDelDay(""); setDelTime("");
             setDestinations([{ id: Date.now(), value: "" }]);
-            setGeneratedData(null);
-            setClipboardRawData("");
+            setGeneratedData(null); setClipboardRawData("");
         }
     };
 
@@ -127,37 +167,22 @@ export default function NewLoad() {
         if (!formatName) return; 
 
         const toLocs = destinations.map(dest => dest.value.trim().toUpperCase());
-
-        const data = {
-            name: formatName,
-            broker: broker.toUpperCase(),
-            rate,
-            from: fromLocation.toUpperCase(),
-            tos: toLocs,
-            temp: temp.toUpperCase()
-        };
+        const data = { name: formatName, broker: broker.toUpperCase(), rate, from: fromLocation.toUpperCase(), tos: toLocs, temp: temp.toUpperCase() };
 
         let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
         localFormats.push(data);
-        
         localStorage.setItem("saved_load_formats", JSON.stringify(localFormats));
         setSavedFormats(localFormats);
         showToast("Format saved successfully!");
     };
 
     const applyFormat = (data) => {
-        setBroker(data.broker || "");
-        setRate(data.rate || "");
-        setFromLocation(data.from || "");
-        setTemp(data.temp || "");
-        
+        setBroker(data.broker || ""); setRate(data.rate || ""); setFromLocation(data.from || ""); setTemp(data.temp || "");
         if (data.tos && data.tos.length > 0) {
-            const loadedDestinations = data.tos.map(loc => ({ id: Date.now() + Math.random(), value: loc }));
-            setDestinations(loadedDestinations);
+            setDestinations(data.tos.map(loc => ({ id: Date.now() + Math.random(), value: loc })));
         } else {
             setDestinations([{ id: Date.now(), value: "" }]);
         }
-        
         showToast(`Loaded format: ${data.name}`);
     };
 
@@ -177,14 +202,83 @@ export default function NewLoad() {
         <>
         <Head>
             <title>New Load</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-box-rounded.svg?color=%23007aff" />
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-box-rounded.svg?color=%23007aff" />
         </Head>
+
+        {/* AI UPLOAD MODAL */}
+        <AnimatePresence>
+            {isAiModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
+                    <motion.div 
+                        className={styles.aiModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                    >
+                        <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}>
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        
+                        <div className={styles.aiModalHeader}>
+                            <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
+                            <h2>Smart PDF Extraction</h2>
+                            <p>Upload a Rate Confirmation. Our engine will map the load specs directly into the spreadsheet fields.</p>
+                        </div>
+
+                        {aiState === "idle" && (
+                            <div 
+                                className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
+                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(false);
+                                    handlePdfUpload(e.dataTransfer.files[0]);
+                                }}
+                            >
+                                <input 
+                                    type="file" accept="application/pdf" className={styles.hiddenFile} 
+                                    onChange={(e) => handlePdfUpload(e.target.files[0])} id="pdf-upload"
+                                />
+                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
+                                    <span className="material-icons-round">upload_file</span>
+                                    <h3>Drag & Drop Rate Con (PDF)</h3>
+                                    <p>or click to browse your files</p>
+                                </label>
+                            </div>
+                        )}
+
+                        {aiState !== "idle" && (
+                            <div className={styles.aiProcessingState}>
+                                <div className={styles.scanSpinner}></div>
+                                <h3 className={styles.aiPulseText}>
+                                    {aiState === "reading" ? "Decrypting PDF Layers..." : "Mapping Contextual Logistics Data..."}
+                                </h3>
+                                <div className={styles.aiTerminal}>
+                                    <div className={styles.laserLine}></div>
+                                    <pre>SCANNING BROKER DOCUMENT...{"\n"}EXTRACTING DATES & TIMES...{"\n"}MAPPING DESTINATIONS...</pre>
+                                </div>
+                            </div>
+                        )}
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
+
         <div className={styles.pageWrapper}>
             <div className={styles.container}>
-                <h1 className={styles.pageTitle}>
-                    <span className={`material-icons-round ${styles.icon}`}>post_add</span>
-                    Load Entry Pro
-                </h1>
+                
+                <div className={styles.pageHeaderGroup}>
+                    <h1 className={styles.pageTitle}>
+                        <span className={`material-icons-round ${styles.icon}`}>post_add</span>
+                        Load Entry Pro
+                    </h1>
+                    <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                        <span className="material-icons-round">auto_awesome</span>
+                        Auto-Fill via PDF
+                    </button>
+                </div>
 
                 <div className={styles.formRow}>
                     {/* Col 1: Basic Details */}
@@ -258,7 +352,10 @@ export default function NewLoad() {
 
                         <div className={styles.formGroup}>
                             <label className={styles.label}>Del Date</label>
-                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={delDate} onChange={(e) => setDelDate(e.target.value)} />
+                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={delDate} onChange={(e) => {
+                                setDelDate(e.target.value);
+                                setDelDay(getDayName(e.target.value)); // Auto-update day when typing
+                            }} />
                         </div>
                         <div className={styles.gridCols2}>
                             <div className={styles.formGroup}>
