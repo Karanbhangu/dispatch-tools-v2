@@ -40,7 +40,7 @@ export default function LoadDispatchPro() {
     }, []);
 
     // ==========================================
-    // EXECUTE LOCAL RATE CON PARSER
+    // LOCAL AI PDF PARSER INTEGRATION
     // ==========================================
     const handlePdfUpload = async (file) => {
         if (!file || file.type !== "application/pdf") {
@@ -51,12 +51,11 @@ export default function LoadDispatchPro() {
         setAiState("reading");
 
         try {
-            // Send file to our massive local parser engine
+            // Send file to our local parser engine
             const parsedData = await RateConParser.parse(file);
 
             setAiState("analyzing");
 
-            // Simulate processing time for UX, then apply data
             setTimeout(() => {
                 setPickupDate(parsedData.pickupDate || "");
                 setPickupTime(parsedData.pickupTime || "");
@@ -83,7 +82,7 @@ export default function LoadDispatchPro() {
     };
 
     // ==========================================
-    // STANDARD APP LOGIC
+    // DROPS & OPTIONS HANDLERS
     // ==========================================
     const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
     const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
@@ -113,8 +112,12 @@ export default function LoadDispatchPro() {
         }
     };
 
+    // ==========================================
+    // DISPATCH GENERATION & FORMAT SAVING
+    // ==========================================
     const generateDispatch = () => {
         let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
+        
         if (commodity.trim() !== "") res += `COMMODITY: ${commodity.trim().toUpperCase()}\n`;
         res += `PU# ${puNumber}\n`;
         if (temp.toUpperCase() !== "DRY") res += `TEMP: ${temp.toUpperCase()}\n`;
@@ -135,12 +138,16 @@ export default function LoadDispatchPro() {
         res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
 
         setOutput(res);
-        setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+        setTimeout(() => {
+            outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 100);
     };
 
     const copyOutput = () => {
         if (!output) return;
-        navigator.clipboard.writeText(output).then(() => toast.success("Dispatch copied to clipboard!"));
+        navigator.clipboard.writeText(output).then(() => {
+            toast.success("Dispatch copied to clipboard!");
+        });
     };
 
     const resetForm = () => {
@@ -151,6 +158,101 @@ export default function LoadDispatchPro() {
             setSelectedCheckIn(""); setSelectedRoute("");
             setOutput("");
         }
+    };
+
+    const saveFormat = () => {
+        const formatName = window.prompt("Enter Dispatch Format Name:");
+        if (!formatName) return;
+
+        const dropsData = drops.map(d => ({ dropAddress: d.address }));
+
+        const data = {
+            name: formatName,
+            pickupAddress,
+            drops: dropsData,
+            dropAddress: drops[0]?.address || "",
+            commodity,
+            temp,
+            checkIn: selectedCheckIn,
+            route: selectedRoute
+        };
+
+        let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
+        localFormats.push(data);
+        localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
+        setSavedFormats(localFormats);
+
+        const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url; 
+        a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
+        a.click();
+        
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast.success("Format saved successfully!");
+    };
+
+    const applyFormat = (data) => {
+        setPickupAddress(data.pickupAddress || "");
+        setCommodity(data.commodity || "");
+        setTemp(data.temp || "");
+
+        if (data.drops && data.drops.length > 0) {
+            const newDrops = data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" }));
+            setDrops(newDrops);
+        } else if (data.dropAddress) {
+            setDrops([{ id: Date.now(), date: "", time: "", address: data.dropAddress }]);
+        } else {
+            setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
+        }
+
+        if (data.checkIn) {
+            if (!checkInLocs.includes(data.checkIn)) {
+                const newLocs = [...checkInLocs, data.checkIn];
+                setCheckInLocs(newLocs);
+                localStorage.setItem('saved_locs', JSON.stringify(newLocs));
+            }
+            setSelectedCheckIn(data.checkIn);
+        }
+        
+        if (data.route) {
+            if (!routes.includes(data.route)) {
+                const newRoutes = [...routes, data.route];
+                setRoutes(newRoutes);
+                localStorage.setItem('saved_rts', JSON.stringify(newRoutes));
+            }
+            setSelectedRoute(data.route);
+        }
+        toast.success(`Loaded format: ${data.name || 'File'}`);
+    };
+
+    const deleteFormat = (e, index) => {
+        e.stopPropagation();
+        const formatName = savedFormats[index].name;
+        if (window.confirm(`Delete "${formatName}" shortcut?`)) {
+            const updated = [...savedFormats];
+            updated.splice(index, 1);
+            setSavedFormats(updated);
+            localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
+            toast.success("Format deleted");
+        }
+    };
+
+    const handleFileUpload = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const d = JSON.parse(ev.target.result);
+                applyFormat(d);
+            } catch (err) {
+                toast.error("Invalid format file");
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = null; 
     };
 
     return (
@@ -337,7 +439,37 @@ export default function LoadDispatchPro() {
                 <div className={styles.buttonGroup}>
                     <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
                     <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
+                    <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
+                    <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                     <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
+                    
+                    {/* INVISIBLE FILE INPUT: Explicit inline styling forces it to stay hidden */}
+                    <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFileUpload} />
+                </div>
+
+                <div className={styles.savedFormatsSection}>
+                    <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
+                    <div className={styles.formatsContainer}>
+                        {savedFormats.length === 0 ? (
+                            <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
+                        ) : (
+                            savedFormats.map((format, index) => {
+                                const dropsPreview = format.drops && format.drops.length > 1 
+                                    ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
+                                    : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
+                                
+                                const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
+
+                                return (
+                                    <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
+                                        <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
+                                        <span>{format.name}</span>
+                                        <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
                 </div>
 
                 {output && (
