@@ -54,7 +54,6 @@ export default function LoadDispatchPro() {
         setAiState("analyzing");
         
         try {
-            // Run our massive new engine
             const parsedData = await EnterpriseRateConEngine.parse(file);
 
             setPickupDate(parsedData.pickupDate || "");
@@ -69,7 +68,6 @@ export default function LoadDispatchPro() {
             setPuNumber(parsedData.puNumber || "");
             setTemp(parsedData.temp || "");
 
-            // Transition to Split Screen Viewer
             const fileUrl = URL.createObjectURL(file);
             setPdfUrl(fileUrl);
             setIsAiModalOpen(false);
@@ -128,11 +126,8 @@ export default function LoadDispatchPro() {
         res += `\n\n`;
 
         drops.forEach((drop, index) => {
-            if (drops.length === 1) {
-                res += `Drop: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
-            } else {
-                res += `Drop ${index + 1}: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
-            }
+            const dropLabel = drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
+            res += `${dropLabel}: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
         });
 
         res += `*CHECK IN: ${selectedCheckIn.toUpperCase()}*\n\n`;
@@ -164,22 +159,35 @@ export default function LoadDispatchPro() {
     const saveFormat = () => {
         const formatName = window.prompt("Enter Dispatch Format Name:");
         if (!formatName) return;
+        
         const dropsData = drops.map(d => ({ dropAddress: d.address }));
-        const data = { name: formatName, pickupAddress, drops: dropsData, dropAddress: drops[0]?.address || "", commodity, temp, checkIn: selectedCheckIn, route: selectedRoute };
+        const data = { 
+            name: formatName, pickupAddress, drops: dropsData, 
+            dropAddress: drops[0]?.address || "", commodity, temp, 
+            checkIn: selectedCheckIn, route: selectedRoute 
+        };
+        
         let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
         localFormats.push(data);
         localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
         setSavedFormats(localFormats);
+        
         const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
         const a = document.createElement("a");
         const url = URL.createObjectURL(blob);
-        a.href = url; a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; a.click();
+        a.href = url; 
+        a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
+        a.click();
+        
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast.success("Format saved successfully!");
     };
 
     const applyFormat = (data) => {
-        setPickupAddress(data.pickupAddress || ""); setCommodity(data.commodity || ""); setTemp(data.temp || "");
+        setPickupAddress(data.pickupAddress || ""); 
+        setCommodity(data.commodity || ""); 
+        setTemp(data.temp || "");
+        
         if (data.drops && data.drops.length > 0) {
             setDrops(data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" })));
         } else if (data.dropAddress) {
@@ -187,17 +195,21 @@ export default function LoadDispatchPro() {
         } else {
             setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
         }
+        
         if (data.checkIn) {
             if (!checkInLocs.includes(data.checkIn)) {
                 const newLocs = [...checkInLocs, data.checkIn];
-                setCheckInLocs(newLocs); localStorage.setItem('saved_locs', JSON.stringify(newLocs));
+                setCheckInLocs(newLocs); 
+                localStorage.setItem('saved_locs', JSON.stringify(newLocs));
             }
             setSelectedCheckIn(data.checkIn);
         }
+        
         if (data.route) {
             if (!routes.includes(data.route)) {
                 const newRoutes = [...routes, data.route];
-                setRoutes(newRoutes); localStorage.setItem('saved_rts', JSON.stringify(newRoutes));
+                setRoutes(newRoutes); 
+                localStorage.setItem('saved_rts', JSON.stringify(newRoutes));
             }
             setSelectedRoute(data.route);
         }
@@ -208,23 +220,34 @@ export default function LoadDispatchPro() {
         e.stopPropagation();
         const formatName = savedFormats[index].name;
         if (window.confirm(`Delete "${formatName}" shortcut?`)) {
-            const updated = [...savedFormats]; updated.splice(index, 1);
-            setSavedFormats(updated); localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
+            const updated = [...savedFormats]; 
+            updated.splice(index, 1);
+            setSavedFormats(updated); 
+            localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
             toast.success("Format deleted");
         }
     };
 
     const handleFormatUpload = (e) => {
-        const file = e.target.files[0]; if (!file) return;
+        const file = e.target.files[0]; 
+        if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { toast.error("Invalid format file"); } };
-        reader.readAsText(file); e.target.value = null; 
+        reader.onload = (ev) => { 
+            try { 
+                applyFormat(JSON.parse(ev.target.result)); 
+            } catch (err) { 
+                toast.error("Invalid format file"); 
+            } 
+        };
+        reader.readAsText(file); 
+        e.target.value = null; 
     };
 
     return (
         <>
         <Head>
             <title>Load Dispatch | Dispatch Pro</title>
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
 
         {/* AI UPLOAD MODAL */}
@@ -316,7 +339,6 @@ export default function LoadDispatchPro() {
                             {pdfUrl ? "Verify Details" : "Load Dispatch Information"}
                         </h1>
                         
-                        {/* Only show AI button if PDF isn't already loaded */}
                         {!pdfUrl && (
                             <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
                                 <span className="material-icons-round">auto_awesome</span>
