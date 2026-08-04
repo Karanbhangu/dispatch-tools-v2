@@ -2,7 +2,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export default async function handler(req, res) {
-    // 1. Block unauthorized request types
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
@@ -13,19 +12,20 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'No OCR text provided' });
     }
 
-    // 2. Explicitly check if the API key exists
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-        console.error("❌ BACKEND ERROR: GEMINI_API_KEY is missing from .env.local!");
+        console.error("❌ BACKEND ERROR: GEMINI_API_KEY is missing from environment variables!");
         return res.status(500).json({ error: 'API Key missing on server.' });
     }
 
     try {
         console.log("✅ Backend received OCR text, sending to Gemini AI...");
-        
-        // Initialize the API securely inside the handler
         const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+        // Model fallback list to ensure 100% uptime across API tiers
+        const modelNames = ["gemini-1.5-flash", "gemini-2.0-flash", "gemini-1.5-pro"];
+        let result = null;
+        let lastError = null;
 
         const prompt = `
         You are a senior logistics dispatcher and an enterprise data extraction AI.
@@ -60,19 +60,35 @@ export default async function handler(req, res) {
         ${ocrText}
         `;
 
-        const result = await model.generateContent(prompt);
+        // Iterate through valid model aliases until one responds
+        for (const name of modelNames) {
+            try {
+                const model = genAI.getGenerativeModel({ model: name });
+                result = await model.generateContent(prompt);
+                if (result) {
+                    console.log(`✅ Gemini successfully generated response using model: ${name}`);
+                    break;
+                }
+            } catch (err) {
+                lastError = err;
+                console.warn(`⚠️ Model ${name} failed (${err.message}). Trying next fallback...`);
+            }
+        }
+
+        if (!result) {
+            throw lastError || new Error("All model fallbacks failed.");
+        }
+
         let rawResponse = result.response.text();
 
-        // Aggressive sanitization
+        // Sanitize response formatting
         rawResponse = rawResponse.replace(/```json/gi, '').replace(/```/g, '').trim();
         
         const parsedData = JSON.parse(rawResponse);
-        console.log("✅ Gemini successfully parsed the data.");
         
         return res.status(200).json(parsedData);
 
     } catch (error) {
-        // THIS IS THE MONEY LOG: It will print the exact Google API error in your terminal
         console.error("❌ BACKEND AI CRASH:", error.message || error);
         return res.status(500).json({ error: 'Failed to process document through AI Engine.' });
     }
