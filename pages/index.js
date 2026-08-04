@@ -314,26 +314,26 @@ export default function LoadDispatchPro() {
         {/* DYNAMIC LAYOUT WRAPPER */}
         <div className={pdfUrl ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: NATIVE 50/50 PDF PANE WITH TOOLBAR */}
+            {/* LEFT: 40% PDF WINDOW WIDGET WITH ZOOM=125 */}
             {pdfUrl && (
                 <div className={styles.pdfPaneWrapper}>
-                    <div className={styles.paneHeader}>
-                        <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
-                        <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
-                            <span className="material-icons-round">close</span>
-                        </button>
-                    </div>
-                    <div className={styles.iframeContainer}>
-                        {/* toolbar=1 enables zoom controls */}
-                        <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                    <div className={styles.pdfWidgetCard}>
+                        <div className={styles.paneHeader}>
+                            <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
+                            <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+                        <div className={styles.iframeContainer}>
+                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&zoom=125`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                        </div>
                     </div>
                 </div>
             )}
 
-            {/* RIGHT/CENTER: THE FORM */}
+            {/* RIGHT/CENTER: THE WIDE FORM (60%) */}
             <div className={pdfUrl ? styles.formPane : styles.fullWidthPane}>
-                {/* Apply splitModeActive class dynamically to stack columns vertically */}
-                <div className={`${styles.container} ${pdfUrl ? styles.splitModeActive : ''}`}>
+                <div className={pdfUrl ? styles.splitFormContainer : styles.container}>
                     
                     <div className={styles.pageHeaderGroup}>
                         <h1 className={styles.pageTitle}>
