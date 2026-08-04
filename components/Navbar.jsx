@@ -13,41 +13,41 @@ const NAV_ITEMS = [
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- LIGHTNING-FAST, PURPOSEFUL HOVER PHYSICS ---
+// --- SINGLE-RUN, LIGHTNING-FAST HOVER PHYSICS ---
 const navIconVariants = {
     home: {
         idle: { scale: 1, y: 0 },
-        // Pushes down like a physical button, then pops up
+        // Single quick press and pop
         hover: { scale: [1, 0.8, 1.15, 1], y: [0, 2, -2, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     add_box: {
         idle: { scale: 1 },
-        // Drops in / expands quickly
+        // Single quick drop/expand
         hover: { scale: [1, 1.25, 0.9, 1], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     local_shipping: {
         idle: { x: 0, rotate: 0 },
-        // Drives forward quickly, tilts, and hits the brakes
+        // Single drive forward and brake
         hover: { x: [0, 4, -1, 0], rotate: [0, 5, -5, 0], transition: { duration: 0.4, ease: "easeInOut" } }
     },
     route: {
         idle: { x: 0, y: 0 },
-        // Quick zigzag to mimic mapping a route
+        // Single quick zigzag
         hover: { y: [0, -3, 2, 0], x: [0, 3, -2, 0], transition: { duration: 0.4, ease: "easeInOut" } }
     },
     edit_note: {
         idle: { rotate: 0, x: 0 },
-        // Very fast back-and-forth scribble
+        // Single fast scribble
         hover: { rotate: [0, -15, 15, -10, 0], x: [0, 2, -2, 1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     draw: {
         idle: { x: 0, y: 0 },
-        // One fast, sharp signature swipe
+        // Single sharp signature swipe
         hover: { x: [0, 6, -2, 3, 0], y: [0, -4, 2, -1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     }
 };
 
-// --- HIGH-SPEED ANIMATED TRUCK LOGO ---
+// --- SINGLE-RUN ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
@@ -57,8 +57,8 @@ const AnimatedTruckLogo = () => {
                 <motion.g 
                     variants={{
                         idle: { y: 0, x: 0, rotate: 0 },
-                        // Violent, fast engine revving when hovered
-                        hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } 
+                        // One single, powerful rev forward
+                        hover: { y: [0, -1.5, 1, 0], x: [0, 3, -1, 0], rotate: [0, -3, 2, 0], transition: { duration: 0.4, ease: "easeInOut" } } 
                     }} 
                     style={{ transformOrigin: "bottom left" }}
                 >
@@ -71,20 +71,24 @@ const AnimatedTruckLogo = () => {
                 <motion.g 
                     variants={{ 
                         idle: { x: 0 },
-                        hover: { x: 1.5, transition: { duration: 0.1 } } 
+                        hover: { x: [0, 3, -1, 0], transition: { duration: 0.4, ease: "easeInOut" } } 
                     }}
                 >
                     <circle cx="5" cy="17" r="2.2" />
                     <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
 
-                {/* Extremely Fast Speed Lines */}
-                <motion.g 
-                    variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
-                >
-                    <motion.line x1="-3" y1="7" x2="2" y2="7" animate={{ x: [0, -16], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.2, ease: "linear" }} />
-                    <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -20], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.15, delay: 0.1, ease: "linear" }} />
-                    <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.25, delay: 0.05, ease: "linear" }} />
+                {/* Speed Lines that fire exactly ONCE on hover */}
+                <motion.g variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}>
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" 
+                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -16], opacity: [0, 1, 0], transition: { duration: 0.35, ease: "easeOut" } } }} 
+                    />
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" 
+                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -20], opacity: [0, 1, 0], transition: { duration: 0.35, delay: 0.05, ease: "easeOut" } } }} 
+                    />
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" 
+                        variants={{ idle: { x: 0, opacity: 0 }, hover: { x: [0, -14], opacity: [0, 1, 0], transition: { duration: 0.35, delay: 0.1, ease: "easeOut" } } }} 
+                    />
                 </motion.g>
 
             </svg>
@@ -177,7 +181,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
                                         )}
                                         
-                                        {/* PURPOSEFUL HOVER ICON */}
+                                        {/* SINGLE-RUN PURPOSEFUL HOVER ICON */}
                                         <motion.span 
                                             className={`material-icons-round ${styles.islandIcon}`}
                                             variants={navIconVariants[item.icon]}
