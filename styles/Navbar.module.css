@@ -56,6 +56,7 @@
 }
 .islandIcon { font-size: 20px !important; z-index: 2; position: relative; }
 
+/* THE WIDTH FIX: Explicitly control the text wrapper overflow */
 .labelWrapper { overflow: hidden; display: flex; align-items: center; white-space: nowrap; z-index: 2; position: relative; }
 .islandLabel { font-size: 0.9rem; font-weight: 600; padding-left: 10px; display: block; }
 
