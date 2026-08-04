@@ -314,7 +314,7 @@ export default function LoadDispatchPro() {
         {/* DYNAMIC LAYOUT WRAPPER */}
         <div className={pdfUrl ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: 40% PDF WINDOW WIDGET WITH ZOOM=125 */}
+            {/* LEFT: 42% STICKY PDF WINDOW WIDGET */}
             {pdfUrl && (
                 <div className={styles.pdfPaneWrapper}>
                     <div className={styles.pdfWidgetCard}>
@@ -325,13 +325,14 @@ export default function LoadDispatchPro() {
                             </button>
                         </div>
                         <div className={styles.iframeContainer}>
-                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&zoom=125`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                            {/* view=FitH automatically scales width to fit perfectly without guessing zoom */}
+                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* RIGHT/CENTER: THE WIDE FORM (60%) */}
+            {/* RIGHT/CENTER: THE FORM (NATURAL SCROLL) */}
             <div className={pdfUrl ? styles.formPane : styles.fullWidthPane}>
                 <div className={pdfUrl ? styles.splitFormContainer : styles.container}>
                     
