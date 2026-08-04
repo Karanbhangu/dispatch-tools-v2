@@ -1,10 +1,6 @@
 // pages/api/parse-ai.js
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-// Initialize the API securely on the backend
-// Get a free key at https://aistudio.google.com/ and put it in your .env.local file as GEMINI_API_KEY
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
 export default async function handler(req, res) {
     // 1. Block unauthorized request types
     if (req.method !== 'POST') {
@@ -17,12 +13,20 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'No OCR text provided' });
     }
 
+    // 2. Explicitly check if the API key exists
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+        console.error("❌ BACKEND ERROR: GEMINI_API_KEY is missing from .env.local!");
+        return res.status(500).json({ error: 'API Key missing on server.' });
+    }
+
     try {
-        // 2. Select the fastest model designed for data extraction
+        console.log("✅ Backend received OCR text, sending to Gemini AI...");
+        
+        // Initialize the API securely inside the handler
+        const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-        // 3. Massive Enterprise Prompt Engineering
-        // This locks the AI into a strict box, forcing it to read the logistics data perfectly.
         const prompt = `
         You are a senior logistics dispatcher and an enterprise data extraction AI.
         I am going to provide you with raw OCR text extracted from a freight broker's Rate Confirmation PDF.
@@ -56,20 +60,20 @@ export default async function handler(req, res) {
         ${ocrText}
         `;
 
-        // 4. Execute the AI call
         const result = await model.generateContent(prompt);
         let rawResponse = result.response.text();
 
-        // 5. Aggressive sanitization to ensure the frontend doesn't crash on bad JSON
+        // Aggressive sanitization
         rawResponse = rawResponse.replace(/```json/gi, '').replace(/```/g, '').trim();
         
         const parsedData = JSON.parse(rawResponse);
-
-        // 6. Send the perfectly structured data back to your dashboard
+        console.log("✅ Gemini successfully parsed the data.");
+        
         return res.status(200).json(parsedData);
 
     } catch (error) {
-        console.error("[Backend AI Error]:", error);
+        // THIS IS THE MONEY LOG: It will print the exact Google API error in your terminal
+        console.error("❌ BACKEND AI CRASH:", error.message || error);
         return res.status(500).json({ error: 'Failed to process document through AI Engine.' });
     }
 }
