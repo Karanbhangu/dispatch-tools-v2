@@ -241,3 +241,12 @@
 @media (max-width: 1250px) { .mainLayout.isSplit { grid-template-columns: 1fr; padding: 0 20px; } .pdfViewerPane { position: relative; top: 0; height: 600px; width: 100%; margin-bottom: 30px; } }
 @media (max-width: 950px) { .formRow { grid-template-columns: 1fr; gap: 0; } .appHeaderControls { flex-direction: column; gap: 20px; } }
 @media (max-width: 800px) { .container { padding: 20px; } }
+
+/* --- REAL SLIDER TOGGLE --- */
+.sliderToggleContainer { cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; }
+.sliderBackground { position: relative; width: 180px; height: 42px; background: var(--input-bg); border-radius: 999px; border: 1px solid var(--border-hard); display: flex; align-items: center; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+.sliderLabel { flex: 1; text-align: center; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); z-index: 2; transition: color 0.3s ease; }
+.sliderThumb { position: absolute; top: 3px; left: 3px; width: 85px; height: 34px; background: var(--card-bg); border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1; }
+.sliderBackground.batchActive .sliderThumb { transform: translateX(87px); }
+.sliderBackground:not(.batchActive) .sliderLabel:first-child { color: var(--primary); }
+.sliderBackground.batchActive .sliderLabel:last-child { color: var(--primary); }
