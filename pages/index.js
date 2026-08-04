@@ -314,17 +314,19 @@ export default function LoadDispatchPro() {
         {/* DYNAMIC LAYOUT WRAPPER */}
         <div className={pdfUrl ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: PDF Viewer (Only renders when PDF exists) */}
+            {/* LEFT: PROFESSIONAL FLOATING PDF VIEWER */}
             {pdfUrl && (
-                <div className={styles.pdfPane}>
-                    <div className={styles.paneHeader}>
-                        <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
-                        <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
-                            <span className="material-icons-round">close</span>
-                        </button>
-                    </div>
-                    <div className={styles.iframeContainer}>
-                        <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                <div className={styles.pdfPaneWrapper}>
+                    <div className={styles.pdfPane}>
+                        <div className={styles.paneHeader}>
+                            <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
+                            <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+                        <div className={styles.iframeContainer}>
+                            <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                        </div>
                     </div>
                 </div>
             )}
