@@ -36,10 +36,11 @@ export default async function handler(req, res) {
         1. Pickup Address: Look for "SHIPPER", "PICKUP", "ORIGIN". Exclude the broker's own company address.
         2. Drop Addresses: Look for "CONSIGNEE", "DELIVERY", "DESTINATION". There may be multiple.
         3. Dates: Map the correct dates to the specific pickup and drop locations. Format as MM/DD/YYYY.
-        4. Times: Extract time windows (e.g., 0800-1200 or 8AM-3PM).
-        5. PU Number: Look for PRO#, PO#, LOAD#, or Pickup#.
+        4. Times: Extract time windows (e.g., 0800-1200 or 8AM-3PM). You need to mention if time is AM or PM if time is in 24 hours format you need to convert it into 12 hours using AM or PM.
+        5. PU Number: Look for PRO#, PO#, LOAD#, or Pickup#, if there are multiple pickup numbers add all by seprating with commas.
         6. Commodity: Look for the name of the product being shipped. Do not extract generic words like "Pallets" or "Weight".
         7. Temperature: Look for specific degrees (e.g., 34F) or "Reefer" / "Continuous". Return "DRY" if none is found.
+        8. Addresses : Address should be in this format :- Warehouse name /n Warehouse address /n City, state zipcode
 
         OUTPUT FORMAT:
         You must return ONLY a valid, raw JSON object. Do not include markdown tags (\`\`\`json), do not include conversational text.
