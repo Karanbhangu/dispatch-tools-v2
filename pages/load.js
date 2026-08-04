@@ -68,6 +68,7 @@ export default function NewLoad() {
 
             setBrokerLoad(parsedData.brokerLoad || "");
             setBroker(parsedData.broker || "");
+            setRate(parsedData.rate || ""); // <--- ADD THIS LINE
             setFromLocation(parsedData.fromLocation || "");
             setPuDate(parsedData.puDate || "");
             setPuTime(parsedData.puTime || "");
