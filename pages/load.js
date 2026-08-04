@@ -71,7 +71,6 @@ export default function NewLoad() {
         setAiState("analyzing");
         
         try {
-            // Hit the dedicated New Load Engine
             const parsedData = await NewLoadEngine.parse(file);
 
             setBrokerLoad(parsedData.brokerLoad || "");
@@ -82,7 +81,6 @@ export default function NewLoad() {
             setPuTime(parsedData.puTime || "");
             setTemp(parsedData.temp || "");
             
-            // Handle drops mapping
             if (parsedData.drops && parsedData.drops.length > 0) {
                 setDelDate(parsedData.drops[0].date || "");
                 setDelTime(parsedData.drops[0].time || "");
@@ -95,8 +93,7 @@ export default function NewLoad() {
                 setDestinations(mappedDestinations);
             }
 
-            // Create a local URL so the browser can display the PDF next to the form
-            if (pdfUrl) URL.revokeObjectURL(pdfUrl); // clear old one
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl);
             setPdfUrl(URL.createObjectURL(file));
 
             setIsAiModalOpen(false);
@@ -107,7 +104,6 @@ export default function NewLoad() {
             console.error("Parser Error:", error);
             showToast("Failed to parse document. You can fill manually.", "error");
             
-            // Even if the AI fails, we still want to show the PDF so you can type it manually
             if (pdfUrl) URL.revokeObjectURL(pdfUrl);
             setPdfUrl(URL.createObjectURL(file));
             
@@ -141,7 +137,6 @@ export default function NewLoad() {
             }
         });
 
-        // Generate final string for Excel/Sheets
         const rawTab = [
             brokerLoad.trim(), 
             broker.trim().toUpperCase(), 
@@ -294,7 +289,7 @@ export default function NewLoad() {
         </AnimatePresence>
 
         <div className={styles.pageWrapper}>
-            {/* The Dynamic Split Layout */}
+            {/* The Dynamic Layout Container */}
             <div className={`${styles.mainLayout} ${pdfUrl ? styles.isSplit : ''}`}>
                 
                 {/* PDF VIEWER PANE (Only visible if a PDF is loaded) */}
@@ -413,14 +408,15 @@ export default function NewLoad() {
                         </div>
                     </div>
 
+                    {/* FIXED: Action Buttons Group */}
                     <div className={styles.buttonGroup}>
                         <button className={`${styles.btn} ${styles.btnAccent}`} onClick={handleGenerate}>
                             <span className="material-icons-round">bolt</span> Generate Load
                         </button>
-                        <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleCopy} disabled={!generatedData}>
+                        <button className={`${styles.btn} ${styles.btnDark}`} onClick={handleCopy} disabled={!generatedData}>
                             <span className="material-icons-round">content_copy</span> Copy to Sheets
                         </button>
-                        <button className={`${styles.btn} ${styles.btnPrimary}`} style={{ backgroundColor: 'var(--secondary)' }} onClick={saveFormat}>
+                        <button className={`${styles.btn} ${styles.btnPurple}`} onClick={saveFormat}>
                             <span className="material-icons-round">bookmark_add</span> Save Format
                         </button>
                         <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleClear}>
