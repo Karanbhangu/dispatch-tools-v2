@@ -30,7 +30,6 @@ export default function LoadDispatchPro() {
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [aiState, setAiState] = useState("idle"); // 'idle' | 'reading' | 'analyzing'
     const [isDragging, setIsDragging] = useState(false);
-    const aiDropzoneRef = useRef(null);
 
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
@@ -46,7 +45,7 @@ export default function LoadDispatchPro() {
     }, []);
 
     // ==========================================
-    // 🧠 ROBUST AI PDF EXTRACTION ENGINE
+    // 🧠 ROBUST LOGISTICS NLP EXTRACTION ENGINE
     // ==========================================
     const processRateConPDF = async (file) => {
         if (!file || file.type !== "application/pdf") {
@@ -57,28 +56,44 @@ export default function LoadDispatchPro() {
         setAiState("reading");
 
         try {
-            // 1. Extract Text from PDF
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
-            let fullText = "";
-
+            
+            // Extract raw text but preserve newlines for contextual analysis
+            let rawLines = [];
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
-                fullText += textContent.items.map(s => s.str).join(" ") + "\n";
+                
+                // Sort text items by Y coordinate (top to bottom), then X (left to right)
+                // This rebuilds broken PDF tables into a readable format.
+                let lastY = -1;
+                let currentLine = "";
+                
+                const items = textContent.items.sort((a, b) => {
+                    if (Math.abs(b.transform[5] - a.transform[5]) > 5) return b.transform[5] - a.transform[5];
+                    return a.transform[4] - b.transform[4];
+                });
+
+                items.forEach(item => {
+                    if (lastY !== -1 && Math.abs(lastY - item.transform[5]) > 5) {
+                        rawLines.push(currentLine.trim());
+                        currentLine = "";
+                    }
+                    currentLine += item.str + " ";
+                    lastY = item.transform[5];
+                });
+                if (currentLine) rawLines.push(currentLine.trim());
             }
 
             setAiState("analyzing");
 
-            // 2. Aggressive Heuristic Parsing (Simulating AI)
-            // In a production environment, you can send 'fullText' to OpenAI/GPT-4o here.
-            // For now, this local engine uses advanced regex to aggressively hunt for load data.
             setTimeout(() => {
-                parseAndFillForm(fullText);
+                smartParseData(rawLines);
                 setAiState("idle");
                 setIsAiModalOpen(false);
-                toast.success("AI successfully extracted load data!");
-            }, 1500); // Simulated AI thinking time
+                toast.success("Load data successfully extracted!");
+            }, 1200);
 
         } catch (error) {
             console.error("PDF Parsing Error:", error);
@@ -87,44 +102,87 @@ export default function LoadDispatchPro() {
         }
     };
 
-    const parseAndFillForm = (text) => {
-        const cleanText = text.replace(/\s+/g, ' ').toUpperCase();
+    const smartParseData = (lines) => {
+        let pDate = "", pTime = "", pAddr = "", dDate = "", dTime = "", dAddr = "", pu = "", tmp = "", comm = "";
+        const fullText = lines.join(" ");
 
-        // 1. Extract Pickup/Drop Dates (Finds MM/DD/YYYY or MM/DD/YY)
-        const dateRegex = /\b(0?[1-9]|1[012])[- /.](0?[1-9]|[12][0-9]|3[01])[- /.](19|20)?[0-9]{2}\b/g;
-        const datesFound = cleanText.match(dateRegex) || [];
+        // --- 1. CONTEXTUAL ADDRESS EXTRACTION ---
+        // Hunts for Zip Codes (State + 5 digits) and grabs the 3 lines preceding it.
+        let addressBlocks = [];
+        let currentBlock = [];
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i];
+            // Filter out noise that breaks addresses
+            if (!line.includes("Apptment") && !line.includes("Ready Date") && !line.includes("PO:") && line.trim() !== "") {
+                currentBlock.push(line);
+            }
+            // Trigger: Found a Zip Code
+            if (/[A-Z]{2}\s+\d{5}/.test(line)) {
+                let addr = currentBlock.slice(Math.max(currentBlock.length - 3, 0)).join('\n');
+                addr = addr.replace(/(Shipper Information:|Consignee Information:|Address:)/ig, '').trim();
+                addressBlocks.push(addr);
+                currentBlock = []; // Reset for next address
+            }
+        }
         
-        if (datesFound.length > 0) setPickupDate(datesFound[0]);
-        if (datesFound.length > 1) {
-            setDrops([{ id: Date.now(), date: datesFound[datesFound.length - 1], time: "", address: "" }]);
-        } else if (datesFound.length === 1) {
-            setDrops([{ id: Date.now(), date: datesFound[0], time: "", address: "" }]);
+        if (addressBlocks.length >= 1) pAddr = addressBlocks[0];
+        if (addressBlocks.length >= 2) dAddr = addressBlocks[1];
+
+        // --- 2. CHRONOLOGICAL DATE & TIME EXTRACTION ---
+        // Matches "8/4/2026 8:00 AM-12:00 PM" regardless of pipe '|' separators
+        const datetimeRegex = /\b(\d{1,2}\/\d{1,2}\/\d{2,4})\b(?:[\s|]*((?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?(?:\s*-\s*(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:AM|PM|am|pm)?)?))?/g;
+        let matches = [...fullText.matchAll(datetimeRegex)];
+        let validDatetimes = [];
+        
+        matches.forEach(m => {
+            // Ignore system generated dates
+            if (!m.input.substring(Math.max(0, m.index - 15), m.index).includes("Generated")) {
+                validDatetimes.push({ date: m[1], time: m[2] ? m[2].replace(/\|/g, '').trim() : "" });
+            }
+        });
+
+        // Deduplicate Appt/Ready dates that are identical
+        const uniqueDT = validDatetimes.filter((v,i,a) => a.findIndex(t => (t.date === v.date && t.time === v.time)) === i);
+
+        if (uniqueDT.length > 0) {
+            pDate = uniqueDT[0].date;
+            pTime = uniqueDT[0].time;
+        }
+        if (uniqueDT.length > 1) {
+            dDate = uniqueDT[1].date;
+            dTime = uniqueDT[1].time;
         }
 
-        // 2. Extract PU / Reference Numbers
-        const puRegex = /(?:PU#|PICKUP#|PO#|REF#|REFERENCE|ORDER#|LOAD#)\s*[:#\-]?\s*([A-Z0-9]{5,15})/g;
-        const puMatch = puRegex.exec(cleanText);
-        if (puMatch) setPuNumber(puMatch[1]);
-
-        // 3. Extract Temperature
-        const tempRegex = /(?:TEMP|TEMPERATURE|DEGREES)\s*[:\-]?\s*([0-9]{1,3}(?:\s*F|\s*C)?|DRY|REEFER|FROZEN|KEEP COLD)/g;
-        const tempMatch = tempRegex.exec(cleanText);
-        if (tempMatch) setTemp(tempMatch[1]);
-
-        // 4. Extract Commodity
-        const commRegex = /(?:COMMODITY|DESCRIPTION|PRODUCT)\s*[:\-]?\s*([A-Z\s]+?)(?:WEIGHT|TEMP|PALLETS|PIECES|QTY)/g;
-        const commMatch = commRegex.exec(cleanText);
-        if (commMatch) setCommodity(commMatch[1].trim());
-
-        // 5. Hunt for Times (e.g., 08:00 AM, 1400, 13:00)
-        const timeRegex = /\b(1[0-2]|0?[1-9])[:.][0-5][0-9]\s*(AM|PM)?\b|\b([01][0-9]|2[0-3])[0-5][0-9]\b/g;
-        const timesFound = cleanText.match(timeRegex) || [];
-        if (timesFound.length > 0) setPickupTime(timesFound[0]);
-        
-        // Update drops time if a second time is found
-        if (timesFound.length > 1) {
-            setDrops(prev => [{ ...prev[0], time: timesFound[timesFound.length - 1] }]);
+        // --- 3. COMMODITY EXTRACTION ---
+        // Hunts specifically for item lists bounded by tables or weights
+        const commMatch = fullText.match(/\|\s*([A-Za-z\s]+)\s*\|\s*[\d,]{3,}\b/);
+        if (commMatch && !commMatch[1].includes("Pallet")) {
+            comm = commMatch[1].trim();
+        } else {
+            // Fallback for "List of Items | JUICE | 43,014"
+            const fallback = fullText.match(/(?:Pallet|Pieces).*?\|\s*([A-Za-z\s]+)\s*\|/i);
+            if (fallback) comm = fallback[1].trim();
         }
+
+        // --- 4. TEMPERATURE EXTRACTION ---
+        const tempMatch = fullText.match(/Temperature:\s*(\d{2,3})/i);
+        if (tempMatch) tmp = tempMatch[1] + "F";
+        else if (/reefer/i.test(fullText)) tmp = "REEFER";
+        else tmp = "DRY";
+
+        // --- 5. PU# / LOAD # EXTRACTION ---
+        const loadMatch = fullText.match(/(?:Load #|PO:|Reference #|PO)\s*[:#]?\s*([A-Z0-9/-]+)/i);
+        if (loadMatch) pu = loadMatch[1];
+
+
+        // --- APPLY TO UI STATE ---
+        setPickupDate(pDate);
+        setPickupTime(pTime);
+        setPickupAddress(pAddr);
+        setDrops([{ id: Date.now(), date: dDate, time: dTime, address: dAddr }]);
+        setTemp(tmp);
+        setCommodity(comm);
+        setPuNumber(pu);
     };
 
     // ==========================================
@@ -203,7 +261,6 @@ export default function LoadDispatchPro() {
         }
     };
 
-    // Formats Handlers...
     const saveFormat = () => {
         const formatName = window.prompt("Enter Dispatch Format Name:");
         if (!formatName) return;
@@ -299,7 +356,7 @@ export default function LoadDispatchPro() {
             <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
 
-            {/* AI UPLOAD MODAL */}
+            {/* ROBUST AI UPLOAD MODAL */}
             <AnimatePresence>
                 {isAiModalOpen && (
                     <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
@@ -316,8 +373,8 @@ export default function LoadDispatchPro() {
                             
                             <div className={styles.aiModalHeader}>
                                 <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
-                                <h2>AI Rate Con Scanner</h2>
-                                <p>Upload any broker's Rate Confirmation PDF. The AI engine will read the document and auto-fill the form instantly.</p>
+                                <h2>Smart PDF Extraction</h2>
+                                <p>Upload any Rate Confirmation PDF. Our local NLP engine will automatically map out the addresses, dates, and specs.</p>
                             </div>
 
                             {aiState === "idle" && (
@@ -351,11 +408,11 @@ export default function LoadDispatchPro() {
                                 <div className={styles.aiProcessingState}>
                                     <div className={styles.scanSpinner}></div>
                                     <h3 className={styles.aiPulseText}>
-                                        {aiState === "reading" ? "Extracting Text Layers from PDF..." : "AI Heuristics Analyzing Load Data..."}
+                                        {aiState === "reading" ? "Decrypting PDF Layers..." : "Mapping Contextual Logistics Data..."}
                                     </h3>
                                     <div className={styles.aiTerminal}>
                                         <div className={styles.laserLine}></div>
-                                        <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING PICKUP DATES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
+                                        <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING ZIP CODES & ADDRESSES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
                                     </div>
                                 </div>
                             )}
