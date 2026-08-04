@@ -7,34 +7,37 @@
     padding-bottom: 50px;
 }
 
-/* --- DYNAMIC SPLIT LAYOUT --- */
+/* --- DYNAMIC SPLIT LAYOUT (THE FIX) --- */
 .mainLayout {
-    display: flex;
-    gap: 30px;
+    width: 100%;
     max-width: 1200px;
     margin: 0 auto;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    align-items: flex-start;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* When the PDF is loaded, we switch to a massive Grid layout */
 .mainLayout.isSplit {
-    max-width: 1800px; /* Expands to utilize massive wide monitors */
-    padding: 0 30px;
+    max-width: 100%; /* Fill the whole monitor */
+    padding: 0 40px;
+    display: grid;
+    grid-template-columns: 45% 55%; /* Perfect side-by-side split */
+    gap: 30px;
+    align-items: start;
 }
 
 .pdfViewerPane {
-    flex: 1; /* Takes up left half of the screen */
+    width: 100%;
+    height: calc(100vh - 120px);
     background: var(--card-bg);
-    border-radius: 20px;
+    border-radius: 16px;
     border: 1px solid var(--border-hard);
     box-shadow: var(--shadow-float);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    animation: slideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     position: sticky;
-    top: 100px; /* Keeps the PDF in view as you scroll the form */
-    height: calc(100vh - 140px); 
+    top: 100px;
+    animation: slideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes slideInLeft {
@@ -94,20 +97,17 @@
 /* --- MAIN FORM CONTAINER --- */
 .container {
     width: 100%;
-    max-width: 1200px;
     background-color: var(--card-bg); 
     padding: 40px;
     border-radius: 20px; 
     border: 1px solid var(--border-hard);
     box-shadow: var(--shadow-float); 
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     animation: slideUpFade 0.5s ease-out both;
 }
 
-/* When split, make sure the form pane flexes correctly */
 .mainLayout.isSplit .container {
-    flex: 1;
-    max-width: none;
+    width: 100%;
+    max-width: 100%;
     margin: 0;
 }
 
@@ -149,14 +149,21 @@
 .btnInlineAdd { background-color: var(--primary-light); color: var(--primary); border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.5s ease; }
 .btnInlineAdd:hover { background-color: var(--primary); color: white; transform: scale(1.15) rotate(90deg); }
 
+/* --- BUTTONS --- */
 .buttonGroup { display: flex; justify-content: center; gap: 12px; margin: 40px 0 20px; flex-wrap: wrap; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 500; font-family: 'Inter', sans-serif; transition: 0.15s ease; }
 .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
-.btnPrimary { background-color: var(--invert-bg); color: var(--invert-text); }
-.btnPrimary:hover { background-color: var(--invert-hover); }
-.btnAccent { background-color: var(--primary); color: white; }
-.btnAccent:hover { background-color: var(--primary-hover); }
-.btnSecondary { background-color: transparent; border: 1px solid var(--border-hard); color: var(--text-muted); }
+
+.btnAccent { background-color: #007aff; color: white; } /* Blue Generate Button */
+.btnAccent:hover { background-color: #005bb5; }
+
+.btnDark { background-color: #1f2937; color: white; } /* Dark Copy Button */
+.btnDark:hover { background-color: #111827; }
+
+.btnPurple { background-color: #8b5cf6; color: white; } /* Purple Save Format Button */
+.btnPurple:hover { background-color: #7c3aed; }
+
+.btnSecondary { background-color: transparent; border: 1px solid var(--border-hard); color: var(--text-muted); } /* Clear form */
 .btnSecondary:hover { background-color: var(--danger-light); color: var(--danger); border-color: var(--danger); }
 
 .savedFormatsSection { margin: 20px 0; padding: 20px; background-color: var(--input-bg); border-radius: 10px; border: 1px dashed var(--border-hard); }
@@ -277,13 +284,15 @@
 /* --- RESPONSIVE ADJUSTMENTS --- */
 @media (max-width: 1250px) { 
     .mainLayout.isSplit {
-        flex-direction: column;
+        grid-template-columns: 1fr;
+        padding: 0 20px;
     }
     .pdfViewerPane {
         position: relative;
         top: 0;
-        height: 500px;
+        height: 600px;
         width: 100%;
+        margin-bottom: 30px;
     }
 }
 @media (max-width: 950px) { .formRow { grid-template-columns: 1fr; gap: 0; } }
