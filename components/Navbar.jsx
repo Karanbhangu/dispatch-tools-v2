@@ -8,40 +8,46 @@ const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/load', label: 'Load', icon: 'add_box' },
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping' },
-    { path: '/delivery', label: 'Delivery', icon: 'route' }, // Swapped to a much better "route" icon
+    { path: '/delivery', label: 'Delivery', icon: 'route' },
     { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' }
 ];
 
-// --- INFINITE LOOPING PHYSICS FOR EVERY ICON ---
+// --- LIGHTNING-FAST, PURPOSEFUL HOVER PHYSICS ---
 const navIconVariants = {
     home: {
         idle: { scale: 1, y: 0 },
-        active: { scale: [1, 1.15, 1], y: [0, -3, 0], transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } }
+        // Pushes down like a physical button, then pops up
+        hover: { scale: [1, 0.8, 1.15, 1], y: [0, 2, -2, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     add_box: {
-        idle: { scale: 1, rotate: 0 },
-        active: { scale: [1, 1.1, 1], rotate: [0, 10, -10, 0], transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } }
+        idle: { scale: 1 },
+        // Drops in / expands quickly
+        hover: { scale: [1, 1.25, 0.9, 1], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     local_shipping: {
-        idle: { x: 0, y: 0, scale: 1 },
-        active: { x: [0, 2, 0], y: [0, -1, 0], scale: 1.1, transition: { repeat: Infinity, duration: 0.6, ease: "easeInOut" } }
+        idle: { x: 0, rotate: 0 },
+        // Drives forward quickly, tilts, and hits the brakes
+        hover: { x: [0, 4, -1, 0], rotate: [0, 5, -5, 0], transition: { duration: 0.4, ease: "easeInOut" } }
     },
     route: {
-        idle: { scale: 1, x: 0, y: 0 },
-        active: { x: [0, 2, -1, 0], y: [0, -2, 1, 0], scale: 1.1, transition: { repeat: Infinity, duration: 2, ease: "easeInOut" } }
+        idle: { x: 0, y: 0 },
+        // Quick zigzag to mimic mapping a route
+        hover: { y: [0, -3, 2, 0], x: [0, 3, -2, 0], transition: { duration: 0.4, ease: "easeInOut" } }
     },
     edit_note: {
-        idle: { scale: 1, rotate: 0, x: 0 },
-        active: { rotate: [0, -15, 5, -15, 0], x: [0, 2, -1, 2, 0], scale: 1.1, transition: { repeat: Infinity, duration: 1.2, ease: "easeInOut" } }
+        idle: { rotate: 0, x: 0 },
+        // Very fast back-and-forth scribble
+        hover: { rotate: [0, -15, 15, -10, 0], x: [0, 2, -2, 1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     },
     draw: {
-        idle: { scale: 1, rotate: 0, x: 0, y: 0 },
-        active: { rotate: [0, -20, 10, -20, 0], x: [0, 3, -1, 3, 0], y: [0, -2, 1, -2, 0], scale: 1.1, transition: { repeat: Infinity, duration: 1.2, ease: "easeInOut" } }
+        idle: { x: 0, y: 0 },
+        // One fast, sharp signature swipe
+        hover: { x: [0, 6, -2, 3, 0], y: [0, -4, 2, -1, 0], transition: { duration: 0.35, ease: "easeInOut" } }
     }
 };
 
-// --- CUSTOM SLEEK & ANIMATED TRUCK LOGO ---
+// --- HIGH-SPEED ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
@@ -50,10 +56,9 @@ const AnimatedTruckLogo = () => {
                 {/* Truck Body Group */}
                 <motion.g 
                     variants={{
-                        // Gentle idle bounce
-                        idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
-                        // Engine Revving while Hovered
-                        hover: { y: [-0.5, -1, -0.5], x: [2, 2.5, 2], rotate: [-2, -2.5, -2], transition: { repeat: Infinity, duration: 0.4 } } 
+                        idle: { y: 0, x: 0, rotate: 0 },
+                        // Violent, fast engine revving when hovered
+                        hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } 
                     }} 
                     style={{ transformOrigin: "bottom left" }}
                 >
@@ -66,32 +71,20 @@ const AnimatedTruckLogo = () => {
                 <motion.g 
                     variants={{ 
                         idle: { x: 0 },
-                        hover: { x: 2, transition: { type: "spring", stiffness: 400, damping: 15 } } 
+                        hover: { x: 1.5, transition: { duration: 0.1 } } 
                     }}
                 >
                     <circle cx="5" cy="17" r="2.2" />
                     <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
 
-                {/* Sleek Dynamic Speed Lines */}
+                {/* Extremely Fast Speed Lines */}
                 <motion.g 
-                    variants={{ 
-                        idle: { opacity: 0 }, 
-                        hover: { opacity: 1 } 
-                    }}
+                    variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
                 >
-                    <motion.line x1="-3" y1="7" x2="2" y2="7" 
-                        animate={{ x: [0, -14], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.5, ease: "linear" }} 
-                    />
-                    <motion.line x1="-5" y1="11" x2="-1" y2="11" 
-                        animate={{ x: [0, -18], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.4, delay: 0.2, ease: "linear" }} 
-                    />
-                    <motion.line x1="-2" y1="15" x2="2" y2="15" 
-                        animate={{ x: [0, -12], opacity: [1, 0] }} 
-                        transition={{ repeat: Infinity, duration: 0.45, delay: 0.1, ease: "linear" }} 
-                    />
+                    <motion.line x1="-3" y1="7" x2="2" y2="7" animate={{ x: [0, -16], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.2, ease: "linear" }} />
+                    <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -20], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.15, delay: 0.1, ease: "linear" }} />
+                    <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.25, delay: 0.05, ease: "linear" }} />
                 </motion.g>
 
             </svg>
@@ -167,7 +160,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         {NAV_ITEMS.map((item) => {
                             const isActive = router.pathname === item.path;
                             const isHovered = hoveredPath === item.path;
-                            const showState = (isActive || isHovered) ? "active" : "idle";
+                            const showText = isActive || isHovered;
 
                             return (
                                 <Link href={item.path} key={item.path} passHref legacyBehavior>
@@ -177,13 +170,14 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                         initial="idle"
-                                        animate={showState}
+                                        animate="idle"
+                                        whileHover="hover"
                                     >
                                         {isActive && (
                                             <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
                                         )}
                                         
-                                        {/* INFINITE LOOPING ICON */}
+                                        {/* PURPOSEFUL HOVER ICON */}
                                         <motion.span 
                                             className={`material-icons-round ${styles.islandIcon}`}
                                             variants={navIconVariants[item.icon]}
@@ -191,13 +185,10 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             {item.icon}
                                         </motion.span>
 
-                                        {/* Pure Width Mask - Fixes the stuck text glitch permanently */}
+                                        {/* Pure Width Mask tied directly to state */}
                                         <motion.div
                                             className={styles.labelWrapper}
-                                            variants={{
-                                                idle: { width: 0, opacity: 0 },
-                                                active: { width: "auto", opacity: 1 }
-                                            }}
+                                            animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }}
                                             transition={{ type: "spring", stiffness: 400, damping: 32 }}
                                         >
                                             <span className={styles.islandLabel}>{item.label}</span>
