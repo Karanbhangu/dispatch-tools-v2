@@ -314,31 +314,31 @@ export default function LoadDispatchPro() {
         {/* DYNAMIC LAYOUT WRAPPER */}
         <div className={pdfUrl ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: PROFESSIONAL FLOATING PDF VIEWER */}
+            {/* LEFT: NATIVE 50/50 PDF PANE WITH TOOLBAR */}
             {pdfUrl && (
                 <div className={styles.pdfPaneWrapper}>
-                    <div className={styles.pdfPane}>
-                        <div className={styles.paneHeader}>
-                            <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
-                            <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
-                                <span className="material-icons-round">close</span>
-                            </button>
-                        </div>
-                        <div className={styles.iframeContainer}>
-                            <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
-                        </div>
+                    <div className={styles.paneHeader}>
+                        <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
+                        <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
+                            <span className="material-icons-round">close</span>
+                        </button>
+                    </div>
+                    <div className={styles.iframeContainer}>
+                        {/* toolbar=1 enables zoom controls */}
+                        <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
                     </div>
                 </div>
             )}
 
             {/* RIGHT/CENTER: THE FORM */}
             <div className={pdfUrl ? styles.formPane : styles.fullWidthPane}>
-                <div className={pdfUrl ? styles.splitFormContainer : styles.container}>
+                {/* Apply splitModeActive class dynamically to stack columns vertically */}
+                <div className={`${styles.container} ${pdfUrl ? styles.splitModeActive : ''}`}>
                     
                     <div className={styles.pageHeaderGroup}>
                         <h1 className={styles.pageTitle}>
                             <span className={`material-icons-round ${styles.icon}`}>description</span> 
-                            {pdfUrl ? "Verify Details" : "Load Dispatch Information"}
+                            {pdfUrl ? "Verify Dispatch Details" : "Load Dispatch Information"}
                         </h1>
                         
                         {!pdfUrl && (
