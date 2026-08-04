@@ -1,3 +1,4 @@
+// components/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
 import Tesseract from 'tesseract.js';
 
@@ -5,54 +6,19 @@ if (typeof window !== "undefined") {
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 }
 
-// ============================================================================
-// ENTERPRISE LOGISTICS DICTIONARY & HEURISTICS REGISTRY
-// ============================================================================
-const DICTIONARY = {
-    pickupAnchors: ["SHIPPER", "PICKUP", "ORIGIN", "PU", "P/U", "SENDER", "LOAD AT", "STOP 1", "S H I P P E R", "PICKUP 1", "PICKUP 2"],
-    dropAnchors: ["CONSIGNEE", "DELIVERY", "DESTINATION", "DEL", "RECEIVER", "UNLOAD AT", "DROP", "C O N S I G N E E", "DELIVERY 1", "DELIVERY 2"],
-    commodityKeywords: ["COMMODITY", "DESCRIPTION", "PRODUCT", "ITEMS", "CONTENTS", "MATERIAL", "LIST OF ITEMS", "FREIGHT", "METHOD"],
-    tempKeywords: ["TEMP", "TEMPERATURE", "DEGREES", "REEFER", "CLIMATE", "SET TO", "MAINTAIN", "KEEP AT"],
-    referenceKeywords: ["PRO#", "PRO #", "PO#", "PO", "REF#", "REFERENCE", "LOAD#", "ORDER#", "BOL#", "PU#", "PICKUP#", "CONF#"],
-    regions: [
-        "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI",
-        "MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT",
-        "VT","VA","WA","WV","WI","WY","AB","BC","MB","NB","NL","NS","NT","NU","ON","PE","QC","SK","YT"
-    ],
-    noiseToScrub: [
-        "SHIPPER INFORMATION:", "CONSIGNEE INFORMATION:", "ADDRESS:", "NAME:", "INSTRUCTIONS:", "PO:", "REF:", 
-        "REFERENCE:", "STOP:", "DATE:", "TIME:", "APPT:", "APPOINTMENT:", "HOURS", "STOP NOTES"
-    ]
-};
-
-const REGEX = {
-    zipCode: /\b\d{5}(?:-\d{4})?\b/g,
-    canadianPostal: /\b[A-Z]\d[A-Z]\s?\d[A-Z]\d\b/gi,
-    stateZipStrict: new RegExp(`\\b(?:${DICTIONARY.regions.join("|")})\\s+\\d{5}(?:-\\d{4})?\\b`, "i"),
-    date: /\b((?:0?[1-9]|1[012])[- /.](?:0?[1-9]|[12][0-9]|3[01])[- /.](?:19|20)?\d{2})\b/g,
-    time: /\b((?:[01]?\d|2[0-3])[:]?([0-5]\d)?\s*(?:AM|PM|am|pm)?(?:\s*-\s*(?:[01]?\d|2[0-3])[:]?([0-5]\d)?\s*(?:AM|PM|am|pm)?)?)\b/g,
-    tempValue: /\b(-?\d{1,3})\s*(?:F|C|DEGREES)?\b/i
-};
-
 class EnterpriseRateConEngine {
     constructor() {
-        this.resetState();
-    }
-
-    resetState() {
-        this.rawLines = [];
         this.fullText = "";
-        this.parsedResult = {
-            pickupDate: "", pickupTime: "", pickupAddress: "",
-            drops: [], commodity: "", puNumber: "", temp: ""
-        };
     }
 
     async parse(file) {
-        this.resetState();
+        this.fullText = "";
+        
+        // Step 1: Extract text (Hybrid PDF layer + Tesseract OCR)
         await this.extractTextFromPDF(file);
-        this.executeHeuristicPipeline();
-        return this.parsedResult;
+        
+        // Step 2: Send the massive text block to the secure AI backend
+        return await this.callSecureAIEngine(this.fullText);
     }
 
     async extractTextFromPDF(file) {
@@ -69,11 +35,8 @@ class EnterpriseRateConEngine {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
                 
-                if (textContent.items.length > 50) {
-                    isDigitalText = true; 
-                }
+                if (textContent.items.length > 50) isDigitalText = true;
 
-                // SORTING: Highly sensitive Y-axis sorting for columnar data
                 textContent.items.sort((a, b) => {
                     if (Math.abs(b.transform[5] - a.transform[5]) > 4) return b.transform[5] - a.transform[5];
                     return a.transform[4] - b.transform[4];
@@ -89,7 +52,7 @@ class EnterpriseRateConEngine {
                         allLines.push(currentLine.trim());
                         currentLine = "";
                     }
-                    currentLine += text + " | "; // Added pipe to demarcate columns
+                    currentLine += text + " | "; 
                     lastY = item.transform[5];
                 });
                 
@@ -102,14 +65,12 @@ class EnterpriseRateConEngine {
                 allLines = await this.performTrueOCR(pdf);
             }
 
-            this.rawLines = allLines.filter(line => line.trim().length > 0);
-            this.fullText = this.rawLines.join("\n");
+            this.fullText = allLines.filter(line => line.trim().length > 0).join("\n");
             
-            console.log("\n=======================================================");
-            console.log("🧠 RATE CON ENGINE: FINAL EXTRACTED TEXT");
+            console.log("=======================================================");
+            console.log("🧠 RAW OCR TEXT GENERATED FOR AI ANALYSIS:");
             console.log("=======================================================\n");
             console.log(this.fullText);
-            console.log("\n=======================================================\n");
             
         } catch (error) {
             console.error("[EnterpriseEngine] PDF/OCR Extraction Failure:", error);
@@ -139,168 +100,44 @@ class EnterpriseRateConEngine {
         return ocrLines;
     }
 
-    executeHeuristicPipeline() {
-        this.extractSpecs(); // Run specs first to catch PRO numbers
-        this.locateAndScoreAddresses();
-        this.extractTargetedDates(); // Replaces generic chronological extraction
-    }
-
-    // ========================================================================
-    // ALGORITHM 1: EXPLICIT ANCHOR & ZIP SCORING
-    // ========================================================================
-    locateAndScoreAddresses() {
-        let addressBlocks = [];
-        let buffer = []; 
-
-        for (let i = 0; i < this.rawLines.length; i++) {
-            const line = this.rawLines[i];
-            const upperLine = line.toUpperCase();
-
-            buffer.push({ index: i, text: line, upper: upperLine });
-            if (buffer.length > 8) buffer.shift(); // Expanded buffer for column layouts
-
-            // Trigger on Zip Code
-            if (REGEX.stateZipStrict.test(upperLine) || REGEX.canadianPostal.test(upperLine)) {
-                let blockText = buffer.map(b => b.text).join("\n");
-                let cleanBlock = this.scrubAddressNoise(blockText);
-                let contextScore = this.scoreAddressContext(i);
-
-                if (!addressBlocks.some(b => b.text === cleanBlock)) {
-                    addressBlocks.push({ text: cleanBlock, originalIndex: i, score: contextScore });
-                }
-                buffer = [];
-            }
-        }
-        this.assignAddressesToState(addressBlocks);
-    }
-
-    scoreAddressContext(zipCodeIndex) {
-        let score = { type: "UNKNOWN", weight: 0 };
-        const lookbackLimit = Math.max(0, zipCodeIndex - 20);
-
-        for (let i = zipCodeIndex; i >= lookbackLimit; i--) {
-            const line = this.rawLines[i].toUpperCase();
-            if (DICTIONARY.pickupAnchors.some(keyword => line.includes(keyword))) {
-                score = { type: "PICKUP", weight: 20 - (zipCodeIndex - i) }; 
-                break;
-            }
-            if (DICTIONARY.dropAnchors.some(keyword => line.includes(keyword))) {
-                score = { type: "DROP", weight: 20 - (zipCodeIndex - i) };
-                break;
-            }
-        }
-        return score;
-    }
-
-    scrubAddressNoise(blockText) {
-        let scrubbed = blockText;
-        // Strip out column artifacts
-        scrubbed = scrubbed.replace(/\|\s*(?:P\/U Date|Delv Date|Order Qty).*$/gim, "");
-        
-        DICTIONARY.noiseToScrub.forEach(noise => {
-            const regex = new RegExp(noise, "ig");
-            scrubbed = scrubbed.replace(regex, "");
-        });
-        
-        scrubbed = scrubbed.split('\n').filter(line => {
-            if (line.match(/\b\d{3}[-.]?\d{3}[-.]?\d{4}\b/)) return false; 
-            if (line.includes("@")) return false; 
-            if (line.trim().length < 3) return false;
-            if (line.toUpperCase().includes("PICKUP 1") || line.toUpperCase().includes("DELIVERY 1")) return false; 
-            return true;
-        }).join('\n').replace(/\|/g, "").trim();
-
-        return scrubbed;
-    }
-
-    assignAddressesToState(scoredBlocks) {
-        let pickups = scoredBlocks.filter(b => b.score.type === "PICKUP");
-        let drops = scoredBlocks.filter(b => b.score.type === "DROP");
-        let unknowns = scoredBlocks.filter(b => b.score.type === "UNKNOWN");
-
-        if (pickups.length > 0) {
-            this.parsedResult.pickupAddress = pickups[0].text;
-        } else if (unknowns.length > 0) {
-            this.parsedResult.pickupAddress = unknowns[0].text;
-            unknowns.shift();
-        }
-
-        let allRemaining = [...drops, ...unknowns].sort((a, b) => a.originalIndex - b.originalIndex);
-
-        if (allRemaining.length > 0) {
-            allRemaining.forEach((block, idx) => {
-                this.parsedResult.drops.push({ id: Date.now() + idx, date: "", time: "", address: block.text });
+    // --- SECURE BACKEND BRIDGE ---
+    async callSecureAIEngine(ocrText) {
+        try {
+            console.log("[EnterpriseEngine] Transmitting OCR data to secure AI backend...");
+            
+            const response = await fetch('/api/parse-ai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ocrText })
             });
-        } else {
-            this.parsedResult.drops.push({ id: Date.now(), date: "", time: "", address: "" });
-        }
-    }
 
-    // ========================================================================
-    // ALGORITHM 2: TARGETED DATE MAPPING
-    // ========================================================================
-    extractTargetedDates() {
-        const upperText = this.fullText.toUpperCase();
-        
-        // Target specific explicitly labeled dates first
-        const explicitPickup = this.fullText.match(/(?:P\/U Date|Pickup Date|Ship Date)\s*\|?\s*(\d{2}\/\d{2}\/\d{4})/i);
-        const explicitDrop = this.fullText.match(/(?:Delv Date|Delivery Date|Drop Date)\s*\|?\s*(\d{2}\/\d{2}\/\d{4})/i);
-
-        if (explicitPickup) this.parsedResult.pickupDate = explicitPickup[1];
-        if (explicitDrop && this.parsedResult.drops.length > 0) {
-            this.parsedResult.drops[0].date = explicitDrop[1];
-        }
-
-        // Search for trailing times attached to "Deliver @" or "Pickup#"
-        const timeMatchPu = this.fullText.match(/Pickup#.*?(\d{4}-\d{4}|\d{4})/i) || this.fullText.match(/FCFS\s*(.*?)(?:\||$)/i);
-        const timeMatchDel = this.fullText.match(/Deliver @\s*(\d{4})/i);
-
-        if (timeMatchPu && !this.parsedResult.pickupTime) this.parsedResult.pickupTime = timeMatchPu[1].trim();
-        if (timeMatchDel && this.parsedResult.drops.length > 0) this.parsedResult.drops[0].time = timeMatchDel[1].trim();
-        
-        // Fallback: If no explicit dates, use chronological
-        if (!this.parsedResult.pickupDate) {
-            let matches = [...this.fullText.matchAll(REGEX.date)];
-            let validDates = [];
-            matches.forEach(m => {
-                const context = this.fullText.substring(Math.max(0, m.index - 20), Math.min(this.fullText.length, m.index + 20)).toLowerCase();
-                if (!context.includes("generated") && !context.includes("printed") && !context.includes("date:")) {
-                    validDates.push(m[1]);
-                }
-            });
-            const unique = [...new Set(validDates)];
-            if (unique.length > 0) this.parsedResult.pickupDate = unique[0];
-            if (unique.length > 1 && this.parsedResult.drops.length > 0) this.parsedResult.drops[0].date = unique[1];
-        }
-    }
-
-    // ========================================================================
-    // ALGORITHM 3: LOAD SPECS
-    // ========================================================================
-    extractSpecs() {
-        const upperText = this.fullText.toUpperCase();
-
-        // Target PRO# specifically, then fallback to Load/PO
-        const loadMatch = upperText.match(/(?:PRO\s*#|LOAD\s*#|PO\s*#|CONF\s*#|ORDER\s*#)\s*\|?\s*([A-Z0-9/-]{5,20})/);
-        if (loadMatch) this.parsedResult.puNumber = loadMatch[1].replace(/CONF#/g, '').trim();
-
-        const tempMatch = upperText.match(/(?:TEMPERATURE|TEMP)\s*[:\-]?\s*(\d{2,3})/);
-        if (tempMatch) {
-            this.parsedResult.temp = tempMatch[1] + "F";
-        } else if (upperText.includes("REEFER") || upperText.includes("CONTINUOUS")) {
-            this.parsedResult.temp = "REEFER";
-        } else {
-            this.parsedResult.temp = "DRY";
-        }
-
-        // Hunt for specific method types
-        if (upperText.includes("FLAT") || upperText.includes("FLATBED")) {
-            this.parsedResult.commodity = "FLATBED";
-        } else {
-            const commMatch = this.fullText.match(/(?:Commodity|Product|Description|Items)\s*[:\-]?\s*([A-Za-z\s]{4,30})/i);
-            if (commMatch && !commMatch[1].toUpperCase().includes("WEIGHT")) {
-                this.parsedResult.commodity = commMatch[1].trim();
+            if (!response.ok) {
+                throw new Error("AI Backend returned an error.");
             }
+
+            const parsedJson = await response.json();
+            
+            console.log("=======================================================");
+            console.log("✅ AI ENGINE JSON RESPONSE:");
+            console.log("=======================================================\n");
+            console.log(parsedJson);
+
+            // Structure the data perfectly for your Next.js state
+            return {
+                pickupDate: parsedJson.pickupDate || "",
+                pickupTime: parsedJson.pickupTime || "",
+                pickupAddress: parsedJson.pickupAddress || "",
+                drops: parsedJson.drops && parsedJson.drops.length > 0 
+                    ? parsedJson.drops.map((d, i) => ({ id: Date.now() + i, date: d.date || "", time: d.time || "", address: d.address || "" }))
+                    : [{ id: Date.now(), date: "", time: "", address: "" }],
+                commodity: parsedJson.commodity || "",
+                puNumber: parsedJson.puNumber || "",
+                temp: parsedJson.temp || ""
+            };
+
+        } catch (error) {
+            console.error("[EnterpriseEngine] AI Fetch Error:", error);
+            throw new Error("AI_ENGINE_FAILURE");
         }
     }
 }
