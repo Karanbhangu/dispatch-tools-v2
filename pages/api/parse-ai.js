@@ -40,7 +40,7 @@ export default async function handler(req, res) {
         5. PU Number: Look for PRO#, PO#, LOAD#, or Pickup#, if there are multiple pickup numbers add all by seprating with commas.
         6. Commodity: Look for the name of the product being shipped. Do not extract generic words like "Pallets" or "Weight".
         7. Temperature: Look for specific degrees (e.g., 34F) or "Reefer" / "Continuous". Return "DRY" if none is found.
-        8. Addresses : Address should be in this format :- Warehouse name /n Warehouse address /n City, state zipcode
+        8. Addresses : Address should be in this format :- Warehouse name /n Warehouse address /n City, state zipcode. Address could be messed up sometimes like warehouse can contain first digits or street or something you need to detect that and fix accordingly.
 
         OUTPUT FORMAT:
         You must return ONLY a valid, raw JSON object. Do not include markdown tags (\`\`\`json), do not include conversational text.
