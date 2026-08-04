@@ -67,10 +67,8 @@ class EnterpriseRateConEngine {
 
             this.fullText = allLines.filter(line => line.trim().length > 0).join("\n");
             
-            console.log("=======================================================");
-            console.log("🧠 RAW OCR TEXT GENERATED FOR AI ANALYSIS:");
-            console.log("=======================================================\n");
-            console.log(this.fullText);
+
+            
             
         } catch (error) {
             console.error("[EnterpriseEngine] PDF/OCR Extraction Failure:", error);
