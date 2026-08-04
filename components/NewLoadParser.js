@@ -85,6 +85,7 @@ class NewLoadEngine {
             return {
                 brokerLoad: parsedJson.brokerLoad || "",
                 broker: parsedJson.broker || "",
+                rate: parsedJson.rate || "", // <--- ADD THIS LINE
                 fromLocation: parsedJson.fromLocation || "",
                 puDate: parsedJson.puDate || "",
                 puTime: parsedJson.puTime || "",
