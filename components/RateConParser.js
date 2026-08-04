@@ -1,3 +1,4 @@
+// components/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
 
 if (typeof window !== "undefined") {
@@ -88,6 +89,11 @@ class EnterpriseRateConEngine {
 
             this.rawLines = allLines.filter(line => line.trim().length > 0);
             this.fullText = this.rawLines.join("\n");
+            
+            // --- CONSOLE LOG FOR RAW EXTRACTED TEXT ---
+            console.log("========== EXTRACTED PDF TEXT ==========");
+            console.log(this.fullText);
+            console.log("========================================");
             
         } catch (error) {
             console.error("[EnterpriseEngine] PDF Extraction Failure:", error);
