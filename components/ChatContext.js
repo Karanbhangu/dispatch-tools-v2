@@ -1,4 +1,4 @@
-// context/ChatContext.js
+// components/ChatContext.js
 import { createContext, useState, useEffect } from 'react';
 import Pusher from 'pusher-js';
 
@@ -10,18 +10,28 @@ export function ChatProvider({ children }) {
     const [username, setUsername] = useState("Dispatcher");
 
     useEffect(() => {
-        // 1. Grab the user's saved name from LocalStorage (Update the key to match yours)
-        const savedName = localStorage.getItem("saved_name") || localStorage.getItem("userName");
-        if (savedName) setUsername(savedName);
+        // FIXED: Now accurately targeting your app's specific local storage key
+        const loadName = () => {
+            const savedName = localStorage.getItem("dispatcher_name");
+            if (savedName) {
+                setUsername(savedName);
+            }
+        };
 
-        // 2. Connect to the Pusher Tunnel
+        // Load immediately on mount
+        loadName();
+
+        // Listen in case they change their name in Profile Settings without refreshing
+        window.addEventListener('preferencesUpdated', loadName);
+
+        // Connect to the Pusher Tunnel
         const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY, {
             cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
         });
 
         const channel = pusher.subscribe('dispatch-tunnel');
         
-        // 3. Listen for incoming messages
+        // Listen for incoming messages
         channel.bind('new-message', (data) => {
             setMessages((prev) => [...prev, data]);
             
@@ -33,6 +43,7 @@ export function ChatProvider({ children }) {
 
         return () => {
             pusher.unsubscribe('dispatch-tunnel');
+            window.removeEventListener('preferencesUpdated', loadName);
         };
     }, []);
 
