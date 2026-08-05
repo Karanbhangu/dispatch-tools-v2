@@ -58,8 +58,9 @@ export default function Navbar({ userName, terminalId, onLogout }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
 
+    // Pull unread count from the global Chat Context
     const chatCtx = useContext(ChatContext);
-    const unread = chatCtx?.unread || false;
+    const unreadCount = chatCtx?.unreadCount || 0;
 
     const getInitials = (name) => {
         if (!name) return "DP";
@@ -136,8 +137,16 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         
                                         <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                             {item.icon}
-                                            {item.path === '/chat' && unread && (
-                                                <span style={{ position: 'absolute', top: '-4px', right: '-6px', width: '10px', height: '10px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)' }}></span>
+                                            {/* Left side desktop tab badge for Chat */}
+                                            {item.path === '/chat' && unreadCount > 0 && (
+                                                <span style={{ 
+                                                    position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', 
+                                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)',
+                                                    color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', 
+                                                    alignItems: 'center', justifyContent: 'center'
+                                                }}>
+                                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                                </span>
                                             )}
                                         </motion.span>
 
@@ -158,6 +167,29 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <div className={styles.divider}></div>
 
                 <div className={styles.userSection}>
+                    
+                    {/* --- CHAT NOTIFICATION ICON (RIGHT SIDE) --- */}
+                    <Link href="/chat" passHref legacyBehavior>
+                        <a style={{ 
+                            position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                            width: '38px', height: '38px', borderRadius: '50%', background: 'var(--input-bg)', 
+                            border: '1px solid var(--border-hard)', color: 'var(--text-main)', cursor: 'pointer', 
+                            transition: '0.2s', marginRight: '6px' 
+                        }} title="Dispatch Chat">
+                            <span className="material-icons-round" style={{ fontSize: '20px' }}>forum</span>
+                            {unreadCount > 0 && (
+                                <span style={{ 
+                                    position: 'absolute', top: '-6px', right: '-6px', width: '18px', height: '18px', 
+                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)',
+                                    color: 'white', fontSize: '10px', fontWeight: 'bold', display: 'flex', 
+                                    alignItems: 'center', justifyContent: 'center'
+                                }}>
+                                    {unreadCount > 9 ? '9+' : unreadCount}
+                                </span>
+                            )}
+                        </a>
+                    </Link>
+
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
@@ -223,7 +255,16 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                 <a className={`${styles.mobileMenuItem} ${router.pathname === item.path ? styles.mobileMenuActive : ''}`}>
                                     <span className="material-icons-round">{item.icon}</span>
                                     {item.label}
-                                    {item.path === '/chat' && unread && <span style={{ display: 'inline-block', width: '8px', height: '8px', background: '#ef4444', borderRadius: '50%', marginLeft: '8px' }}></span>}
+                                    {/* Mobile dropdown badge */}
+                                    {item.path === '/chat' && unreadCount > 0 && (
+                                        <span style={{ 
+                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                            width: '20px', height: '20px', background: '#ef4444', color: 'white',
+                                            borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold'
+                                        }}>
+                                            {unreadCount > 9 ? '9+' : unreadCount}
+                                        </span>
+                                    )}
                                 </a>
                             </Link>
                         ))}
