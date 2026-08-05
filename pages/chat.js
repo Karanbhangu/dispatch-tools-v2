@@ -69,19 +69,25 @@ export default function Chat() {
                 
                 <div className={styles.chatHeader}>
                     <div className={styles.headerLeft}>
-                        <div className={styles.onlineStatus}></div>
-                        <h2>Team Chat</h2>
+                        <div className={styles.onlinePulse}></div>
+                        <div>
+                            <h2>Team Chat</h2>
+                            <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
+                        </div>
                     </div>
-                    <span className={styles.ephemeralBadge}>
+                    <div className={styles.ephemeralBadge}>
                         <span className="material-icons-round">auto_delete</span> Temporary Session
-                    </span>
+                    </div>
                 </div>
 
                 <div className={styles.messagesArea}>
                     {messages.length === 0 ? (
                         <div className={styles.emptyState}>
-                            <span className="material-icons-round">forum</span>
-                            <p>No messages yet. Say hi to the team!</p>
+                            <div className={styles.emptyIconWrapper}>
+                                <span className="material-icons-round">forum</span>
+                            </div>
+                            <h3>No messages yet</h3>
+                            <p>Say hi to the team. Messages disappear when you close this window.</p>
                         </div>
                     ) : (
                         messages.map((msg) => {
@@ -104,33 +110,35 @@ export default function Chat() {
                     <div ref={messagesEndRef} />
                 </div>
 
-                <form className={styles.inputArea} onSubmit={sendMessage}>
-                    
-                    <div className={styles.emojiWrapper} ref={emojiPickerRef}>
-                        <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
-                            <span className="material-icons-round">mood</span>
-                        </button>
+                <div className={styles.inputAreaWrapper}>
+                    <form className={styles.inputForm} onSubmit={sendMessage}>
                         
-                        {showEmojiPicker && (
-                            <div className={styles.emojiPickerContainer}>
-                                <EmojiPicker onEmojiClick={onEmojiClick} autoFocusSearch={false} theme="light" />
-                            </div>
-                        )}
-                    </div>
+                        <div className={styles.emojiWrapper} ref={emojiPickerRef}>
+                            <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
+                                <span className="material-icons-round">mood</span>
+                            </button>
+                            
+                            {showEmojiPicker && (
+                                <div className={styles.emojiPickerContainer}>
+                                    <EmojiPicker onEmojiClick={onEmojiClick} autoFocusSearch={false} theme="light" />
+                                </div>
+                            )}
+                        </div>
 
-                    <input 
-                        type="text" 
-                        placeholder="Type a message..." 
-                        value={inputText}
-                        onChange={(e) => setInputText(e.target.value)}
-                        className={styles.textInput}
-                        autoComplete="off"
-                    />
-                    
-                    <button type="submit" disabled={!inputText.trim() || isSending} className={styles.sendBtn}>
-                        <span className="material-icons-round">send</span>
-                    </button>
-                </form>
+                        <input 
+                            type="text" 
+                            placeholder="Type a message..." 
+                            value={inputText}
+                            onChange={(e) => setInputText(e.target.value)}
+                            className={styles.textInput}
+                            autoComplete="off"
+                        />
+                        
+                        <button type="submit" disabled={!inputText.trim() || isSending} className={styles.sendBtn}>
+                            <span className="material-icons-round">arrow_upward</span>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
         </>
