@@ -137,7 +137,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         
                                         <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                             {item.icon}
-                                            {/* Left side desktop tab badge for Chat */}
+                                            {/* Notification Badge for Chat */}
                                             {item.path === '/chat' && unreadCount > 0 && (
                                                 <span style={{ 
                                                     position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', 
@@ -168,28 +168,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
 
                 <div className={styles.userSection}>
                     
-                    {/* --- CHAT NOTIFICATION ICON (RIGHT SIDE) --- */}
-                    <Link href="/chat" passHref legacyBehavior>
-                        <a style={{ 
-                            position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                            width: '38px', height: '38px', borderRadius: '50%', background: 'var(--input-bg)', 
-                            border: '1px solid var(--border-hard)', color: 'var(--text-main)', cursor: 'pointer', 
-                            transition: '0.2s', marginRight: '6px' 
-                        }} title="Dispatch Chat">
-                            <span className="material-icons-round" style={{ fontSize: '20px' }}>forum</span>
-                            {unreadCount > 0 && (
-                                <span style={{ 
-                                    position: 'absolute', top: '-6px', right: '-6px', width: '18px', height: '18px', 
-                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)',
-                                    color: 'white', fontSize: '10px', fontWeight: 'bold', display: 'flex', 
-                                    alignItems: 'center', justifyContent: 'center'
-                                }}>
-                                    {unreadCount > 9 ? '9+' : unreadCount}
-                                </span>
-                            )}
-                        </a>
-                    </Link>
-
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
