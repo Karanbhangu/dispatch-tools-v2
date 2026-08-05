@@ -1,4 +1,3 @@
-
 // pages/api/chat.js
 import Pusher from 'pusher';
 
@@ -16,11 +15,10 @@ export default async function handler(req, res) {
     const { username, text } = req.body;
 
     try {
-        // Broadcasts to the 'dispatch-tunnel' channel, firing the 'new-message' event
         await pusher.trigger('dispatch-tunnel', 'new-message', {
             id: Date.now(),
             username: username || "Unknown Dispatcher",
-            text,
+            text: text || "",
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
         
