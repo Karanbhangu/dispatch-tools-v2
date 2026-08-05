@@ -6,20 +6,21 @@ import EmojiPicker from 'emoji-picker-react';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
-    const { messages, setUnread, username, clearHistory } = useContext(ChatContext);
+    const { messages, setUnreadCount, username, clearHistory, deleteSpecificMessages } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const [selectedMsgs, setSelectedMsgs] = useState([]);
     
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
 
+    // Clear unread count when chat opens
     useEffect(() => {
-        setUnread(false);
-    }, [setUnread, messages]);
+        setUnreadCount(0);
+    }, [setUnreadCount, messages]);
 
     useEffect(() => {
-        // Smooth scroll to bottom on new message
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
@@ -33,8 +34,15 @@ export default function Chat() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const onEmojiClick = (emojiObject) => {
-        setInputText(prev => prev + emojiObject.emoji);
+    const toggleSelection = (id) => {
+        setSelectedMsgs(prev => 
+            prev.includes(id) ? prev.filter(msgId => msgId !== id) : [...prev, id]
+        );
+    };
+
+    const handleDeleteSelected = () => {
+        deleteSpecificMessages(selectedMsgs);
+        setSelectedMsgs([]);
     };
 
     const sendMessage = async (e) => {
@@ -58,12 +66,6 @@ export default function Chat() {
         setIsSending(false);
     };
 
-    const handleClearChat = () => {
-        if (window.confirm("Are you sure you want to clear the chat history?")) {
-            clearHistory();
-        }
-    };
-
     return (
         <>
         <Head>
@@ -74,21 +76,37 @@ export default function Chat() {
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
-                {/* --- PREMIUM HEADER --- */}
-                <div className={styles.chatHeader}>
-                    <div className={styles.headerLeft}>
-                        <div className={styles.onlinePulse}></div>
-                        <div>
-                            <h2>Team Chat</h2>
-                            <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
+                {/* --- HEADER (DYNAMIC FOR SELECTION) --- */}
+                {selectedMsgs.length > 0 ? (
+                    <div className={`${styles.chatHeader} ${styles.chatHeaderSelected}`}>
+                        <div className={styles.headerLeft}>
+                            <button className={styles.cancelBtn} onClick={() => setSelectedMsgs([])}>
+                                <span className="material-icons-round">close</span>
+                            </button>
+                            <h2>{selectedMsgs.length} Selected</h2>
+                        </div>
+                        <div className={styles.headerActions}>
+                            <button className={styles.deleteSelectedBtn} onClick={handleDeleteSelected}>
+                                <span className="material-icons-round">delete</span> Delete
+                            </button>
                         </div>
                     </div>
-                    <div className={styles.headerActions}>
-                        <button className={styles.clearBtn} onClick={handleClearChat} title="Clear Chat History">
-                            <span className="material-icons-round">delete_sweep</span>
-                        </button>
+                ) : (
+                    <div className={styles.chatHeader}>
+                        <div className={styles.headerLeft}>
+                            <div className={styles.onlinePulse}></div>
+                            <div>
+                                <h2>Team Chat</h2>
+                                <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
+                            </div>
+                        </div>
+                        <div className={styles.headerActions}>
+                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear Chat History">
+                                <span className="material-icons-round">delete_sweep</span>
+                            </button>
+                        </div>
                     </div>
-                </div>
+                )}
 
                 {/* --- MESSAGES AREA --- */}
                 <div className={styles.messagesArea}>
@@ -103,19 +121,25 @@ export default function Chat() {
                     ) : (
                         messages.map((msg, index) => {
                             const isMe = msg.username === username;
-                            
-                            // Check if the previous message was from the same user to group bubbles visually
                             const isConsecutive = index > 0 && messages[index - 1].username === msg.username;
+                            const isSelected = selectedMsgs.includes(msg.id);
 
                             return (
-                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
+                                <div 
+                                    key={msg.id} 
+                                    onClick={() => toggleSelection(msg.id)}
+                                    className={`
+                                        ${styles.messageWrapper} 
+                                        ${isMe ? styles.myMessage : styles.theirMessage} 
+                                        ${isConsecutive ? styles.consecutive : ''}
+                                        ${isSelected ? styles.messageSelected : ''}
+                                    `}
+                                >
                                     <div className={styles.messageContent}>
                                         {(!isMe && !isConsecutive) && <span className={styles.senderName}>{msg.username}</span>}
-                                        
                                         <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
                                             {msg.text && <span>{msg.text}</span>}
                                         </div>
-                                        
                                         <span className={styles.timestamp}>{msg.timestamp}</span>
                                     </div>
                                 </div>
@@ -128,28 +152,20 @@ export default function Chat() {
                 {/* --- INPUT AREA --- */}
                 <div className={styles.inputAreaWrapper}>
                     <form className={styles.inputForm} onSubmit={sendMessage}>
-                        
                         <div className={styles.emojiWrapper} ref={emojiPickerRef}>
                             <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
                                 <span className="material-icons-round">mood</span>
                             </button>
-                            
                             {showEmojiPicker && (
                                 <div className={styles.emojiPickerContainer}>
-                                    <EmojiPicker onEmojiClick={onEmojiClick} autoFocusSearch={false} theme="light" />
+                                    <EmojiPicker onEmojiClick={(e) => setInputText(p => p + e.emoji)} autoFocusSearch={false} theme="light" />
                                 </div>
                             )}
                         </div>
-
                         <input 
-                            type="text" 
-                            placeholder="Message the team..." 
-                            value={inputText}
-                            onChange={(e) => setInputText(e.target.value)}
-                            className={styles.textInput}
-                            autoComplete="off"
+                            type="text" placeholder="Message the team..." value={inputText}
+                            onChange={(e) => setInputText(e.target.value)} className={styles.textInput} autoComplete="off"
                         />
-                        
                         <button type="submit" disabled={!inputText.trim() || isSending} className={styles.sendBtn}>
                             <span className="material-icons-round">arrow_upward</span>
                         </button>
