@@ -9,33 +9,41 @@ export function ChatProvider({ children }) {
     const [unread, setUnread] = useState(false);
     const [username, setUsername] = useState("Dispatcher");
 
+    // 1. Initial Load (Name & Chat History)
     useEffect(() => {
-        // FIXED: Now accurately targeting your app's specific local storage key
-        const loadName = () => {
+        const loadPreferences = () => {
             const savedName = localStorage.getItem("dispatcher_name");
-            if (savedName) {
-                setUsername(savedName);
+            if (savedName) setUsername(savedName);
+        };
+
+        const loadChatHistory = () => {
+            const history = localStorage.getItem("dispatch_chat_history");
+            if (history) {
+                try {
+                    setMessages(JSON.parse(history));
+                } catch (e) {
+                    console.error("Failed to parse chat history");
+                }
             }
         };
 
-        // Load immediately on mount
-        loadName();
+        loadPreferences();
+        loadChatHistory();
+        window.addEventListener('preferencesUpdated', loadPreferences);
 
-        // Listen in case they change their name in Profile Settings without refreshing
-        window.addEventListener('preferencesUpdated', loadName);
-
-        // Connect to the Pusher Tunnel
         const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY, {
             cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
         });
 
         const channel = pusher.subscribe('dispatch-tunnel');
         
-        // Listen for incoming messages
         channel.bind('new-message', (data) => {
-            setMessages((prev) => [...prev, data]);
+            setMessages((prev) => {
+                // Keep only the last 100 messages to prevent local storage bloat
+                const updated = [...prev, data].slice(-100);
+                return updated;
+            });
             
-            // If they aren't looking at the chat page, turn on the red dot!
             if (window.location.pathname !== '/chat') {
                 setUnread(true);
             }
@@ -43,12 +51,24 @@ export function ChatProvider({ children }) {
 
         return () => {
             pusher.unsubscribe('dispatch-tunnel');
-            window.removeEventListener('preferencesUpdated', loadName);
+            window.removeEventListener('preferencesUpdated', loadPreferences);
         };
     }, []);
 
+    // 2. Auto-Save to LocalStorage whenever messages change
+    useEffect(() => {
+        if (messages.length > 0) {
+            localStorage.setItem("dispatch_chat_history", JSON.stringify(messages));
+        }
+    }, [messages]);
+
+    const clearHistory = () => {
+        setMessages([]);
+        localStorage.removeItem("dispatch_chat_history");
+    };
+
     return (
-        <ChatContext.Provider value={{ messages, unread, setUnread, username }}>
+        <ChatContext.Provider value={{ messages, unread, setUnread, username, clearHistory }}>
             {children}
         </ChatContext.Provider>
     );
