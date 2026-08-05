@@ -6,7 +6,7 @@ import EmojiPicker from 'emoji-picker-react';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
-    const { messages, setUnread, username } = useContext(ChatContext);
+    const { messages, setUnread, username, clearHistory } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -19,6 +19,7 @@ export default function Chat() {
     }, [setUnread, messages]);
 
     useEffect(() => {
+        // Smooth scroll to bottom on new message
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
 
@@ -57,6 +58,12 @@ export default function Chat() {
         setIsSending(false);
     };
 
+    const handleClearChat = () => {
+        if (window.confirm("Are you sure you want to clear the chat history?")) {
+            clearHistory();
+        }
+    };
+
     return (
         <>
         <Head>
@@ -67,6 +74,7 @@ export default function Chat() {
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
+                {/* --- PREMIUM HEADER --- */}
                 <div className={styles.chatHeader}>
                     <div className={styles.headerLeft}>
                         <div className={styles.onlinePulse}></div>
@@ -75,11 +83,14 @@ export default function Chat() {
                             <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
                         </div>
                     </div>
-                    <div className={styles.ephemeralBadge}>
-                        <span className="material-icons-round">auto_delete</span> Temporary Session
+                    <div className={styles.headerActions}>
+                        <button className={styles.clearBtn} onClick={handleClearChat} title="Clear Chat History">
+                            <span className="material-icons-round">delete_sweep</span>
+                        </button>
                     </div>
                 </div>
 
+                {/* --- MESSAGES AREA --- */}
                 <div className={styles.messagesArea}>
                     {messages.length === 0 ? (
                         <div className={styles.emptyState}>
@@ -87,15 +98,19 @@ export default function Chat() {
                                 <span className="material-icons-round">forum</span>
                             </div>
                             <h3>No messages yet</h3>
-                            <p>Say hi to the team. Messages disappear when you close this window.</p>
+                            <p>Say hi to the team. Messages are saved locally on your device.</p>
                         </div>
                     ) : (
-                        messages.map((msg) => {
+                        messages.map((msg, index) => {
                             const isMe = msg.username === username;
+                            
+                            // Check if the previous message was from the same user to group bubbles visually
+                            const isConsecutive = index > 0 && messages[index - 1].username === msg.username;
+
                             return (
-                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage}`}>
+                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
                                     <div className={styles.messageContent}>
-                                        {!isMe && <span className={styles.senderName}>{msg.username}</span>}
+                                        {(!isMe && !isConsecutive) && <span className={styles.senderName}>{msg.username}</span>}
                                         
                                         <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
                                             {msg.text && <span>{msg.text}</span>}
@@ -110,6 +125,7 @@ export default function Chat() {
                     <div ref={messagesEndRef} />
                 </div>
 
+                {/* --- INPUT AREA --- */}
                 <div className={styles.inputAreaWrapper}>
                     <form className={styles.inputForm} onSubmit={sendMessage}>
                         
@@ -127,7 +143,7 @@ export default function Chat() {
 
                         <input 
                             type="text" 
-                            placeholder="Type a message..." 
+                            placeholder="Message the team..." 
                             value={inputText}
                             onChange={(e) => setInputText(e.target.value)}
                             className={styles.textInput}
