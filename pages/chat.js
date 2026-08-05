@@ -9,13 +9,14 @@ export default function Chat() {
     const { messages, setUnreadCount, username, clearHistory, deleteSpecificMessages } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [selectedMsgs, setSelectedMsgs] = useState([]);
     
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
+    const fileInputRef = useRef(null);
 
-    // Clear unread count when chat opens
     useEffect(() => {
         setUnreadCount(0);
     }, [setUnreadCount, messages]);
@@ -43,6 +44,41 @@ export default function Chat() {
     const handleDeleteSelected = () => {
         deleteSpecificMessages(selectedMsgs);
         setSelectedMsgs([]);
+    };
+
+    const handleImageUpload = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setIsUploading(true);
+        setShowEmojiPicker(false);
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+            // Upload to ImgBB with a 3600 second (1 hour) expiration timer
+            const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, {
+                method: "POST",
+                body: formData
+            });
+            const imgData = await imgbbRes.json();
+            
+            if (imgData.success) {
+                await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, text: "", imageUrl: imgData.data.url })
+                });
+            } else {
+                console.error("ImgBB Upload Failed");
+            }
+        } catch (error) {
+            console.error("Failed to upload image:", error);
+        }
+        
+        setIsUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
     const sendMessage = async (e) => {
@@ -76,7 +112,7 @@ export default function Chat() {
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
-                {/* --- HEADER (DYNAMIC FOR SELECTION) --- */}
+                {/* --- HEADER --- */}
                 {selectedMsgs.length > 0 ? (
                     <div className={`${styles.chatHeader} ${styles.chatHeaderSelected}`}>
                         <div className={styles.headerLeft}>
@@ -138,6 +174,9 @@ export default function Chat() {
                                     <div className={styles.messageContent}>
                                         {(!isMe && !isConsecutive) && <span className={styles.senderName}>{msg.username}</span>}
                                         <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
+                                            {msg.imageUrl && (
+                                                <img src={msg.imageUrl} alt="Shared link" className={styles.chatImage} />
+                                            )}
                                             {msg.text && <span>{msg.text}</span>}
                                         </div>
                                         <span className={styles.timestamp}>{msg.timestamp}</span>
@@ -146,12 +185,29 @@ export default function Chat() {
                             );
                         })
                     )}
+                    
+                    {/* Uploading Status Indicator */}
+                    {isUploading && (
+                        <div className={`${styles.messageWrapper} ${styles.myMessage}`}>
+                            <div className={styles.messageContent}>
+                                <div className={`${styles.bubble} ${styles.myBubble} ${styles.uploadingBubble}`}>
+                                    <span className="material-icons-round">cloud_upload</span> Sending image...
+                                </div>
+                            </div>
+                        </div>
+                    )}
                     <div ref={messagesEndRef} />
                 </div>
 
                 {/* --- INPUT AREA --- */}
                 <div className={styles.inputAreaWrapper}>
                     <form className={styles.inputForm} onSubmit={sendMessage}>
+                        
+                        <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleImageUpload} />
+                        <button type="button" className={styles.iconBtn} onClick={() => fileInputRef.current?.click()} title="Attach Image">
+                            <span className="material-icons-round">attach_file</span>
+                        </button>
+
                         <div className={styles.emojiWrapper} ref={emojiPickerRef}>
                             <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
                                 <span className="material-icons-round">mood</span>
@@ -162,11 +218,12 @@ export default function Chat() {
                                 </div>
                             )}
                         </div>
+                        
                         <input 
                             type="text" placeholder="Message the team..." value={inputText}
                             onChange={(e) => setInputText(e.target.value)} className={styles.textInput} autoComplete="off"
                         />
-                        <button type="submit" disabled={!inputText.trim() || isSending} className={styles.sendBtn}>
+                        <button type="submit" disabled={(!inputText.trim() && !isUploading) || isSending} className={styles.sendBtn}>
                             <span className="material-icons-round">arrow_upward</span>
                         </button>
                     </form>
