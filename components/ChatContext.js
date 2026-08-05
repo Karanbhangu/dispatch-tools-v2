@@ -1,16 +1,19 @@
 // components/ChatContext.js
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useRef } from 'react';
 import Pusher from 'pusher-js';
 
 export const ChatContext = createContext();
 
 export function ChatProvider({ children }) {
     const [messages, setMessages] = useState([]);
-    const [unread, setUnread] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
     const [username, setUsername] = useState("Dispatcher");
+    const originalTitle = useRef("Dispatch Pro");
 
-    // 1. Initial Load (Name & Chat History)
+    // 1. Initial Load
     useEffect(() => {
+        if (typeof document !== 'undefined') originalTitle.current = document.title;
+
         const loadPreferences = () => {
             const savedName = localStorage.getItem("dispatcher_name");
             if (savedName) setUsername(savedName);
@@ -19,11 +22,8 @@ export function ChatProvider({ children }) {
         const loadChatHistory = () => {
             const history = localStorage.getItem("dispatch_chat_history");
             if (history) {
-                try {
-                    setMessages(JSON.parse(history));
-                } catch (e) {
-                    console.error("Failed to parse chat history");
-                }
+                try { setMessages(JSON.parse(history)); } 
+                catch (e) { console.error("Failed to parse chat history"); }
             }
         };
 
@@ -38,14 +38,10 @@ export function ChatProvider({ children }) {
         const channel = pusher.subscribe('dispatch-tunnel');
         
         channel.bind('new-message', (data) => {
-            setMessages((prev) => {
-                // Keep only the last 100 messages to prevent local storage bloat
-                const updated = [...prev, data].slice(-100);
-                return updated;
-            });
+            setMessages((prev) => [...prev, data].slice(-100));
             
             if (window.location.pathname !== '/chat') {
-                setUnread(true);
+                setUnreadCount(prev => prev + 1);
             }
         });
 
@@ -55,20 +51,40 @@ export function ChatProvider({ children }) {
         };
     }, []);
 
-    // 2. Auto-Save to LocalStorage whenever messages change
+    // 2. Auto-Save to LocalStorage
     useEffect(() => {
         if (messages.length > 0) {
             localStorage.setItem("dispatch_chat_history", JSON.stringify(messages));
+        } else {
+            localStorage.removeItem("dispatch_chat_history");
         }
     }, [messages]);
 
+    // 3. Flashing Tab Title Effect
+    useEffect(() => {
+        let interval;
+        if (unreadCount > 0) {
+            let showUnread = true;
+            interval = setInterval(() => {
+                document.title = showUnread ? `(${unreadCount}) New Message${unreadCount > 1 ? 's' : ''}` : originalTitle.current;
+                showUnread = !showUnread;
+            }, 1000);
+        } else {
+            document.title = originalTitle.current;
+        }
+        return () => clearInterval(interval);
+    }, [unreadCount]);
+
     const clearHistory = () => {
         setMessages([]);
-        localStorage.removeItem("dispatch_chat_history");
+    };
+
+    const deleteSpecificMessages = (idsToRemove) => {
+        setMessages(prev => prev.filter(msg => !idsToRemove.includes(msg.id)));
     };
 
     return (
-        <ChatContext.Provider value={{ messages, unread, setUnread, username, clearHistory }}>
+        <ChatContext.Provider value={{ messages, unreadCount, setUnreadCount, username, clearHistory, deleteSpecificMessages }}>
             {children}
         </ChatContext.Provider>
     );
