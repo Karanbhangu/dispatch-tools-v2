@@ -1,7 +1,7 @@
 // pages/chat.js
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
-import { ChatContext } from '../context/ChatContext';
+import { ChatContext } from '../components/ChatContext';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
