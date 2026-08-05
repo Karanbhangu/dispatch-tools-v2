@@ -2,23 +2,39 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
+import EmojiPicker from 'emoji-picker-react';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
     const { messages, setUnread, username } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    
     const messagesEndRef = useRef(null);
+    const emojiPickerRef = useRef(null);
 
-    // Clear the red dot when this page opens
     useEffect(() => {
         setUnread(false);
-    }, [setUnread, messages]); // Clears it even if a message arrives while looking at the page
+    }, [setUnread, messages]);
 
-    // Auto-scroll to bottom
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target)) {
+                setShowEmojiPicker(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const onEmojiClick = (emojiObject) => {
+        setInputText(prev => prev + emojiObject.emoji);
+    };
 
     const sendMessage = async (e) => {
         e.preventDefault();
@@ -26,7 +42,8 @@ export default function Chat() {
 
         setIsSending(true);
         const textToSend = inputText;
-        setInputText(""); // Clear input instantly for snappy UI feel
+        setInputText(""); 
+        setShowEmojiPicker(false);
 
         try {
             await fetch('/api/chat', {
@@ -42,44 +59,74 @@ export default function Chat() {
 
     return (
         <>
-        <Head><title>Dispatch Chat</title></Head>
+        <Head>
+            <title>Team Chat</title>
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
+        </Head>
+        
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
                 <div className={styles.chatHeader}>
-                    <h2><span className="material-icons-round">radar</span> Dispatch Comm Link</h2>
-                    <span className={styles.onlineStatus}></span>
+                    <div className={styles.headerLeft}>
+                        <div className={styles.onlineStatus}></div>
+                        <h2>Team Chat</h2>
+                    </div>
+                    <span className={styles.ephemeralBadge}>
+                        <span className="material-icons-round">auto_delete</span> Temporary Session
+                    </span>
                 </div>
 
                 <div className={styles.messagesArea}>
                     {messages.length === 0 ? (
                         <div className={styles.emptyState}>
-                            <span className="material-icons-round">wifi_tethering</span>
-                            <p>Secure link established. Chat history is temporary.</p>
+                            <span className="material-icons-round">forum</span>
+                            <p>No messages yet. Say hi to the team!</p>
                         </div>
                     ) : (
-                        messages.map((msg) => (
-                            <div key={msg.id} className={`${styles.messageWrapper} ${msg.username === username ? styles.myMessage : styles.theirMessage}`}>
-                                <div className={styles.messageContent}>
-                                    {msg.username !== username && <span className={styles.senderName}>{msg.username}</span>}
-                                    <div className={styles.bubble}>{msg.text}</div>
-                                    <span className={styles.timestamp}>{msg.timestamp}</span>
+                        messages.map((msg) => {
+                            const isMe = msg.username === username;
+                            return (
+                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage}`}>
+                                    <div className={styles.messageContent}>
+                                        {!isMe && <span className={styles.senderName}>{msg.username}</span>}
+                                        
+                                        <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
+                                            {msg.text && <span>{msg.text}</span>}
+                                        </div>
+                                        
+                                        <span className={styles.timestamp}>{msg.timestamp}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                     <div ref={messagesEndRef} />
                 </div>
 
                 <form className={styles.inputArea} onSubmit={sendMessage}>
+                    
+                    <div className={styles.emojiWrapper} ref={emojiPickerRef}>
+                        <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
+                            <span className="material-icons-round">mood</span>
+                        </button>
+                        
+                        {showEmojiPicker && (
+                            <div className={styles.emojiPickerContainer}>
+                                <EmojiPicker onEmojiClick={onEmojiClick} autoFocusSearch={false} theme="light" />
+                            </div>
+                        )}
+                    </div>
+
                     <input 
                         type="text" 
-                        placeholder="Broadcast message..." 
+                        placeholder="Type a message..." 
                         value={inputText}
                         onChange={(e) => setInputText(e.target.value)}
                         className={styles.textInput}
                         autoComplete="off"
                     />
+                    
                     <button type="submit" disabled={!inputText.trim() || isSending} className={styles.sendBtn}>
                         <span className="material-icons-round">send</span>
                     </button>
