@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useContext } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
+import { ChatContext } from './ChatContext'; // <-- Imported Chat Context
 import styles from '../styles/Navbar.module.css';
 
 const NAV_ITEMS = [
@@ -65,6 +66,10 @@ export default function Navbar({ userName, terminalId, onLogout }) {
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
+
+    // Fetch unread status from our global ChatContext safely
+    const chatCtx = useContext(ChatContext);
+    const unread = chatCtx?.unread || false;
 
     const getInitials = (name) => {
         if (!name) return "DP";
@@ -165,6 +170,25 @@ export default function Navbar({ userName, terminalId, onLogout }) {
 
                 {/* Right Side Controls */}
                 <div className={styles.userSection}>
+                    
+                    {/* --- CHAT NOTIFICATION ICON --- */}
+                    <Link href="/chat" passHref legacyBehavior>
+                        <a style={{ 
+                            position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                            width: '38px', height: '38px', borderRadius: '50%', background: 'var(--input-bg)', 
+                            border: '1px solid var(--border-hard)', color: 'var(--text-main)', cursor: 'pointer', 
+                            transition: '0.2s', marginRight: '6px' 
+                        }} title="Dispatch Chat">
+                            <span className="material-icons-round" style={{ fontSize: '20px' }}>forum</span>
+                            {unread && (
+                                <span style={{ 
+                                    position: 'absolute', top: '-2px', right: '-2px', width: '12px', height: '12px', 
+                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)' 
+                                }}></span>
+                            )}
+                        </a>
+                    </Link>
+
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
@@ -234,7 +258,17 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                 </a>
                             </Link>
                         ))}
+                        
+                        {/* Chat Mobile Link */}
+                        <Link href="/chat" passHref legacyBehavior>
+                            <a className={`${styles.mobileMenuItem} ${router.pathname === '/chat' ? styles.mobileMenuActive : ''}`}>
+                                <span className="material-icons-round">forum</span> Chat 
+                                {unread && <span style={{ display: 'inline-block', width: '8px', height: '8px', background: '#ef4444', borderRadius: '50%', marginLeft: '8px' }}></span>}
+                            </a>
+                        </Link>
+                        
                         <div className={styles.mobileDivider}></div>
+                        
                         <Link href="/profile" passHref legacyBehavior>
                             <a className={styles.mobileMenuItem}>
                                 <span className="material-icons-round">settings</span> Profile Settings
