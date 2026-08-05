@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import LoginScreen from '../components/LoginScreen';
 import FloatingClocks from '../components/FloatingClocks';
+import { ChatProvider } from '../components/ChatContext'; // <-- Added ChatProvider
 import NProgress from 'nprogress';
 import { Toaster, toast } from 'sonner';
 import 'nprogress/nprogress.css';
@@ -12,7 +13,7 @@ import '../styles/globals.css';
 NProgress.configure({ showSpinner: false, speed: 400, minimum: 0.15 });
 
 const routeOrder = [
-  '/', '/load', '/drivers', '/drivers2', '/delivery', '/notes', '/signature', '/profile'
+  '/', '/load', '/drivers', '/drivers2', '/delivery', '/notes', '/signature', '/profile', '/chat'
 ];
 
 export default function MyApp({ Component, pageProps }) {
@@ -170,7 +171,7 @@ export default function MyApp({ Component, pageProps }) {
   if (!isMounted || isLoading) return null;
 
   return (
-    <>
+    <ChatProvider> {/* <-- WRAPPED ENTIRE APP IN CHAT CONTEXT */}
       <Toaster position="top-center" richColors theme={isDark ? 'dark' : 'light'} />
 
       {/* OVERLAYS */}
@@ -275,6 +276,6 @@ export default function MyApp({ Component, pageProps }) {
           </main>
         </div>
       ))}
-    </>
+    </ChatProvider>
   );
 }
