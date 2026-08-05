@@ -179,3 +179,31 @@
 .sendBtn:hover:not(:disabled) { transform: scale(1.05); background: #007aff; }
 .sendBtn:disabled { background: #cbd5e1; cursor: not-allowed; }
 .sendBtn .material-icons-round { font-size: 20px; }
+
+/* Add these styles to the bottom of styles/Chat.module.css */
+
+.chatImage { 
+    width: 100%; 
+    max-width: 320px; 
+    border-radius: 12px; 
+    cursor: pointer; 
+    object-fit: cover; 
+    margin-bottom: 4px;
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+.uploadingBubble { 
+    flex-direction: row; 
+    align-items: center; 
+    gap: 8px; 
+    font-weight: 500; 
+    background: #94a3b8; 
+}
+.uploadingBubble .material-icons-round { 
+    animation: pulse 1.5s infinite; 
+}
+
+@keyframes pulse { 
+    0%, 100% { opacity: 1; } 
+    50% { opacity: 0.5; } 
+}
