@@ -60,19 +60,46 @@ export function ChatProvider({ children }) {
         }
     }, [messages]);
 
-    // 3. Flashing Tab Title Effect
+    // 3. Flashing Tab Title & Favicon Effect
     useEffect(() => {
         let interval;
+        
+        // Find the browser's favicon link tag (or create it if missing)
+        let link = document.querySelector("link[rel~='icon']");
+        if (!link) {
+            link = document.createElement('link');
+            link.rel = 'icon';
+            document.head.appendChild(link);
+        }
+
+        // Save the current active favicon and set up the red alert icon
+        const baseFavicon = link.href;
+        const alertFavicon = "https://api.iconify.design/material-symbols/mark-chat-unread-rounded.svg?color=%23ef4444";
+
         if (unreadCount > 0) {
             let showUnread = true;
             interval = setInterval(() => {
+                // Toggle Title
                 document.title = showUnread ? `(${unreadCount}) New Message${unreadCount > 1 ? 's' : ''}` : originalTitle.current;
+                
+                // Toggle Favicon
+                link.href = showUnread ? alertFavicon : baseFavicon;
+                
                 showUnread = !showUnread;
             }, 1000);
         } else {
+            // Restore everything perfectly when read
             document.title = originalTitle.current;
+            if (link.href === alertFavicon) {
+                link.href = baseFavicon; 
+            }
         }
-        return () => clearInterval(interval);
+        
+        // Cleanup function in case component unmounts while flashing
+        return () => {
+            clearInterval(interval);
+            if (link.href === alertFavicon) link.href = baseFavicon;
+        };
     }, [unreadCount]);
 
     const clearHistory = () => {
