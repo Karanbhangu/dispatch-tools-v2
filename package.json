@@ -11,6 +11,7 @@
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
     "bcryptjs": "^3.0.3",
+    "emoji-picker-react": "^4.9.2",
     "framer-motion": "^12.43.0",
     "jodit-react": "^4.1.2",
     "next": "16.2.12",
