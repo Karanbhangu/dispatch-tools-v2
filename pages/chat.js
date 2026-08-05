@@ -9,9 +9,12 @@ export default function Chat() {
     const { messages, setUnreadCount, username, clearHistory, deleteSpecificMessages } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [selectedMsgs, setSelectedMsgs] = useState([]);
+    
+    // Image Preview State
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
     
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
@@ -35,6 +38,13 @@ export default function Chat() {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    // Cleanup object URL to prevent memory leaks
+    useEffect(() => {
+        return () => {
+            if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        };
+    }, [imagePreviewUrl]);
+
     const toggleSelection = (id) => {
         setSelectedMsgs(prev => 
             prev.includes(id) ? prev.filter(msgId => msgId !== id) : [...prev, id]
@@ -46,55 +56,76 @@ export default function Chat() {
         setSelectedMsgs([]);
     };
 
-    const handleImageUpload = async (e) => {
+    // --- NEW: Handle File Selection (Draft Mode) ---
+    const handleFileSelect = (e) => {
         const file = e.target.files[0];
         if (!file) return;
-
-        setIsUploading(true);
-        setShowEmojiPicker(false);
-
-        const formData = new FormData();
-        formData.append("image", file);
-
-        try {
-            // Upload to ImgBB with a 3600 second (1 hour) expiration timer
-            const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, {
-                method: "POST",
-                body: formData
-            });
-            const imgData = await imgbbRes.json();
-            
-            if (imgData.success) {
-                await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, text: "", imageUrl: imgData.data.url })
-                });
-            } else {
-                console.error("ImgBB Upload Failed");
-            }
-        } catch (error) {
-            console.error("Failed to upload image:", error);
-        }
         
-        setIsUploading(false);
+        setSelectedImage(file);
+        setImagePreviewUrl(URL.createObjectURL(file));
+        setShowEmojiPicker(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
+    // --- NEW: Handle Paste Events ---
+    const handlePaste = (e) => {
+        const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") === 0) {
+                const file = items[i].getAsFile();
+                setSelectedImage(file);
+                setImagePreviewUrl(URL.createObjectURL(file));
+                e.preventDefault(); // Stop the raw image data from pasting as text
+                break;
+            }
+        }
+    };
+
+    const clearAttachment = () => {
+        setSelectedImage(null);
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        setImagePreviewUrl(null);
+    };
+
+    // --- UPDATED: Send Message & Image Simultaneously ---
     const sendMessage = async (e) => {
         e.preventDefault();
-        if (!inputText.trim() || isSending) return;
+        if ((!inputText.trim() && !selectedImage) || isSending) return;
 
         setIsSending(true);
         const textToSend = inputText;
+        const imageToSend = selectedImage;
+        
+        // Optimistically clear the UI
         setInputText(""); 
+        clearAttachment();
         setShowEmojiPicker(false);
+
+        let uploadedUrl = null;
+
+        if (imageToSend) {
+            const formData = new FormData();
+            formData.append("image", imageToSend);
+
+            try {
+                const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, {
+                    method: "POST",
+                    body: formData
+                });
+                const imgData = await imgbbRes.json();
+                if (imgData.success) {
+                    uploadedUrl = imgData.data.url;
+                }
+            } catch (error) {
+                console.error("Failed to upload image:", error);
+            }
+        }
 
         try {
             await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, text: textToSend })
+                body: JSON.stringify({ username, text: textToSend, imageUrl: uploadedUrl })
             });
         } catch (error) {
             console.error("Failed to send:", error);
@@ -186,12 +217,12 @@ export default function Chat() {
                         })
                     )}
                     
-                    {/* Uploading Status Indicator */}
-                    {isUploading && (
+                    {/* Sending Status Indicator */}
+                    {isSending && (
                         <div className={`${styles.messageWrapper} ${styles.myMessage}`}>
                             <div className={styles.messageContent}>
                                 <div className={`${styles.bubble} ${styles.myBubble} ${styles.uploadingBubble}`}>
-                                    <span className="material-icons-round">cloud_upload</span> Sending image...
+                                    <span className="material-icons-round">sync</span> Sending...
                                 </div>
                             </div>
                         </div>
@@ -201,9 +232,20 @@ export default function Chat() {
 
                 {/* --- INPUT AREA --- */}
                 <div className={styles.inputAreaWrapper}>
+                    
+                    {/* Image Preview Box */}
+                    {imagePreviewUrl && (
+                        <div className={styles.imagePreviewContainer}>
+                            <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
+                            <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button">
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+                    )}
+
                     <form className={styles.inputForm} onSubmit={sendMessage}>
                         
-                        <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleImageUpload} />
+                        <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
                         <button type="button" className={styles.iconBtn} onClick={() => fileInputRef.current?.click()} title="Attach Image">
                             <span className="material-icons-round">attach_file</span>
                         </button>
@@ -220,10 +262,12 @@ export default function Chat() {
                         </div>
                         
                         <input 
-                            type="text" placeholder="Message the team..." value={inputText}
-                            onChange={(e) => setInputText(e.target.value)} className={styles.textInput} autoComplete="off"
+                            type="text" placeholder="Message the team... (Ctrl+V to paste image)" value={inputText}
+                            onChange={(e) => setInputText(e.target.value)} 
+                            onPaste={handlePaste}
+                            className={styles.textInput} autoComplete="off"
                         />
-                        <button type="submit" disabled={(!inputText.trim() && !isUploading) || isSending} className={styles.sendBtn}>
+                        <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.sendBtn}>
                             <span className="material-icons-round">arrow_upward</span>
                         </button>
                     </form>
