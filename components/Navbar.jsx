@@ -2,7 +2,7 @@ import React, { useEffect, useState, useContext } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
-import { ChatContext } from './ChatContext'; // <-- Imported Chat Context
+import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
 const NAV_ITEMS = [
@@ -11,21 +11,17 @@ const NAV_ITEMS = [
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping' },
     { path: '/delivery', label: 'Delivery', icon: 'route' },
     { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
-    { path: '/signature', label: 'Signatures', icon: 'draw' }
+    { path: '/signature', label: 'Signatures', icon: 'draw' },
+    { path: '/chat', label: 'Chat', icon: 'forum' }
 ];
 
-// --- CONTINUOUSLY ANIMATED TRUCK LOGO ---
 const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
-                
-                {/* Truck Body Group */}
                 <motion.g 
                     variants={{
-                        // Gentle infinite bounce when idling
                         idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
-                        // Violent, fast engine revving infinitely when hovered
                         hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } 
                     }} 
                     style={{ transformOrigin: "bottom left" }}
@@ -34,8 +30,6 @@ const AnimatedTruckLogo = () => {
                     <path d="M12 9h4.5a1 1 0 0 1 .8.4l2.7 3.6a1 1 0 0 1 .2.6V16h-8.2" />
                     <line x1="12" y1="12.5" x2="16.5" y2="12.5" />
                 </motion.g>
-                
-                {/* Wheels */}
                 <motion.g 
                     variants={{ 
                         idle: { x: 0 },
@@ -45,8 +39,6 @@ const AnimatedTruckLogo = () => {
                     <circle cx="5" cy="17" r="2.2" />
                     <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
-
-                {/* Extremely Fast Speed Lines (Infinite on Hover) */}
                 <motion.g 
                     variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
                 >
@@ -54,7 +46,6 @@ const AnimatedTruckLogo = () => {
                     <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -20], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.15, delay: 0.1, ease: "linear" }} />
                     <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.25, delay: 0.05, ease: "linear" }} />
                 </motion.g>
-
             </svg>
         </div>
     );
@@ -67,7 +58,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
 
-    // Fetch unread status from our global ChatContext safely
     const chatCtx = useContext(ChatContext);
     const unread = chatCtx?.unread || false;
 
@@ -113,7 +103,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 className={styles.dynamicIsland}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
             >
-                {/* Brand & Animated Logo */}
                 <Link href="/" passHref legacyBehavior>
                     <motion.a 
                         className={styles.brand}
@@ -126,7 +115,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                     </motion.a>
                 </Link>
                 
-                {/* Desktop Tabs */}
                 <LayoutGroup>
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
@@ -146,12 +134,13 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
                                         )}
                                         
-                                        {/* STATIC ICON */}
-                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`}>
+                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                             {item.icon}
+                                            {item.path === '/chat' && unread && (
+                                                <span style={{ position: 'absolute', top: '-4px', right: '-6px', width: '10px', height: '10px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)' }}></span>
+                                            )}
                                         </motion.span>
 
-                                        {/* Pure Width Mask for Text Reveal */}
                                         <motion.div
                                             className={styles.labelWrapper}
                                             animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }}
@@ -168,27 +157,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 
                 <div className={styles.divider}></div>
 
-                {/* Right Side Controls */}
                 <div className={styles.userSection}>
-                    
-                    {/* --- CHAT NOTIFICATION ICON --- */}
-                    <Link href="/chat" passHref legacyBehavior>
-                        <a style={{ 
-                            position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                            width: '38px', height: '38px', borderRadius: '50%', background: 'var(--input-bg)', 
-                            border: '1px solid var(--border-hard)', color: 'var(--text-main)', cursor: 'pointer', 
-                            transition: '0.2s', marginRight: '6px' 
-                        }} title="Dispatch Chat">
-                            <span className="material-icons-round" style={{ fontSize: '20px' }}>forum</span>
-                            {unread && (
-                                <span style={{ 
-                                    position: 'absolute', top: '-2px', right: '-2px', width: '12px', height: '12px', 
-                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)' 
-                                }}></span>
-                            )}
-                        </a>
-                    </Link>
-
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
@@ -209,7 +178,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         <AnimatePresence>
                             {isUserMenuOpen && (
                                 <motion.div className={styles.userDropdown} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.2 }}>
-                                    
                                     <div className={styles.dropdownHeader}>
                                         <div className={styles.headerAvatar}>{getInitials(userName)}</div>
                                         <div className={styles.headerInfo}>
@@ -255,17 +223,10 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                 <a className={`${styles.mobileMenuItem} ${router.pathname === item.path ? styles.mobileMenuActive : ''}`}>
                                     <span className="material-icons-round">{item.icon}</span>
                                     {item.label}
+                                    {item.path === '/chat' && unread && <span style={{ display: 'inline-block', width: '8px', height: '8px', background: '#ef4444', borderRadius: '50%', marginLeft: '8px' }}></span>}
                                 </a>
                             </Link>
                         ))}
-                        
-                        {/* Chat Mobile Link */}
-                        <Link href="/chat" passHref legacyBehavior>
-                            <a className={`${styles.mobileMenuItem} ${router.pathname === '/chat' ? styles.mobileMenuActive : ''}`}>
-                                <span className="material-icons-round">forum</span> Chat 
-                                {unread && <span style={{ display: 'inline-block', width: '8px', height: '8px', background: '#ef4444', borderRadius: '50%', marginLeft: '8px' }}></span>}
-                            </a>
-                        </Link>
                         
                         <div className={styles.mobileDivider}></div>
                         
