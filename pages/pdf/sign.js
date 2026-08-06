@@ -51,6 +51,10 @@ export default function SignAndStamp() {
     const [selectedFont, setSelectedFont] = useState(FONTS[0]);
     const [selectedColor, setSelectedColor] = useState(COLORS[0]);
     
+    // Size & Boldness State
+    const [sigSize, setSigSize] = useState(100); // 50% to 200%
+    const [sigThickness, setSigThickness] = useState(2); // 1 to 5
+    
     // Signatures Array (Holds multiple signatures)
     const [activeSignatures, setActiveSignatures] = useState([]);
     
@@ -62,7 +66,6 @@ export default function SignAndStamp() {
     const scrollContainerRef = useRef(null);
     const pageRefs = useRef([]);
 
-    // 1. Initialize Default Name & Massive Font Library
     useEffect(() => {
         const savedName = localStorage.getItem("dispatcher_name");
         if (savedName) setTypedText(savedName);
@@ -74,7 +77,6 @@ export default function SignAndStamp() {
         return () => document.head.removeChild(link);
     }, []);
 
-    // 2. Multi-Page Render Engine
     const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         if (!file || file.type !== 'application/pdf') return alert('Please upload a valid PDF.');
@@ -112,7 +114,6 @@ export default function SignAndStamp() {
         setIsRendering(false);
     };
 
-    // 3. Scroll Tracking for Topbar
     const handleScroll = () => {
         if (!scrollContainerRef.current) return;
         const containerTop = scrollContainerRef.current.getBoundingClientRect().top;
@@ -123,7 +124,6 @@ export default function SignAndStamp() {
         pageRefs.current.forEach((pageEl, index) => {
             if (!pageEl) return;
             const rect = pageEl.getBoundingClientRect();
-            // Calculate distance from center of page to top of scroll view
             const distance = Math.abs(rect.top - containerTop);
             if (distance < minDistance) {
                 minDistance = distance;
@@ -134,7 +134,6 @@ export default function SignAndStamp() {
         if (currentPage !== closestPage) setCurrentPage(closestPage);
     };
 
-    // 4. Global Drag Handlers
     useEffect(() => {
         const handleMouseMove = (e) => {
             if (!draggingId) return;
@@ -150,7 +149,6 @@ export default function SignAndStamp() {
             let newX = e.clientX - rect.left - dragOffset.x;
             let newY = e.clientY - rect.top - dragOffset.y;
             
-            // Bounds check
             if (newX < 0) newX = 0;
             if (newY < 0) newY = 0;
             if (newX + sig.width > rect.width) newX = rect.width - sig.width;
@@ -170,57 +168,68 @@ export default function SignAndStamp() {
         };
     }, [draggingId, dragOffset, activeSignatures]);
 
-    // 5. Signature Generators (Adds to Array)
-    const addSignatureToArray = (dataUrl, aspectHeight) => {
-        const visualWidth = 180;
-        const visualHeight = visualWidth * aspectHeight;
+    const addSignatureToArray = (dataUrl, baseVisualWidth, aspectHeight) => {
+        const scale = sigSize / 100;
+        const finalVisualWidth = baseVisualWidth * scale;
+        const finalVisualHeight = finalVisualWidth * aspectHeight;
         
         setActiveSignatures(prev => [...prev, {
             id: Date.now(),
             url: dataUrl,
-            pageIndex: currentPage - 1, // Drop it on the page they are currently looking at
+            pageIndex: currentPage - 1, 
             x: 50,
             y: 50,
-            width: visualWidth,
-            height: visualHeight
+            width: finalVisualWidth,
+            height: finalVisualHeight
         }]);
     };
 
     const saveDrawnSignature = () => {
         if (sigCanvasRef.current.isEmpty()) return alert('Please draw a signature first.');
         const canvas = sigCanvasRef.current.getTrimmedCanvas();
-        addSignatureToArray(canvas.toDataURL('image/png'), canvas.height / canvas.width);
-        sigCanvasRef.current.clear(); // Auto clear pad after generating
+        const aspect = canvas.height / canvas.width;
+        // Standard visual width before scaling is 180px
+        addSignatureToArray(canvas.toDataURL('image/png'), 180, aspect);
+        sigCanvasRef.current.clear(); 
     };
 
     const saveTypedSignature = () => {
         if (!typedText.trim()) return alert('Please type a signature first.');
         
+        const fontSize = 100;
         const canvas = document.createElement('canvas');
-        canvas.width = 800; canvas.height = 150;
+        canvas.width = 1200; canvas.height = 300;
         const ctx = canvas.getContext('2d');
-        ctx.font = `80px ${selectedFont.family}`;
+        
+        const isBold = sigThickness > 2;
+        ctx.font = `${isBold ? 'bold' : 'normal'} ${fontSize}px ${selectedFont.family}`;
         
         const textWidth = ctx.measureText(typedText).width;
         
-        // FIX: Tightly crop the invisible box so there is no massive empty height
         const trimmedCanvas = document.createElement('canvas');
-        trimmedCanvas.width = textWidth + 30; 
-        trimmedCanvas.height = 90; // Much tighter bounding box
+        trimmedCanvas.width = textWidth + 40; 
+        trimmedCanvas.height = fontSize + 40; 
         const tCtx = trimmedCanvas.getContext('2d');
-        tCtx.font = `80px ${selectedFont.family}`;
+        
+        tCtx.font = `${isBold ? 'bold' : 'normal'} ${fontSize}px ${selectedFont.family}`;
         tCtx.fillStyle = selectedColor.hex;
         tCtx.textBaseline = 'middle';
-        tCtx.fillText(typedText, 15, 50); // Centered perfectly
+        
+        // Artificial Boldness via Stroke
+        if (sigThickness > 1) {
+            tCtx.lineWidth = sigThickness * 1.5;
+            tCtx.strokeStyle = selectedColor.hex;
+            tCtx.strokeText(typedText, 20, trimmedCanvas.height / 2);
+        }
+        
+        tCtx.fillText(typedText, 20, trimmedCanvas.height / 2);
 
-        addSignatureToArray(trimmedCanvas.toDataURL('image/png'), trimmedCanvas.height / trimmedCanvas.width);
-    };
-    
-    const removeSignature = (id) => {
-        setActiveSignatures(prev => prev.filter(s => s.id !== id));
+        const aspect = trimmedCanvas.height / trimmedCanvas.width;
+        addSignatureToArray(trimmedCanvas.toDataURL('image/png'), 200, aspect);
     };
 
-    // 6. The Master Stamping Engine
+    const removeSignature = (id) => setActiveSignatures(prev => prev.filter(s => s.id !== id));
+
     const applySignature = async () => {
         if (!pdfBytes) return alert('Missing PDF.');
         if (activeSignatures.length === 0) return alert('Please generate and position at least one signature.');
@@ -230,7 +239,6 @@ export default function SignAndStamp() {
             const pdfDoc = await PDFDocument.load(pdfBytes.slice(0));
             const pages = pdfDoc.getPages();
             
-            // Iterate through every active signature and stamp it
             for (const sig of activeSignatures) {
                 const pngImage = await pdfDoc.embedPng(sig.url);
                 const targetPage = pages[sig.pageIndex];
@@ -240,7 +248,6 @@ export default function SignAndStamp() {
                 const visualWidth = pageContainer.clientWidth;
                 const visualHeight = pageContainer.clientHeight;
                 
-                // Math: Scale screen pixels to PDF points
                 const scaleX = width / visualWidth;
                 const scaleY = height / visualHeight;
                 
@@ -248,7 +255,7 @@ export default function SignAndStamp() {
                 const actualSigHeight = sig.height * scaleY;
                 
                 const actualX = sig.x * scaleX;
-                const actualY = height - (sig.y * scaleY) - actualSigHeight; // Invert Y
+                const actualY = height - (sig.y * scaleY) - actualSigHeight; 
 
                 targetPage.drawImage(pngImage, {
                     x: actualX, y: actualY,
@@ -294,24 +301,56 @@ export default function SignAndStamp() {
                         <button className={signMode === 'draw' ? styles.activeMode : ''} onClick={() => setSignMode('draw')}>Draw</button>
                     </div>
 
-                    <div className={styles.colorSelector}>
-                        <span className={styles.colorLabel}>Ink Color:</span>
-                        <div className={styles.colorDots}>
-                            {COLORS.map(color => (
-                                <button 
-                                    key={color.name}
-                                    className={`${styles.colorDot} ${selectedColor.name === color.name ? styles.activeColor : ''}`}
-                                    style={{ backgroundColor: color.hex }}
-                                    onClick={() => setSelectedColor(color)}
-                                    title={color.name}
-                                />
-                            ))}
+                    <div className={styles.controlsGroup}>
+                        <div className={styles.colorSelector}>
+                            <span className={styles.colorLabel}>Ink Color:</span>
+                            <div className={styles.colorDots}>
+                                {COLORS.map(color => (
+                                    <button 
+                                        key={color.name}
+                                        className={`${styles.colorDot} ${selectedColor.name === color.name ? styles.activeColor : ''}`}
+                                        style={{ backgroundColor: color.hex }}
+                                        onClick={() => setSelectedColor(color)}
+                                        title={color.name}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className={styles.sliderRow}>
+                            <div className={styles.sliderHeader}>
+                                <span>Size Scale</span>
+                                <span>{sigSize}%</span>
+                            </div>
+                            <input 
+                                type="range" min="50" max="250" value={sigSize} 
+                                onChange={(e) => setSigSize(e.target.value)}
+                                className={styles.rangeSlider}
+                            />
+                        </div>
+
+                        <div className={styles.sliderRow}>
+                            <div className={styles.sliderHeader}>
+                                <span>{signMode === 'draw' ? 'Ink Thickness' : 'Boldness'}</span>
+                                <span>Level {sigThickness}</span>
+                            </div>
+                            <input 
+                                type="range" min="1" max="5" value={sigThickness} 
+                                onChange={(e) => setSigThickness(e.target.value)}
+                                className={styles.rangeSlider}
+                            />
                         </div>
                     </div>
 
                     {signMode === 'draw' ? (
                         <div className={styles.drawContainer}>
-                            <SignatureCanvas ref={sigCanvasRef} penColor={selectedColor.hex} canvasProps={{ className: styles.sigPad }} />
+                            <SignatureCanvas 
+                                ref={sigCanvasRef} 
+                                penColor={selectedColor.hex} 
+                                minWidth={sigThickness * 0.5} 
+                                maxWidth={sigThickness * 1.5}
+                                canvasProps={{ className: styles.sigPad }} 
+                            />
                             <div className={styles.sigActions}>
                                 <button onClick={() => sigCanvasRef.current?.clear()} className={styles.secondaryBtn}>Clear Pad</button>
                                 <button onClick={saveDrawnSignature} className={styles.primaryBtn}>Generate</button>
@@ -325,7 +364,12 @@ export default function SignAndStamp() {
                                     <button 
                                         key={font.name} 
                                         className={`${styles.fontBtn} ${selectedFont.name === font.name ? styles.activeFont : ''}`} 
-                                        style={{ fontFamily: font.family, color: selectedColor.hex }} 
+                                        style={{ 
+                                            fontFamily: font.family, 
+                                            color: selectedColor.hex,
+                                            fontWeight: sigThickness > 2 ? 'bold' : 'normal',
+                                            textShadow: sigThickness > 3 ? `0 0 1px ${selectedColor.hex}` : 'none'
+                                        }} 
                                         onClick={() => setSelectedFont(font)}
                                     >
                                         {font.name}
@@ -379,14 +423,9 @@ export default function SignAndStamp() {
                             {activeSignatures.length === 0 && <div className={styles.hintBannerSticky}>Generate a signature on the left. You can add as many as you need.</div>}
                             
                             {renderedPages.map((pageDataUrl, index) => (
-                                <div 
-                                    key={index} 
-                                    className={styles.pageContainer} 
-                                    ref={el => pageRefs.current[index] = el}
-                                >
+                                <div key={index} className={styles.pageContainer} ref={el => pageRefs.current[index] = el}>
                                     <img src={pageDataUrl} alt={`Page ${index + 1}`} className={styles.documentBg} draggable={false} />
                                     
-                                    {/* Render signatures that belong to THIS page */}
                                     {activeSignatures.filter(sig => sig.pageIndex === index).map(sig => (
                                         <div 
                                             key={sig.id}
