@@ -20,7 +20,13 @@ export default function SignAndStamp() {
     // PDF State
     const [pdfFile, setPdfFile] = useState(null);
     const [pdfBytes, setPdfBytes] = useState(null);
+    const [pdfDocProxy, setPdfDocProxy] = useState(null); // Holds pdfjs object
     const [pdfPreviewImg, setPdfPreviewImg] = useState(null);
+    
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const [numPages, setNumPages] = useState(1);
+    const [isRendering, setIsRendering] = useState(false);
     
     // Signature State
     const [signMode, setSignMode] = useState('type');
@@ -38,8 +44,12 @@ export default function SignAndStamp() {
     const sigImgRef = useRef(null);
     const [isProcessing, setIsProcessing] = useState(false);
 
-    // Load massive Google Fonts library
+    // 1. Initialize Global PDF.js Worker and Fonts
     useEffect(() => {
+        import('pdfjs-dist').then(pdfjsLib => {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+        });
+
         const link = document.createElement('link');
         link.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Homemade+Apple&family=Pacifico&family=Satisfy&family=Yellowtail&display=swap';
         link.rel = 'stylesheet';
@@ -47,7 +57,7 @@ export default function SignAndStamp() {
         return () => document.head.removeChild(link);
     }, []);
 
-    // Handle Dragging Logic
+    // 2. Drag & Drop Boundary Logic
     useEffect(() => {
         const handleMouseMove = (e) => {
             if (!isDragging || !containerRef.current || !sigImgRef.current) return;
@@ -58,7 +68,7 @@ export default function SignAndStamp() {
             let newX = e.clientX - container.left - dragStart.x;
             let newY = e.clientY - container.top - dragStart.y;
             
-            // Keep signature strictly inside the PDF bounds
+            // Strict boundaries so signature cannot be dragged off the page
             if (newX < 0) newX = 0;
             if (newY < 0) newY = 0;
             if (newX + sigImg.width > container.width) newX = container.width - sigImg.width;
@@ -78,7 +88,27 @@ export default function SignAndStamp() {
         };
     }, [isDragging, dragStart]);
 
-    // Load PDF and generate an image preview of the last page for the Drag Interface
+    // 3. Render Specific Page to Image
+    const renderPageToImage = async (pdf, pageNumber) => {
+        setIsRendering(true);
+        try {
+            const page = await pdf.getPage(pageNumber);
+            const viewport = page.getViewport({ scale: 2.0 }); // High-res render
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            setPdfPreviewImg(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (error) {
+            console.error("Render error:", error);
+            alert("Failed to render page.");
+        }
+        setIsRendering(false);
+    };
+
+    // 4. Handle Initial File Upload
     const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         if (!file || file.type !== 'application/pdf') return alert('Please upload a valid PDF.');
@@ -88,32 +118,35 @@ export default function SignAndStamp() {
         setPdfBytes(arrayBuffer);
 
         try {
-            // Import pdfjs dynamically to avoid SSR issues
             const pdfjsLib = await import('pdfjs-dist');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
-
             const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
             const pdf = await loadingTask.promise;
-            const page = await pdf.getPage(pdf.numPages); // Render the last page (where signatures usually go)
             
-            const viewport = page.getViewport({ scale: 1.5 });
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            setPdfPreviewImg(canvas.toDataURL('image/jpeg', 0.8));
+            setPdfDocProxy(pdf);
+            setNumPages(pdf.numPages);
+            setCurrentPage(1);
+            await renderPageToImage(pdf, 1);
         } catch (error) {
-            console.error("Failed to render PDF preview:", error);
-            alert("Failed to render document preview.");
+            console.error("Load error:", error);
+            alert("Failed to read PDF document.");
         }
     };
 
+    // 5. Pagination Controls
+    const changePage = async (delta) => {
+        const newPage = currentPage + delta;
+        if (newPage >= 1 && newPage <= numPages) {
+            setCurrentPage(newPage);
+            setSigPos({ x: 50, y: 50 }); // Reset signature position on new page
+            await renderPageToImage(pdfDocProxy, newPage);
+        }
+    };
+
+    // 6. Signature Generation
     const saveDrawnSignature = () => {
         if (sigCanvasRef.current.isEmpty()) return alert('Please draw a signature first.');
         setSignatureImage(sigCanvasRef.current.getTrimmedCanvas().toDataURL('image/png'));
-        setSigPos({ x: 50, y: 50 }); // Reset position
+        setSigPos({ x: 50, y: 50 });
     };
 
     const saveTypedSignature = () => {
@@ -130,7 +163,6 @@ export default function SignAndStamp() {
         ctx.textBaseline = 'middle';
         
         const textWidth = ctx.measureText(typedText).width;
-        // Resize canvas to tightly fit the text so dragging is accurate
         const trimmedCanvas = document.createElement('canvas');
         trimmedCanvas.width = textWidth + 20;
         trimmedCanvas.height = 100;
@@ -150,6 +182,7 @@ export default function SignAndStamp() {
         setSignatureImage(null);
     };
 
+    // 7. Core PDF Stamping Engine (Bulletproof Math)
     const applySignature = async () => {
         if (!pdfBytes || !signatureImage) return alert('Missing PDF or Signature.');
         
@@ -159,34 +192,31 @@ export default function SignAndStamp() {
             const pngImage = await pdfDoc.embedPng(signatureImage);
             
             const pages = pdfDoc.getPages();
-            const targetPage = pages[pages.length - 1]; 
+            const targetPage = pages[currentPage - 1]; // Stamp on the EXACT page they were looking at
             const { width, height } = targetPage.getSize();
             
-            // MATH: Map the visual drag-and-drop coordinates to the actual PDF points
-            const visualContainerWidth = containerRef.current.clientWidth;
-            const visualContainerHeight = containerRef.current.clientHeight;
-            const visualSigWidth = sigImgRef.current.clientWidth;
-            const visualSigHeight = sigImgRef.current.clientHeight;
-
-            // Get ratios based on where it was dropped
-            const xRatio = sigPos.x / visualContainerWidth;
-            const yRatio = sigPos.y / visualContainerHeight;
-            const widthRatio = visualSigWidth / visualContainerWidth;
+            // Get visual dimensions directly from DOM
+            const visualWidth = containerRef.current.clientWidth;
+            const visualHeight = containerRef.current.clientHeight;
             
-            // Translate to PDF dimensions
-            const targetPdfWidth = width * widthRatio;
-            const finalScale = targetPdfWidth / pngImage.width;
-            const finalDims = pngImage.scale(finalScale);
-
-            const actualX = width * xRatio;
-            // pdf-lib's Y axis starts from the bottom left, so we invert it
-            const actualY = height - (height * yRatio) - finalDims.height;
+            // Calculate scale factors (PDF size vs Screen size)
+            const scaleX = width / visualWidth;
+            const scaleY = height / visualHeight;
+            
+            // Calculate actual PDF dimensions for the signature
+            const actualSigWidth = sigImgRef.current.clientWidth * scaleX;
+            const actualSigHeight = sigImgRef.current.clientHeight * scaleY;
+            
+            // Calculate actual X/Y coordinates
+            const actualX = sigPos.x * scaleX;
+            // PDF Y-axis is inverted (starts from bottom-left). Screen Y starts from top-left.
+            const actualY = height - (sigPos.y * scaleY) - actualSigHeight;
 
             targetPage.drawImage(pngImage, {
                 x: actualX,
                 y: actualY,
-                width: finalDims.width,
-                height: finalDims.height,
+                width: actualSigWidth,
+                height: actualSigHeight,
             });
 
             const pdfBytesSaved = await pdfDoc.save();
@@ -199,8 +229,8 @@ export default function SignAndStamp() {
             link.click();
             URL.revokeObjectURL(url);
         } catch (error) {
-            console.error(error);
-            alert("Failed to sign PDF.");
+            console.error("PDF Stamp Error:", error);
+            alert(`Failed to sign PDF: ${error.message}`);
         }
         setIsProcessing(false);
     };
@@ -211,16 +241,14 @@ export default function SignAndStamp() {
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
-                    <a className={styles.backBtn}>
-                        <span className="material-icons-round">arrow_back</span> Back
-                    </a>
+                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back</a>
                 </Link>
                 <h2>Sign & Stamp</h2>
             </div>
 
             <div className={styles.mainGrid}>
                 
-                {/* LEFT PANEL: Signature Settings (Fixed Width) */}
+                {/* LEFT PANEL: Signature Generator */}
                 <div className={styles.panelLeft}>
                     <h3 className={styles.panelTitle}>1. Create Signature</h3>
                     
@@ -240,20 +268,13 @@ export default function SignAndStamp() {
                     ) : (
                         <div className={styles.typeContainer}>
                             <input type="text" placeholder="Type your name..." value={typedText} onChange={(e) => setTypedText(e.target.value)} className={styles.textInput}/>
-                            
                             <div className={styles.fontGrid}>
                                 {FONTS.map(font => (
-                                    <button 
-                                        key={font.name}
-                                        className={`${styles.fontBtn} ${selectedFont.name === font.name ? styles.activeFont : ''}`}
-                                        style={{ fontFamily: font.family }}
-                                        onClick={() => setSelectedFont(font)}
-                                    >
+                                    <button key={font.name} className={`${styles.fontBtn} ${selectedFont.name === font.name ? styles.activeFont : ''}`} style={{ fontFamily: font.family }} onClick={() => setSelectedFont(font)}>
                                         {font.name}
                                     </button>
                                 ))}
                             </div>
-
                             <div className={styles.sigActions}>
                                 <button onClick={clearSignature} className={styles.secondaryBtn}>Clear</button>
                                 <button onClick={saveTypedSignature} className={styles.primaryBtn}>Generate</button>
@@ -262,13 +283,22 @@ export default function SignAndStamp() {
                     )}
                 </div>
 
-                {/* RIGHT PANEL: Massive Drag & Drop PDF Workspace */}
+                {/* RIGHT PANEL: Interactive Multi-Page Workspace */}
                 <div className={styles.panelRight}>
                     <div className={styles.rightHeader}>
-                        <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>2. Drag & Drop to Stamp</h3>
+                        <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>2. Drag & Drop</h3>
+                        
+                        {pdfFile && (
+                            <div className={styles.pagination}>
+                                <button onClick={() => changePage(-1)} disabled={currentPage === 1 || isRendering} className={styles.pageBtn}><span className="material-icons-round">chevron_left</span></button>
+                                <span className={styles.pageText}>Page {currentPage} of {numPages}</span>
+                                <button onClick={() => changePage(1)} disabled={currentPage === numPages || isRendering} className={styles.pageBtn}><span className="material-icons-round">chevron_right</span></button>
+                            </div>
+                        )}
+
                         {pdfFile && signatureImage && (
-                            <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing}>
-                                {isProcessing ? 'Processing...' : 'Download Final PDF'}
+                            <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing || isRendering}>
+                                {isProcessing ? 'Processing...' : 'Save & Download'}
                             </button>
                         )}
                     </div>
@@ -283,11 +313,10 @@ export default function SignAndStamp() {
                         <div className={styles.workspaceWrapper}>
                             {!signatureImage && <div className={styles.hintBanner}>Generate a signature on the left to start stamping.</div>}
                             
-                            {/* Interactive Document Area */}
-                            <div className={styles.interactiveContainer} ref={containerRef}>
-                                <img src={pdfPreviewImg} alt="Document Preview" className={styles.documentBg} />
+                            <div className={`${styles.interactiveContainer} ${isRendering ? styles.rendering : ''}`} ref={containerRef}>
+                                <img src={pdfPreviewImg} alt={`Page ${currentPage}`} className={styles.documentBg} draggable={false} />
                                 
-                                {signatureImage && (
+                                {signatureImage && !isRendering && (
                                     <img 
                                         src={signatureImage} 
                                         ref={sigImgRef}
