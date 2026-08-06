@@ -6,12 +6,15 @@ import EmojiPicker from 'emoji-picker-react';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
-    const { messages, setUnreadCount, username, clearHistory, deleteMessage, saveToNotes, favorites, toggleFavorite } = useContext(ChatContext);
+    const { 
+        messages, setUnreadCount, username, clearHistory, deleteMessage, 
+        saveToNotes, favorites, toggleFavorite, onlineUsers, typingUsers, sendTypingEvent 
+    } = useContext(ChatContext);
+    
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     
-    // UI States
     const [activeMenuId, setActiveMenuId] = useState(null);
     const [replyingTo, setReplyingTo] = useState(null);
     const [selectedImage, setSelectedImage] = useState(null);
@@ -20,9 +23,10 @@ export default function Chat() {
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
     const fileInputRef = useRef(null);
+    const typingTimeoutRef = useRef(null);
 
     useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
-    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers]);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -37,12 +41,20 @@ export default function Chat() {
         return () => { if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl); };
     }, [imagePreviewUrl]);
 
+    // Handle Typing Broadcasts
+    const handleInputChange = (e) => {
+        setInputText(e.target.value);
+        sendTypingEvent(true);
+
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => {
+            sendTypingEvent(false);
+        }, 2000);
+    };
+
     const handleAction = (action, msg) => {
         setActiveMenuId(null);
-        if (action === 'reply') {
-            setReplyingTo({ id: msg.id, text: msg.text, username: msg.username });
-            document.getElementById("chatInput").focus();
-        }
+        if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); document.getElementById("chatInput").focus(); }
         if (action === 'note') saveToNotes(msg.text);
         if (action === 'delete') deleteMessage(msg.id);
         if (action === 'favorite') toggleFavorite(msg.id);
@@ -81,6 +93,9 @@ export default function Chat() {
         if ((!inputText.trim() && !selectedImage) || isSending) return;
 
         setIsSending(true);
+        sendTypingEvent(false); // Stop typing indicator immediately
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
         const textToSend = inputText;
         const imageToSend = selectedImage;
         const replyData = replyingTo;
@@ -111,30 +126,18 @@ export default function Chat() {
         setIsSending(false);
     };
 
-    // Helper to render the 3-dots exactly where they belong
     const renderOptions = (msg, isMe, isFav) => (
         <div className={`${styles.msgOptions} ${activeMenuId === msg.id ? styles.menuOpen : ''}`}>
             <button className={styles.dotsBtn} onClick={() => setActiveMenuId(activeMenuId === msg.id ? null : msg.id)}>
                 <span className="material-icons-round">more_vert</span>
             </button>
-            
             {activeMenuId === msg.id && (
                 <div className={`${styles.dropdownMenu} ${isMe ? styles.dropdownLeft : styles.dropdownRight}`}>
-                    <button onClick={() => handleAction('reply', msg)}>
-                        <span className="material-icons-round">reply</span> Reply
-                    </button>
-                    <button onClick={() => handleAction('favorite', msg)}>
-                        <span className="material-icons-round" style={{color: isFav ? '#fbbf24' : 'inherit'}}>{isFav ? 'star' : 'star_border'}</span> {isFav ? 'Unfavorite' : 'Favorite'}
-                    </button>
-                    {msg.text && (
-                        <button onClick={() => handleAction('note', msg)}>
-                            <span className="material-icons-round">note_add</span> Save to Notes
-                        </button>
-                    )}
+                    <button onClick={() => handleAction('reply', msg)}><span className="material-icons-round">reply</span> Reply</button>
+                    <button onClick={() => handleAction('favorite', msg)}><span className="material-icons-round" style={{color: isFav ? '#fbbf24' : 'inherit'}}>{isFav ? 'star' : 'star_border'}</span> {isFav ? 'Unfavorite' : 'Favorite'}</button>
+                    {msg.text && <button onClick={() => handleAction('note', msg)}><span className="material-icons-round">note_add</span> Save to Notes</button>}
                     <div className={styles.dropdownDivider}></div>
-                    <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}>
-                        <span className="material-icons-round">delete</span> Delete
-                    </button>
+                    <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}><span className="material-icons-round">delete</span> Delete</button>
                 </div>
             )}
         </div>
@@ -155,7 +158,9 @@ export default function Chat() {
                         <div className={styles.onlinePulse}></div>
                         <div>
                             <h2>Team Chat</h2>
-                            <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
+                            <p className={styles.headerSubtitle}>
+                                {onlineUsers.length > 0 ? `${onlineUsers.length} Online` : "Connecting..."}
+                            </p>
                         </div>
                     </div>
                     <div className={styles.headerActions}>
@@ -169,9 +174,7 @@ export default function Chat() {
                 <div className={styles.messagesArea}>
                     {messages.length === 0 ? (
                         <div className={styles.emptyState}>
-                            <div className={styles.emptyIconWrapper}>
-                                <span className="material-icons-round">forum</span>
-                            </div>
+                            <div className={styles.emptyIconWrapper}><span className="material-icons-round">forum</span></div>
                             <h3>Secure Channel Open</h3>
                             <p>All data is local. Use @Urgent to alert the team.</p>
                         </div>
@@ -183,17 +186,13 @@ export default function Chat() {
 
                             return (
                                 <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
-                                    
-                                    {/* 3 DOTS: Placed on LEFT if it's MY message */}
                                     {isMe && renderOptions(msg, isMe, isFav)}
-
                                     <div className={styles.messageContent}>
                                         {(!isMe && !isConsecutive) && (
                                             <span className={styles.senderName}>
                                                 {msg.username} {isFav && <span className="material-icons-round" style={{fontSize: '12px', color: '#fbbf24'}}>star</span>}
                                             </span>
                                         )}
-                                        
                                         <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
                                             {msg.replyTo && (
                                                 <div className={styles.quoteBlock}>
@@ -201,9 +200,7 @@ export default function Chat() {
                                                     <p>{msg.replyTo.text}</p>
                                                 </div>
                                             )}
-                                            {msg.imageUrl && (
-                                                <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />
-                                            )}
+                                            {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />}
                                             {msg.text && (
                                                 <span>
                                                     {msg.text.split(/(@urgent)/i).map((part, i) => 
@@ -214,13 +211,26 @@ export default function Chat() {
                                         </div>
                                         <span className={styles.timestamp}>{msg.timestamp}</span>
                                     </div>
-
-                                    {/* 3 DOTS: Placed on RIGHT if it's THEIR message */}
                                     {!isMe && renderOptions(msg, isMe, isFav)}
                                 </div>
                             );
                         })
                     )}
+                    
+                    {/* TYPING INDICATOR */}
+                    {typingUsers.size > 0 && (
+                        <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
+                            <div className={styles.messageContent}>
+                                <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
+                                    <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
+                                    <span className={styles.typingText}>
+                                        {Array.from(typingUsers).join(', ')} {typingUsers.size > 1 ? 'are' : 'is'} typing
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
                     {isSending && (
                         <div className={`${styles.messageWrapper} ${styles.myMessage}`}>
                             <div className={styles.messageContent}>
@@ -238,19 +248,14 @@ export default function Chat() {
                         <div className={styles.draftZone}>
                             {replyingTo && (
                                 <div className={styles.replyingToBar}>
-                                    <div>
-                                        <span className="material-icons-round">reply</span>
-                                        Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}
-                                    </div>
+                                    <div><span className="material-icons-round">reply</span> Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}</div>
                                     <button onClick={() => setReplyingTo(null)}><span className="material-icons-round">close</span></button>
                                 </div>
                             )}
                             {imagePreviewUrl && (
                                 <div className={styles.imagePreviewContainer}>
                                     <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
-                                    <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button">
-                                        <span className="material-icons-round">close</span>
-                                    </button>
+                                    <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button"><span className="material-icons-round">close</span></button>
                                 </div>
                             )}
                         </div>
@@ -258,14 +263,10 @@ export default function Chat() {
 
                     <form className={styles.inputForm} onSubmit={sendMessage}>
                         <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
-                        <button type="button" className={styles.iconBtn} onClick={() => fileInputRef.current?.click()} title="Attach Image">
-                            <span className="material-icons-round">attach_file</span>
-                        </button>
+                        <button type="button" className={styles.iconBtn} onClick={() => fileInputRef.current?.click()} title="Attach Image"><span className="material-icons-round">attach_file</span></button>
 
                         <div className={styles.emojiWrapper} ref={emojiPickerRef}>
-                            <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
-                                <span className="material-icons-round">mood</span>
-                            </button>
+                            <button type="button" className={`${styles.iconBtn} ${showEmojiPicker ? styles.iconBtnActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}><span className="material-icons-round">mood</span></button>
                             {showEmojiPicker && (
                                 <div className={styles.emojiPickerContainer}>
                                     <EmojiPicker onEmojiClick={(e) => setInputText(p => p + e.emoji)} autoFocusSearch={false} theme="light" />
@@ -275,7 +276,7 @@ export default function Chat() {
                         
                         <input 
                             id="chatInput" type="text" placeholder="Message the team... (@Urgent to page)" value={inputText}
-                            onChange={(e) => setInputText(e.target.value)} onPaste={handlePaste}
+                            onChange={handleInputChange} onPaste={handlePaste}
                             className={styles.textInput} autoComplete="off"
                         />
                         <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.sendBtn}>
