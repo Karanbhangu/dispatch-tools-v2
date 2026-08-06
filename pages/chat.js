@@ -6,13 +6,14 @@ import EmojiPicker from 'emoji-picker-react';
 import styles from '../styles/Chat.module.css';
 
 export default function Chat() {
-    const { messages, setUnreadCount, username, clearHistory, deleteSpecificMessages } = useContext(ChatContext);
+    const { messages, setUnreadCount, username, clearHistory, deleteMessage, saveToNotes, favorites, toggleFavorite } = useContext(ChatContext);
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [selectedMsgs, setSelectedMsgs] = useState([]);
     
-    // Image Preview State
+    // UI States
+    const [activeMenuId, setActiveMenuId] = useState(null);
+    const [replyingTo, setReplyingTo] = useState(null);
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
     
@@ -20,54 +21,42 @@ export default function Chat() {
     const emojiPickerRef = useRef(null);
     const fileInputRef = useRef(null);
 
-    useEffect(() => {
-        setUnreadCount(0);
-    }, [setUnreadCount, messages]);
+    useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages]);
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (emojiPickerRef.current && !emojiPickerRef.current.contains(event.target)) {
-                setShowEmojiPicker(false);
-            }
+        const handleClickOutside = (e) => {
+            if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) setShowEmojiPicker(false);
+            if (!e.target.closest(`.${styles.msgOptions}`)) setActiveMenuId(null);
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    // Cleanup object URL to prevent memory leaks
     useEffect(() => {
-        return () => {
-            if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
-        };
+        return () => { if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl); };
     }, [imagePreviewUrl]);
 
-    const toggleSelection = (id) => {
-        setSelectedMsgs(prev => 
-            prev.includes(id) ? prev.filter(msgId => msgId !== id) : [...prev, id]
-        );
+    const handleAction = (action, msg) => {
+        setActiveMenuId(null);
+        if (action === 'reply') {
+            setReplyingTo({ id: msg.id, text: msg.text, username: msg.username });
+            document.getElementById("chatInput").focus();
+        }
+        if (action === 'note') saveToNotes(msg.text);
+        if (action === 'delete') deleteMessage(msg.id);
+        if (action === 'favorite') toggleFavorite(msg.id);
     };
 
-    const handleDeleteSelected = () => {
-        deleteSpecificMessages(selectedMsgs);
-        setSelectedMsgs([]);
-    };
-
-    // --- NEW: Handle File Selection (Draft Mode) ---
     const handleFileSelect = (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        
         setSelectedImage(file);
         setImagePreviewUrl(URL.createObjectURL(file));
         setShowEmojiPicker(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
-    // --- NEW: Handle Paste Events ---
     const handlePaste = (e) => {
         const items = (e.clipboardData || e.originalEvent.clipboardData).items;
         for (let i = 0; i < items.length; i++) {
@@ -75,7 +64,7 @@ export default function Chat() {
                 const file = items[i].getAsFile();
                 setSelectedImage(file);
                 setImagePreviewUrl(URL.createObjectURL(file));
-                e.preventDefault(); // Stop the raw image data from pasting as text
+                e.preventDefault();
                 break;
             }
         }
@@ -87,7 +76,6 @@ export default function Chat() {
         setImagePreviewUrl(null);
     };
 
-    // --- UPDATED: Send Message & Image Simultaneously ---
     const sendMessage = async (e) => {
         e.preventDefault();
         if ((!inputText.trim() && !selectedImage) || isSending) return;
@@ -95,43 +83,62 @@ export default function Chat() {
         setIsSending(true);
         const textToSend = inputText;
         const imageToSend = selectedImage;
+        const replyData = replyingTo;
         
-        // Optimistically clear the UI
         setInputText(""); 
         clearAttachment();
+        setReplyingTo(null);
         setShowEmojiPicker(false);
 
         let uploadedUrl = null;
-
         if (imageToSend) {
             const formData = new FormData();
             formData.append("image", imageToSend);
-
             try {
-                const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, {
-                    method: "POST",
-                    body: formData
-                });
+                const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, { method: "POST", body: formData });
                 const imgData = await imgbbRes.json();
-                if (imgData.success) {
-                    uploadedUrl = imgData.data.url;
-                }
-            } catch (error) {
-                console.error("Failed to upload image:", error);
-            }
+                if (imgData.success) uploadedUrl = imgData.data.url;
+            } catch (error) { console.error("ImgBB Upload Failed"); }
         }
 
         try {
             await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, text: textToSend, imageUrl: uploadedUrl })
+                body: JSON.stringify({ username, text: textToSend, imageUrl: uploadedUrl, replyTo: replyData })
             });
-        } catch (error) {
-            console.error("Failed to send:", error);
-        }
+        } catch (error) {}
         setIsSending(false);
     };
+
+    // Helper to render the 3-dots exactly where they belong
+    const renderOptions = (msg, isMe, isFav) => (
+        <div className={`${styles.msgOptions} ${activeMenuId === msg.id ? styles.menuOpen : ''}`}>
+            <button className={styles.dotsBtn} onClick={() => setActiveMenuId(activeMenuId === msg.id ? null : msg.id)}>
+                <span className="material-icons-round">more_vert</span>
+            </button>
+            
+            {activeMenuId === msg.id && (
+                <div className={`${styles.dropdownMenu} ${isMe ? styles.dropdownLeft : styles.dropdownRight}`}>
+                    <button onClick={() => handleAction('reply', msg)}>
+                        <span className="material-icons-round">reply</span> Reply
+                    </button>
+                    <button onClick={() => handleAction('favorite', msg)}>
+                        <span className="material-icons-round" style={{color: isFav ? '#fbbf24' : 'inherit'}}>{isFav ? 'star' : 'star_border'}</span> {isFav ? 'Unfavorite' : 'Favorite'}
+                    </button>
+                    {msg.text && (
+                        <button onClick={() => handleAction('note', msg)}>
+                            <span className="material-icons-round">note_add</span> Save to Notes
+                        </button>
+                    )}
+                    <div className={styles.dropdownDivider}></div>
+                    <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}>
+                        <span className="material-icons-round">delete</span> Delete
+                    </button>
+                </div>
+            )}
+        </div>
+    );
 
     return (
         <>
@@ -143,86 +150,82 @@ export default function Chat() {
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
-                {/* --- HEADER --- */}
-                {selectedMsgs.length > 0 ? (
-                    <div className={`${styles.chatHeader} ${styles.chatHeaderSelected}`}>
-                        <div className={styles.headerLeft}>
-                            <button className={styles.cancelBtn} onClick={() => setSelectedMsgs([])}>
-                                <span className="material-icons-round">close</span>
-                            </button>
-                            <h2>{selectedMsgs.length} Selected</h2>
-                        </div>
-                        <div className={styles.headerActions}>
-                            <button className={styles.deleteSelectedBtn} onClick={handleDeleteSelected}>
-                                <span className="material-icons-round">delete</span> Delete
-                            </button>
+                <div className={styles.chatHeader}>
+                    <div className={styles.headerLeft}>
+                        <div className={styles.onlinePulse}></div>
+                        <div>
+                            <h2>Team Chat</h2>
+                            <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
                         </div>
                     </div>
-                ) : (
-                    <div className={styles.chatHeader}>
-                        <div className={styles.headerLeft}>
-                            <div className={styles.onlinePulse}></div>
-                            <div>
-                                <h2>Team Chat</h2>
-                                <p className={styles.headerSubtitle}>Live Dispatch Grid</p>
-                            </div>
-                        </div>
-                        <div className={styles.headerActions}>
-                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear Chat History">
-                                <span className="material-icons-round">delete_sweep</span>
-                            </button>
-                        </div>
+                    <div className={styles.headerActions}>
+                        <span className={styles.hintText}>Type @Urgent to page</span>
+                        <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History">
+                            <span className="material-icons-round">delete_sweep</span>
+                        </button>
                     </div>
-                )}
+                </div>
 
-                {/* --- MESSAGES AREA --- */}
                 <div className={styles.messagesArea}>
                     {messages.length === 0 ? (
                         <div className={styles.emptyState}>
                             <div className={styles.emptyIconWrapper}>
                                 <span className="material-icons-round">forum</span>
                             </div>
-                            <h3>No messages yet</h3>
-                            <p>Say hi to the team. Messages are saved locally on your device.</p>
+                            <h3>Secure Channel Open</h3>
+                            <p>All data is local. Use @Urgent to alert the team.</p>
                         </div>
                     ) : (
                         messages.map((msg, index) => {
                             const isMe = msg.username === username;
-                            const isConsecutive = index > 0 && messages[index - 1].username === msg.username;
-                            const isSelected = selectedMsgs.includes(msg.id);
+                            const isConsecutive = index > 0 && messages[index - 1].username === msg.username && !msg.replyTo;
+                            const isFav = favorites.includes(msg.id);
 
                             return (
-                                <div 
-                                    key={msg.id} 
-                                    onClick={() => toggleSelection(msg.id)}
-                                    className={`
-                                        ${styles.messageWrapper} 
-                                        ${isMe ? styles.myMessage : styles.theirMessage} 
-                                        ${isConsecutive ? styles.consecutive : ''}
-                                        ${isSelected ? styles.messageSelected : ''}
-                                    `}
-                                >
+                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
+                                    
+                                    {/* 3 DOTS: Placed on LEFT if it's MY message */}
+                                    {isMe && renderOptions(msg, isMe, isFav)}
+
                                     <div className={styles.messageContent}>
-                                        {(!isMe && !isConsecutive) && <span className={styles.senderName}>{msg.username}</span>}
-                                        <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
-                                            {msg.imageUrl && (
-                                                <img src={msg.imageUrl} alt="Shared link" className={styles.chatImage} />
+                                        {(!isMe && !isConsecutive) && (
+                                            <span className={styles.senderName}>
+                                                {msg.username} {isFav && <span className="material-icons-round" style={{fontSize: '12px', color: '#fbbf24'}}>star</span>}
+                                            </span>
+                                        )}
+                                        
+                                        <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
+                                            {msg.replyTo && (
+                                                <div className={styles.quoteBlock}>
+                                                    <span className={styles.quoteAuthor}>{msg.replyTo.username}</span>
+                                                    <p>{msg.replyTo.text}</p>
+                                                </div>
                                             )}
-                                            {msg.text && <span>{msg.text}</span>}
+                                            {msg.imageUrl && (
+                                                <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />
+                                            )}
+                                            {msg.text && (
+                                                <span>
+                                                    {msg.text.split(/(@urgent)/i).map((part, i) => 
+                                                        part.toLowerCase() === '@urgent' ? <strong key={i} className={styles.urgentText}>{part}</strong> : part
+                                                    )}
+                                                </span>
+                                            )}
                                         </div>
                                         <span className={styles.timestamp}>{msg.timestamp}</span>
                                     </div>
+
+                                    {/* 3 DOTS: Placed on RIGHT if it's THEIR message */}
+                                    {!isMe && renderOptions(msg, isMe, isFav)}
                                 </div>
                             );
                         })
                     )}
-                    
-                    {/* Sending Status Indicator */}
                     {isSending && (
                         <div className={`${styles.messageWrapper} ${styles.myMessage}`}>
                             <div className={styles.messageContent}>
                                 <div className={`${styles.bubble} ${styles.myBubble} ${styles.uploadingBubble}`}>
-                                    <span className="material-icons-round">sync</span> Sending...
+                                    <span className="material-icons-round">sync</span> Transmitting...
                                 </div>
                             </div>
                         </div>
@@ -230,21 +233,30 @@ export default function Chat() {
                     <div ref={messagesEndRef} />
                 </div>
 
-                {/* --- INPUT AREA --- */}
                 <div className={styles.inputAreaWrapper}>
-                    
-                    {/* Image Preview Box */}
-                    {imagePreviewUrl && (
-                        <div className={styles.imagePreviewContainer}>
-                            <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
-                            <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button">
-                                <span className="material-icons-round">close</span>
-                            </button>
+                    {(imagePreviewUrl || replyingTo) && (
+                        <div className={styles.draftZone}>
+                            {replyingTo && (
+                                <div className={styles.replyingToBar}>
+                                    <div>
+                                        <span className="material-icons-round">reply</span>
+                                        Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}
+                                    </div>
+                                    <button onClick={() => setReplyingTo(null)}><span className="material-icons-round">close</span></button>
+                                </div>
+                            )}
+                            {imagePreviewUrl && (
+                                <div className={styles.imagePreviewContainer}>
+                                    <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
+                                    <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button">
+                                        <span className="material-icons-round">close</span>
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
 
                     <form className={styles.inputForm} onSubmit={sendMessage}>
-                        
                         <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
                         <button type="button" className={styles.iconBtn} onClick={() => fileInputRef.current?.click()} title="Attach Image">
                             <span className="material-icons-round">attach_file</span>
@@ -262,13 +274,12 @@ export default function Chat() {
                         </div>
                         
                         <input 
-                            type="text" placeholder="Message the team... (Ctrl+V to paste image)" value={inputText}
-                            onChange={(e) => setInputText(e.target.value)} 
-                            onPaste={handlePaste}
+                            id="chatInput" type="text" placeholder="Message the team... (@Urgent to page)" value={inputText}
+                            onChange={(e) => setInputText(e.target.value)} onPaste={handlePaste}
                             className={styles.textInput} autoComplete="off"
                         />
                         <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.sendBtn}>
-                            <span className="material-icons-round">arrow_upward</span>
+                            <span className="material-icons-round">send</span>
                         </button>
                     </form>
                 </div>
