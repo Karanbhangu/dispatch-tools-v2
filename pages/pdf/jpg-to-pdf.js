@@ -5,9 +5,14 @@ import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
 import styles from '../../styles/PdfJpg.module.css';
 
+// Standard US Letter Size in Points (8.5 x 11 inches)
+const PAGE_WIDTH = 612;
+const PAGE_HEIGHT = 792;
+const PAGE_MARGIN = 40;
+
 export default function JpgToPdf() {
     const [images, setImages] = useState([]);
-    const [customFileName, setCustomFileName] = useState('Converted_Images');
+    const [customFileName, setCustomFileName] = useState('Scanned_Documents');
     const [isProcessing, setIsProcessing] = useState(false);
 
     // Drag & Drop Refs for Reordering
@@ -35,14 +40,56 @@ export default function JpgToPdf() {
     };
 
     const removeImage = (idToRemove) => {
-        setImages(prev => prev.filter(img => img.id !== idToRemove));
+        setImages(prev => {
+            const img = prev.find(i => i.id === idToRemove);
+            if (img) URL.revokeObjectURL(img.previewUrl);
+            return prev.filter(i => i.id !== idToRemove);
+        });
     };
 
     const clearAll = () => {
+        images.forEach(img => URL.revokeObjectURL(img.previewUrl));
         setImages([]);
     };
 
-    // Drag and Drop Logic
+    // --- Hard Rotation Engine via Canvas ---
+    const rotateImage = async (id) => {
+        const imgObj = images.find(img => img.id === id);
+        if (!imgObj) return;
+
+        // Load image into DOM
+        const imgElement = new Image();
+        imgElement.src = imgObj.previewUrl;
+        await new Promise(resolve => imgElement.onload = resolve);
+
+        // Create off-screen canvas
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Swap width and height for 90-degree rotation
+        canvas.width = imgElement.height;
+        canvas.height = imgElement.width;
+        
+        // Translate to center, rotate, and draw
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(90 * Math.PI / 180);
+        ctx.drawImage(imgElement, -imgElement.width / 2, -imgElement.height / 2);
+
+        // Extract new rotated file
+        canvas.toBlob((blob) => {
+            const rotatedFile = new File([blob], imgObj.name, { type: 'image/jpeg' });
+            const newPreviewUrl = URL.createObjectURL(rotatedFile);
+            
+            // Clean up old memory
+            URL.revokeObjectURL(imgObj.previewUrl);
+            
+            setImages(prev => prev.map(item => 
+                item.id === id ? { ...item, file: rotatedFile, previewUrl: newPreviewUrl, type: 'image/jpeg' } : item
+            ));
+        }, 'image/jpeg', 0.95);
+    };
+
+    // --- Drag and Drop Logic ---
     const handleDragStart = (e, index) => {
         dragItem.current = index;
         e.dataTransfer.effectAllowed = 'move';
@@ -68,7 +115,7 @@ export default function JpgToPdf() {
         setImages(updatedImages);
     };
 
-    // Sticking images into a PDF
+    // --- Generate Professional Standard PDF ---
     const generatePdf = async () => {
         if (images.length === 0) return alert('Please add at least one image.');
         
@@ -80,25 +127,38 @@ export default function JpgToPdf() {
                 const imageBytes = await imgObj.file.arrayBuffer();
                 let pdfImage;
                 
-                // pdf-lib handles JPG and PNG differently
                 if (imgObj.type === 'image/png') {
                     pdfImage = await pdfDoc.embedPng(imageBytes);
                 } else {
                     pdfImage = await pdfDoc.embedJpg(imageBytes);
                 }
 
-                // Get native dimensions of the image
-                const { width, height } = pdfImage.scale(1);
+                const { width: nativeWidth, height: nativeHeight } = pdfImage.scale(1);
                 
-                // Add a page that perfectly matches the image dimensions
-                const page = pdfDoc.addPage([width, height]);
+                // MATH: Scale the image to perfectly fit inside a US Letter page with margins
+                const maxWidth = PAGE_WIDTH - (PAGE_MARGIN * 2);
+                const maxHeight = PAGE_HEIGHT - (PAGE_MARGIN * 2);
                 
-                // Draw the image to fill the entire page
+                const scaleX = maxWidth / nativeWidth;
+                const scaleY = maxHeight / nativeHeight;
+                // Use the smallest scale to ensure it fits entirely without cropping
+                const scale = Math.min(scaleX, scaleY); 
+                
+                const drawWidth = nativeWidth * scale;
+                const drawHeight = nativeHeight * scale;
+                
+                // Center the image perfectly on the standard page
+                const xPos = (PAGE_WIDTH - drawWidth) / 2;
+                const yPos = (PAGE_HEIGHT - drawHeight) / 2;
+
+                // Add standard 8.5x11 Page
+                const page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+                
                 page.drawImage(pdfImage, {
-                    x: 0,
-                    y: 0,
-                    width: width,
-                    height: height,
+                    x: xPos,
+                    y: yPos,
+                    width: drawWidth,
+                    height: drawHeight,
                 });
             }
 
@@ -164,7 +224,7 @@ export default function JpgToPdf() {
                                         onClick={generatePdf} 
                                         disabled={isProcessing}
                                     >
-                                        {isProcessing ? 'Converting...' : 'Convert to PDF'}
+                                        {isProcessing ? 'Formatting PDF...' : 'Format & Convert'}
                                     </button>
                                 </div>
                             </>
@@ -177,6 +237,7 @@ export default function JpgToPdf() {
                         <div className={styles.uploadZone}>
                             <span className="material-icons-round">cloud_upload</span>
                             <p>Drag & drop or click to upload JPG/PNG images.</p>
+                            <span className={styles.subtext}>Images are automatically formatted to US Letter size.</span>
                             <input type="file" accept="image/jpeg, image/png" multiple onChange={handleImageUpload} />
                         </div>
                     ) : (
@@ -193,9 +254,14 @@ export default function JpgToPdf() {
                                 >
                                     <div className={styles.cardHeader}>
                                         <span className={styles.imageName}>{img.name}</span>
-                                        <button className={styles.deleteBtn} onClick={() => removeImage(img.id)}>
-                                            <span className="material-icons-round">close</span>
-                                        </button>
+                                        <div className={styles.cardActions}>
+                                            <button className={styles.iconBtn} onClick={() => rotateImage(img.id)} title="Rotate Right">
+                                                <span className="material-icons-round">rotate_right</span>
+                                            </button>
+                                            <button className={styles.iconBtnDanger} onClick={() => removeImage(img.id)} title="Remove">
+                                                <span className="material-icons-round">close</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     <img src={img.previewUrl} alt={img.name} className={styles.imageThumbnail} draggable={false} />
                                     <div className={styles.orderBadge}>{index + 1}</div>
