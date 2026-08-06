@@ -16,7 +16,7 @@
     "jodit-react": "^4.1.2",
     "next": "16.2.12",
     "nprogress": "^0.2.0",
-    "pdf-lib": "^1.17.5",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.0.0",
     "pusher": "^5.2.0",
     "pusher-js": "^8.3.0",
