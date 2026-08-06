@@ -20,7 +20,7 @@ export default function SignAndStamp() {
     // PDF State
     const [pdfFile, setPdfFile] = useState(null);
     const [pdfBytes, setPdfBytes] = useState(null);
-    const [pdfDocProxy, setPdfDocProxy] = useState(null); // Holds pdfjs object
+    const [pdfDocProxy, setPdfDocProxy] = useState(null); 
     const [pdfPreviewImg, setPdfPreviewImg] = useState(null);
     
     // Pagination State
@@ -108,18 +108,21 @@ export default function SignAndStamp() {
         setIsRendering(false);
     };
 
-    // 4. Handle Initial File Upload
+    // 4. Handle Initial File Upload (MEMORY FIX APPLIED)
     const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         if (!file || file.type !== 'application/pdf') return alert('Please upload a valid PDF.');
         
         setPdfFile(file);
         const arrayBuffer = await file.arrayBuffer();
+        
+        // Save the raw buffer in state for pdf-lib to use later
         setPdfBytes(arrayBuffer);
 
         try {
             const pdfjsLib = await import('pdfjs-dist');
-            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+            // Pass a CLONE of the buffer so the worker doesn't detach the original memory
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
             const pdf = await loadingTask.promise;
             
             setPdfDocProxy(pdf);
@@ -182,13 +185,14 @@ export default function SignAndStamp() {
         setSignatureImage(null);
     };
 
-    // 7. Core PDF Stamping Engine (Bulletproof Math)
+    // 7. Core PDF Stamping Engine (MEMORY FIX APPLIED)
     const applySignature = async () => {
         if (!pdfBytes || !signatureImage) return alert('Missing PDF or Signature.');
         
         setIsProcessing(true);
         try {
-            const pdfDoc = await PDFDocument.load(pdfBytes);
+            // Use a clone of the bytes so you can stamp multiple times if needed
+            const pdfDoc = await PDFDocument.load(pdfBytes.slice(0));
             const pngImage = await pdfDoc.embedPng(signatureImage);
             
             const pages = pdfDoc.getPages();
