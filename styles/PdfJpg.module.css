@@ -51,12 +51,13 @@
 .uploadZone:hover { background: #fdf2f8; border-color: #ec4899; color: #ec4899; }
 .uploadZone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .uploadZone .material-icons-round { font-size: 64px; margin-bottom: 12px; }
-.uploadZone p { font-size: 1.1rem; font-weight: 600; }
+.uploadZone p { font-size: 1.1rem; font-weight: 600; margin: 0 0 6px 0; }
+.subtext { font-size: 0.9rem; color: #94a3b8; }
 
 /* Grid */
 .gridContainer {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 24px;
     align-content: start;
 }
@@ -71,11 +72,14 @@
 
 .cardHeader { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; }
 .imageName { font-size: 0.8rem; font-weight: 600; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
-.deleteBtn { background: transparent; border: none; color: #94a3b8; border-radius: 50%; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
-.deleteBtn:hover { background: #fee2e2; color: #ef4444; }
-.deleteBtn .material-icons-round { font-size: 16px; }
+.cardActions { display: flex; align-items: center; gap: 4px; }
+.iconBtn { background: transparent; border: none; color: #64748b; border-radius: 6px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+.iconBtn:hover { background: #e2e8f0; color: #007aff; }
+.iconBtnDanger { background: transparent; border: none; color: #94a3b8; border-radius: 6px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+.iconBtnDanger:hover { background: #fee2e2; color: #ef4444; }
+.material-icons-round { font-size: 18px; }
 
-.imageThumbnail { width: 100%; height: 260px; object-fit: contain; background: #e2e8f0; pointer-events: none; }
+.imageThumbnail { width: 100%; height: 280px; object-fit: contain; background: #e2e8f0; pointer-events: none; }
 
 .orderBadge {
     position: absolute; bottom: 12px; right: 12px;
