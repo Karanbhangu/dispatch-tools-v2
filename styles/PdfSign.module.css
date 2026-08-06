@@ -44,7 +44,13 @@
 }
 .pageText { font-size: 0.85rem; font-weight: 700; color: #64748b; }
 
-/* Sliders & Controls */
+/* Edit States */
+.editMenuActive { display: flex; flex-direction: column; gap: 20px; animation: slideIn 0.2s ease-out; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+.editMenuHeader { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard); padding-bottom: 12px; }
+.iconBtn { background: #f1f5f9; border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #64748b; cursor: pointer; transition: 0.2s; }
+.iconBtn:hover { background: #e2e8f0; color: #0f172a; }
+
 .controlsGroup { display: flex; flex-direction: column; gap: 16px; background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; }
 .colorSelector { display: flex; align-items: center; justify-content: space-between; }
 .colorLabel { font-size: 0.9rem; font-weight: 600; color: #64748b; }
@@ -66,7 +72,7 @@
 .textInput { padding: 16px; font-size: 1.1rem; border: 1px solid #cbd5e1; border-radius: 12px; outline: none; }
 .textInput:focus { border-color: #007aff; }
 
-.fontGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 220px; overflow-y: auto; padding-right: 6px; }
+.fontGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 280px; overflow-y: auto; padding-right: 6px; }
 .fontGrid::-webkit-scrollbar { width: 4px; }
 .fontGrid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 .fontBtn { padding: 12px 8px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-size: 1.4rem; cursor: pointer; transition: 0.2s; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -76,23 +82,26 @@
 .primaryBtn { flex: 2; padding: 14px; background: #007aff; color: white; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: 0.2s; }
 .primaryBtn:hover { background: #005bb5; }
 .secondaryBtn { flex: 1; padding: 14px; background: #f1f5f9; color: #64748b; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
+.dangerBtn { width: 100%; padding: 12px; background: #fee2e2; color: #ef4444; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+.dangerBtn:hover { background: #fca5a5; color: #b91c1c; }
 
-/* Interactive Zone */
+/* FIX: Empty State Box Size */
+.emptyStateContainer {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+}
 .uploadZone {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 300px; border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc; color: #64748b; position: relative;
+    width: 100%; max-width: 500px; height: 300px; 
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc; color: #64748b; position: relative;
 }
 .uploadZone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .uploadZone .material-icons-round { font-size: 48px; color: #94a3b8; margin-bottom: 12px; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
 
-.workspaceWrapper { width: 100%; display: flex; flex-direction: column; gap: 12px; }
-.hintBanner { background: #eff6ff; color: #1e3a8a; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.95rem; border: 1px solid #bfdbfe; }
-
 .scrollWrapper {
     flex: 1; overflow-y: auto; overflow-x: hidden; background: #cbd5e1; 
     border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 20px;
-    position: relative;
+    position: relative; cursor: default;
 }
 .scrollWrapper::-webkit-scrollbar { width: 8px; }
 .scrollWrapper::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
@@ -107,26 +116,23 @@
 
 .draggableSignatureWrapper {
     position: absolute;
-    background: rgba(0, 122, 255, 0.05);
-    border: 1px dashed transparent;
+    border: 2px dashed transparent;
     border-radius: 8px;
     transition: border-color 0.2s, background 0.2s;
 }
-.draggableSignatureWrapper:hover {
-    border-color: rgba(0, 122, 255, 0.5);
-    background: rgba(0, 122, 255, 0.1);
-}
+.draggableSignatureWrapper:hover { background: rgba(0, 122, 255, 0.05); }
+.selectedSig { border-color: #007aff !important; background: rgba(0, 122, 255, 0.1) !important; }
+
 .sigImg { width: 100%; height: 100%; object-fit: contain; user-select: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1)); }
 
 .deleteSigBtn {
-    position: absolute; top: -10px; right: -10px; width: 22px; height: 22px;
+    position: absolute; top: -10px; right: -10px; width: 24px; height: 24px;
     background: #ef4444; color: white; border: none; border-radius: 50%;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
-    opacity: 0; transition: opacity 0.2s, transform 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: 0.2s; z-index: 60;
 }
-.draggableSignatureWrapper:hover .deleteSigBtn { opacity: 1; }
-.deleteSigBtn:hover { transform: scale(1.1); }
-.deleteSigBtn .material-icons-round { font-size: 14px; }
+.deleteSigBtn:hover { transform: scale(1.1); background: #dc2626; }
+.deleteSigBtn .material-icons-round { font-size: 16px; }
 
 .stampBtn { padding: 10px 24px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap;}
 .stampBtn:hover:not(:disabled) { background: #059669; }
