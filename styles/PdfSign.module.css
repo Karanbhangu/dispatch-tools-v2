@@ -74,14 +74,17 @@
 .primaryBtn:hover { background: #005bb5; }
 .secondaryBtn { flex: 1; padding: 14px; background: #f1f5f9; color: #64748b; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
 
-/* Interactive Scroll Zone */
+/* Interactive Zone */
 .uploadZone {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc; color: #64748b; position: relative;
+    min-height: 300px; border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc; color: #64748b; position: relative;
 }
 .uploadZone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .uploadZone .material-icons-round { font-size: 48px; color: #94a3b8; margin-bottom: 12px; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
+
+.workspaceWrapper { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.hintBanner { background: #eff6ff; color: #1e3a8a; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.95rem; border: 1px solid #bfdbfe; }
 
 .scrollWrapper {
     flex: 1; overflow-y: auto; overflow-x: hidden; background: #cbd5e1; 
@@ -93,7 +96,11 @@
 
 .hintBannerSticky { position: sticky; top: 0; z-index: 100; background: rgba(239, 246, 255, 0.9); backdrop-filter: blur(4px); color: #1e3a8a; padding: 10px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.9rem; border: 1px solid #bfdbfe; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
 
-.pageContainer { position: relative; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border-radius: 4px; overflow: hidden; background: white; }
+/* FIX: flex-shrink: 0 prevents the pages from turning into squished pancakes */
+.pageContainer { 
+    position: relative; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+    border-radius: 4px; overflow: hidden; background: white; flex-shrink: 0; 
+}
 .documentBg { width: 100%; height: auto; display: block; user-select: none; pointer-events: none; }
 
 /* Multiple Signature Boxes */
