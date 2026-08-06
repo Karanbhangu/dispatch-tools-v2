@@ -12,6 +12,7 @@ const NAV_ITEMS = [
     { path: '/delivery', label: 'Delivery', icon: 'route' },
     { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
     { path: '/signature', label: 'Signatures', icon: 'draw' },
+    { path: '/pdf', label: 'PDF Suite', icon: 'picture_as_pdf' },
     { path: '/chat', label: 'Chat', icon: 'forum' }
 ];
 
@@ -19,29 +20,16 @@ const AnimatedTruckLogo = () => {
     return (
         <div className={styles.logoContainer}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
-                <motion.g 
-                    variants={{
-                        idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } },
-                        hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } 
-                    }} 
-                    style={{ transformOrigin: "bottom left" }}
-                >
+                <motion.g variants={{ idle: { y: [0, -1, 0], rotate: 0, transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" } }, hover: { y: [-0.5, 0.5, -0.5, 0.5], x: [1.5, 2, 1.5, 2], rotate: [-1.5, -2.5, -1.5, -2.5], transition: { repeat: Infinity, duration: 0.15 } } }} style={{ transformOrigin: "bottom left" }}>
                     <rect x="1" y="5" width="11" height="11" rx="1.5" />
                     <path d="M12 9h4.5a1 1 0 0 1 .8.4l2.7 3.6a1 1 0 0 1 .2.6V16h-8.2" />
                     <line x1="12" y1="12.5" x2="16.5" y2="12.5" />
                 </motion.g>
-                <motion.g 
-                    variants={{ 
-                        idle: { x: 0 },
-                        hover: { x: 1.5, transition: { duration: 0.1 } } 
-                    }}
-                >
+                <motion.g variants={{ idle: { x: 0 }, hover: { x: 1.5, transition: { duration: 0.1 } } }}>
                     <circle cx="5" cy="17" r="2.2" />
                     <circle cx="16" cy="17" r="2.2" />
                 </motion.g>
-                <motion.g 
-                    variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}
-                >
+                <motion.g variants={{ idle: { opacity: 0 }, hover: { opacity: 1 } }}>
                     <motion.line x1="-3" y1="7" x2="2" y2="7" animate={{ x: [0, -16], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.2, ease: "linear" }} />
                     <motion.line x1="-5" y1="11" x2="-1" y2="11" animate={{ x: [0, -20], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.15, delay: 0.1, ease: "linear" }} />
                     <motion.line x1="-2" y1="15" x2="2" y2="15" animate={{ x: [0, -14], opacity: [1, 0] }} transition={{ repeat: Infinity, duration: 0.25, delay: 0.05, ease: "linear" }} />
@@ -58,7 +46,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const router = useRouter();
 
-    // Pull unread count from the global Chat Context
     const chatCtx = useContext(ChatContext);
     const unreadCount = chatCtx?.unreadCount || 0;
 
@@ -99,18 +86,9 @@ export default function Navbar({ userName, terminalId, onLogout }) {
 
     return (
         <div className={styles.navbarWrapper}>
-            <motion.nav 
-                layout 
-                className={styles.dynamicIsland}
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            >
+            <motion.nav layout className={styles.dynamicIsland} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
                 <Link href="/" passHref legacyBehavior>
-                    <motion.a 
-                        className={styles.brand}
-                        initial="idle"
-                        animate="idle"
-                        whileHover="hover"
-                    >
+                    <motion.a className={styles.brand} initial="idle" animate="idle" whileHover="hover">
                         <AnimatedTruckLogo />
                         <span className={styles.brandText}>Dispatch Pro</span>
                     </motion.a>
@@ -119,7 +97,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <LayoutGroup>
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
-                            const isActive = router.pathname === item.path;
+                            const isActive = router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/');
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
 
@@ -131,30 +109,18 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         onMouseLeave={() => setHoveredPath(null)}
                                         whileTap={{ scale: 0.92 }}
                                     >
-                                        {isActive && (
-                                            <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />
-                                        )}
+                                        {isActive && <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
                                         
                                         <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                             {item.icon}
-                                            {/* Notification Badge for Chat */}
                                             {item.path === '/chat' && unreadCount > 0 && (
-                                                <span style={{ 
-                                                    position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', 
-                                                    backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)',
-                                                    color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', 
-                                                    alignItems: 'center', justifyContent: 'center'
-                                                }}>
+                                                <span style={{ position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)', color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                                     {unreadCount > 9 ? '9+' : unreadCount}
                                                 </span>
                                             )}
                                         </motion.span>
 
-                                        <motion.div
-                                            className={styles.labelWrapper}
-                                            animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }}
-                                            transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                                        >
+                                        <motion.div className={styles.labelWrapper} animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
                                             <span className={styles.islandLabel}>{item.label}</span>
                                         </motion.div>
                                     </motion.a>
@@ -167,7 +133,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <div className={styles.divider}></div>
 
                 <div className={styles.userSection}>
-                    
                     <button className={styles.fancySwitch} onClick={toggleTheme} title="Toggle Theme">
                         <motion.div className={styles.switchTrack} animate={{ backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' }} transition={{ duration: 0.3 }}>
                             <motion.div className={styles.switchKnob} animate={{ x: isDarkMode ? 28 : 0, backgroundColor: isDarkMode ? '#1d1d1f' : '#ffffff' }} transition={{ type: "spring", stiffness: 500, damping: 35 }}>
@@ -181,10 +146,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                     </button>
 
                     <div className={styles.userMenuContainer} onMouseEnter={() => setIsUserMenuOpen(true)} onMouseLeave={() => setIsUserMenuOpen(false)}>
-                        <button className={styles.avatarBtn}>
-                            {getInitials(userName)}
-                        </button>
-                        
+                        <button className={styles.avatarBtn}>{getInitials(userName)}</button>
                         <AnimatePresence>
                             {isUserMenuOpen && (
                                 <motion.div className={styles.userDropdown} initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.2 }}>
@@ -195,16 +157,9 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             <div className={styles.headerTerminal}>{terminalId || "Main Hub"}</div>
                                         </div>
                                     </div>
-                                    
                                     <div className={styles.dropdownLinks}>
-                                        <Link href="/profile" passHref legacyBehavior>
-                                            <a className={styles.dropdownItem} onClick={() => setIsUserMenuOpen(false)}>
-                                                <span className="material-icons-round">settings</span> Profile Settings
-                                            </a>
-                                        </Link>
-                                        <button className={`${styles.dropdownItem} ${styles.logoutBtn}`} onClick={onLogout}>
-                                            <span className="material-icons-round">logout</span> Log Out
-                                        </button>
+                                        <Link href="/profile" passHref legacyBehavior><a className={styles.dropdownItem} onClick={() => setIsUserMenuOpen(false)}><span className="material-icons-round">settings</span> Profile Settings</a></Link>
+                                        <button className={`${styles.dropdownItem} ${styles.logoutBtn}`} onClick={onLogout}><span className="material-icons-round">logout</span> Log Out</button>
                                     </div>
                                 </motion.div>
                             )}
@@ -212,51 +167,30 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                     </div>
 
                     <button className={styles.hamburgerBtn} onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-                        <motion.span animate={{ rotate: isMobileMenuOpen ? 90 : 0 }} className="material-icons-round">
-                            {isMobileMenuOpen ? 'close' : 'menu'}
-                        </motion.span>
+                        <motion.span animate={{ rotate: isMobileMenuOpen ? 90 : 0 }} className="material-icons-round">{isMobileMenuOpen ? 'close' : 'menu'}</motion.span>
                     </button>
                 </div>
             </motion.nav>
 
             <AnimatePresence>
                 {isMobileMenuOpen && (
-                    <motion.div 
-                        className={styles.mobileMenu}
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    >
+                    <motion.div className={styles.mobileMenu} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
                         {NAV_ITEMS.map((item) => (
                             <Link href={item.path} key={item.path} passHref legacyBehavior>
-                                <a className={`${styles.mobileMenuItem} ${router.pathname === item.path ? styles.mobileMenuActive : ''}`}>
+                                <a className={`${styles.mobileMenuItem} ${router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/') ? styles.mobileMenuActive : ''}`}>
                                     <span className="material-icons-round">{item.icon}</span>
                                     {item.label}
-                                    {/* Mobile dropdown badge */}
                                     {item.path === '/chat' && unreadCount > 0 && (
-                                        <span style={{ 
-                                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                            width: '20px', height: '20px', background: '#ef4444', color: 'white',
-                                            borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold'
-                                        }}>
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', background: '#ef4444', color: 'white', borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold' }}>
                                             {unreadCount > 9 ? '9+' : unreadCount}
                                         </span>
                                     )}
                                 </a>
                             </Link>
                         ))}
-                        
                         <div className={styles.mobileDivider}></div>
-                        
-                        <Link href="/profile" passHref legacyBehavior>
-                            <a className={styles.mobileMenuItem}>
-                                <span className="material-icons-round">settings</span> Profile Settings
-                            </a>
-                        </Link>
-                        <button className={`${styles.mobileMenuItem} ${styles.mobileLogout}`} onClick={onLogout}>
-                            <span className="material-icons-round">logout</span> Log Out
-                        </button>
+                        <Link href="/profile" passHref legacyBehavior><a className={styles.mobileMenuItem}><span className="material-icons-round">settings</span> Profile Settings</a></Link>
+                        <button className={`${styles.mobileMenuItem} ${styles.mobileLogout}`} onClick={onLogout}><span className="material-icons-round">logout</span> Log Out</button>
                     </motion.div>
                 )}
             </AnimatePresence>
