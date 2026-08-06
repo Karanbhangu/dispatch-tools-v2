@@ -1,3 +1,4 @@
+// pages/pdf/index.js
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -36,6 +37,14 @@ const PDF_TOOLS = [
         icon: 'call_split', 
         gradient: 'linear-gradient(135deg, #f59e0b, #b45309)',
         path: '/pdf/split' 
+    },
+    { 
+        id: 'jpg-to-pdf', 
+        title: 'JPG to PDF', 
+        desc: 'Upload multiple images or photos of receipts and convert them into a single PDF document.', 
+        icon: 'photo_library', 
+        gradient: 'linear-gradient(135deg, #ec4899, #be185d)',
+        path: '/pdf/jpg-to-pdf' 
     }
 ];
 
@@ -59,9 +68,10 @@ export default function PdfHub() {
     return (
         <>
             <Head>
-    <title>PDF Suite | Dispatch Pro</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/picture-as-pdf-rounded.svg?color=%23007aff" /></Head>
+                <title>PDF Suite | Dispatch Pro</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/picture-as-pdf-rounded.svg?color=%23007aff" />
+            </Head>
 
             <div className={styles.hubWrapper}>
                 <div className={styles.bgBlobLeft}></div>
