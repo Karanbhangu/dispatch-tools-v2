@@ -5,27 +5,24 @@ import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
 import styles from '../../styles/PdfMerge.module.css';
 
-// Badge colors to visually distinguish which file a page came from
 const FILE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#14b8a6'];
 
 export default function MergePdf() {
-    const [uploadedFiles, setUploadedFiles] = useState([]); // Stores raw files & bytes
-    const [storyboard, setStoryboard] = useState([]); // Stores individual pages for the grid
+    const [uploadedFiles, setUploadedFiles] = useState([]);
+    const [storyboard, setStoryboard] = useState([]);
+    const [customFileName, setCustomFileName] = useState('Merged_Manifest');
     const [isProcessing, setIsProcessing] = useState(false);
     const [isRendering, setIsRendering] = useState(false);
 
-    // Drag & Drop Refs for the Storyboard
     const dragItem = useRef();
     const dragOverItem = useRef();
 
-    // Initialize Global PDF.js Worker
     useEffect(() => {
         import('pdfjs-dist').then(pdfjsLib => {
             pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
         });
     }, []);
 
-    // 1. Process Uploaded File and Rip Pages
     const handleFileUpload = async (e) => {
         const files = Array.from(e.target.files);
         if (!files.length) return;
@@ -50,13 +47,12 @@ export default function MergePdf() {
                     color: colorHex
                 });
 
-                // Load into PDF.js to generate thumbnails
                 const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
                 const pdf = await loadingTask.promise;
                 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-                    const viewport = page.getViewport({ scale: 0.5 }); // Low-res for quick grid thumbnails
+                    const viewport = page.getViewport({ scale: 0.5 });
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
                     canvas.height = viewport.height;
@@ -67,7 +63,7 @@ export default function MergePdf() {
                     newStoryboard.push({
                         id: `page_${fileId}_${i}`,
                         fileId: fileId,
-                        originalPageIndex: i - 1, // pdf-lib is 0-indexed
+                        originalPageIndex: i - 1,
                         displayNumber: i,
                         previewUrl: canvas.toDataURL('image/jpeg', 0.7),
                         color: colorHex
@@ -82,26 +78,21 @@ export default function MergePdf() {
             alert("Failed to read one or more PDF files.");
         }
         setIsRendering(false);
-        // Reset file input so you can upload the same file again if needed
         e.target.value = null; 
     };
 
-    // 2. Remove an entire file (and all its pages from the storyboard)
     const removeFile = (fileId) => {
         setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
         setStoryboard(prev => prev.filter(p => p.fileId !== fileId));
     };
 
-    // 3. Remove a single page from the storyboard
     const removePage = (pageId) => {
         setStoryboard(prev => prev.filter(p => p.id !== pageId));
     };
 
-    // 4. Drag and Drop Handlers for Reordering
     const handleDragStart = (e, index) => {
         dragItem.current = index;
         e.dataTransfer.effectAllowed = 'move';
-        // Make the dragged ghost image slightly transparent
         e.target.style.opacity = '0.4';
     };
 
@@ -124,26 +115,21 @@ export default function MergePdf() {
         setStoryboard(newStoryboard);
     };
 
-    // 5. The Master Merging Engine
     const mergeDocuments = async () => {
         if (storyboard.length === 0) return alert('No pages to merge.');
         
         setIsProcessing(true);
         try {
             const mergedPdf = await PDFDocument.create();
-            
-            // Pre-load all required raw files into pdf-lib instances
             const loadedDocs = {};
+            
             for (const file of uploadedFiles) {
                 loadedDocs[file.id] = await PDFDocument.load(file.bytes.slice(0));
             }
 
-            // Iterate through the storyboard array and extract pages in exact visual order
             for (const page of storyboard) {
                 const sourcePdf = loadedDocs[page.fileId];
-                // Extract the specific page
                 const [copiedPage] = await mergedPdf.copyPages(sourcePdf, [page.originalPageIndex]);
-                // Append it to our new master document
                 mergedPdf.addPage(copiedPage);
             }
 
@@ -151,9 +137,11 @@ export default function MergePdf() {
             const blob = new Blob([pdfBytesSaved], { type: 'application/pdf' });
             const url = URL.createObjectURL(blob);
             
+            const finalName = customFileName.toLowerCase().endsWith('.pdf') ? customFileName : `${customFileName || 'Merged_Document'}.pdf`;
+
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Merged_Manifest_${Date.now()}.pdf`;
+            link.download = finalName;
             link.click();
             URL.revokeObjectURL(url);
         } catch (error) {
@@ -165,7 +153,10 @@ export default function MergePdf() {
 
     return (
         <div className={styles.pageWrapper}>
-            <Head><title>Merge PDFs | Dispatch Pro</title></Head>
+            <Head>
+                <title>Merge PDFs | Dispatch Pro</title>
+                <link rel="icon" href="/favicon.ico" />
+            </Head>
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
@@ -176,7 +167,6 @@ export default function MergePdf() {
 
             <div className={styles.mainGrid}>
                 
-                {/* LEFT PANEL: File Management */}
                 <div className={styles.panelLeft}>
                     <h3 className={styles.panelTitle}>1. Upload Files</h3>
                     
@@ -213,7 +203,6 @@ export default function MergePdf() {
                     </div>
                 </div>
 
-                {/* RIGHT PANEL: Visual Storyboard */}
                 <div className={styles.panelRight}>
                     <div className={styles.rightHeader}>
                         <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>
@@ -222,13 +211,25 @@ export default function MergePdf() {
                         
                         <div className={styles.headerActions}>
                             <span className={styles.pageCount}>{storyboard.length} Total Pages</span>
-                            <button 
-                                className={styles.mergeBtn} 
-                                onClick={mergeDocuments} 
-                                disabled={isProcessing || storyboard.length === 0}
-                            >
-                                {isProcessing ? 'Merging...' : 'Compile & Download'}
-                            </button>
+                            
+                            {storyboard.length > 0 && (
+                                <div className={styles.saveActions}>
+                                    <input 
+                                        type="text" 
+                                        className={styles.fileNameInput} 
+                                        value={customFileName} 
+                                        onChange={(e) => setCustomFileName(e.target.value)} 
+                                        placeholder="File Name"
+                                    />
+                                    <button 
+                                        className={styles.mergeBtn} 
+                                        onClick={mergeDocuments} 
+                                        disabled={isProcessing}
+                                    >
+                                        {isProcessing ? 'Merging...' : 'Compile & Download'}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                     
