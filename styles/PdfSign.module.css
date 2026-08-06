@@ -7,13 +7,8 @@
 }
 
 .header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 24px;
-    max-width: 1400px;
-    margin-left: auto;
-    margin-right: auto;
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 24px; max-width: 1400px; margin-left: auto; margin-right: auto;
 }
 
 .backBtn {
@@ -24,44 +19,35 @@
     text-decoration: none; transition: 0.2s; cursor: pointer;
 }
 .backBtn:hover { background: var(--input-bg, #f1f5f9); }
-
 .header h2 { margin: 0; font-size: 1.8rem; color: var(--text-main, #0f172a); }
 
-/* MASSIVE PDF WORKSPACE GRID */
 .mainGrid {
-    display: grid;
-    grid-template-columns: 380px 1fr; /* Left panel is fixed, right panel expands */
-    gap: 24px;
-    max-width: 1400px;
-    margin: 0 auto;
-    align-items: start;
+    display: grid; grid-template-columns: 380px 1fr; 
+    gap: 24px; max-width: 1400px; margin: 0 auto; align-items: start;
 }
-
-@media (max-width: 900px) {
-    .mainGrid { grid-template-columns: 1fr; }
-}
+@media (max-width: 900px) { .mainGrid { grid-template-columns: 1fr; } }
 
 .panelLeft, .panelRight {
-    background: var(--card-bg, #fff);
-    border: 1px solid var(--border-hard, #e2e8f0);
-    border-radius: 20px;
-    padding: 24px;
-    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    background: var(--card-bg, #fff); border: 1px solid var(--border-hard, #e2e8f0);
+    border-radius: 20px; padding: 24px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; gap: 20px;
 }
 
-.panelTitle {
-    margin: 0; font-size: 1.2rem; color: var(--text-main, #0f172a);
-    padding-bottom: 12px; border-bottom: 1px solid var(--border-hard, #e2e8f0);
-}
+.panelTitle { margin: 0; font-size: 1.2rem; color: var(--text-main, #0f172a); padding-bottom: 12px; border-bottom: 1px solid var(--border-hard, #e2e8f0); }
+.rightHeader { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard, #e2e8f0); padding-bottom: 12px; gap: 16px; }
 
-.rightHeader {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid var(--border-hard, #e2e8f0);
-    padding-bottom: 12px;
+/* Pagination */
+.pagination {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--input-bg, #f1f5f9); padding: 6px 12px; border-radius: 999px;
 }
+.pageBtn {
+    background: white; border: 1px solid #cbd5e1; border-radius: 50%; width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; color: #007aff; transition: 0.2s;
+}
+.pageBtn:hover:not(:disabled) { background: #007aff; color: white; border-color: #007aff; }
+.pageBtn:disabled { background: transparent; color: #cbd5e1; border-color: transparent; cursor: not-allowed; }
+.pageText { font-size: 0.85rem; font-weight: 700; color: #64748b; }
 
 /* Tools */
 .modeToggle { display: flex; background: var(--input-bg, #f1f5f9); padding: 4px; border-radius: 12px; }
@@ -70,24 +56,11 @@
 
 .drawContainer, .typeContainer { display: flex; flex-direction: column; gap: 16px; }
 .sigPad { width: 100%; height: 200px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; cursor: crosshair; }
-
 .textInput { padding: 16px; font-size: 1.1rem; border: 1px solid #cbd5e1; border-radius: 12px; outline: none; }
 .textInput:focus { border-color: #007aff; }
 
-/* Expanded Font Library */
-.fontGrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    max-height: 250px;
-    overflow-y: auto;
-    padding-right: 4px;
-}
-.fontBtn {
-    padding: 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px;
-    font-size: 1.2rem; cursor: pointer; transition: 0.2s; color: #0f172a;
-    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
+.fontGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 250px; overflow-y: auto; padding-right: 4px; }
+.fontBtn { padding: 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-size: 1.2rem; cursor: pointer; transition: 0.2s; color: #0f172a; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fontBtn.activeFont { border-color: #007aff; background: #eff6ff; color: #007aff; font-weight: bold; }
 
 .sigActions { display: flex; gap: 12px; margin-top: 10px; }
@@ -95,7 +68,7 @@
 .primaryBtn:hover { background: #005bb5; }
 .secondaryBtn { flex: 1; padding: 12px; background: #f1f5f9; color: #64748b; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; }
 
-/* Massive Upload & Interactive Zone */
+/* Interactive Zone */
 .uploadZone {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
     height: 400px; border: 2px dashed #cbd5e1; border-radius: 16px; background: #f8fafc; color: #64748b;
@@ -103,50 +76,25 @@
 .uploadZone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .uploadZone .material-icons-round { font-size: 48px; color: #94a3b8; margin-bottom: 12px; }
 
-.workspaceWrapper {
-    width: 100%;
-    display: flex; flex-direction: column; gap: 12px;
-}
-
-.hintBanner {
-    background: #eff6ff; color: #1e3a8a; padding: 12px; border-radius: 8px;
-    text-align: center; font-weight: 600; font-size: 0.95rem; border: 1px solid #bfdbfe;
-}
+.workspaceWrapper { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.hintBanner { background: #eff6ff; color: #1e3a8a; padding: 12px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.95rem; border: 1px solid #bfdbfe; }
 
 .interactiveContainer {
-    position: relative;
-    width: 100%;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    background: #e2e8f0;
-    overflow: hidden;
-    /* This ensures the image dictates the height and limits the drag bounds naturally */
+    position: relative; width: 100%; border: 1px solid #e2e8f0; border-radius: 12px;
+    background: #e2e8f0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.3s;
 }
+.rendering { opacity: 0.5; pointer-events: none; }
 
-.documentBg {
-    width: 100%;
-    height: auto;
-    display: block;
-    user-select: none;
-    pointer-events: none;
-}
+.documentBg { width: 100%; height: auto; display: block; user-select: none; pointer-events: none; }
 
 .draggableSignature {
-    position: absolute;
-    height: auto;
-    width: 180px; /* Base visual size for dragging */
-    z-index: 10;
-    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
-    user-select: none;
-    padding: 10px; /* Makes it easier to grab */
-    background: rgba(0, 122, 255, 0.05);
-    border: 1px dashed rgba(0, 122, 255, 0.4);
-    border-radius: 8px;
+    position: absolute; height: auto; width: 180px; z-index: 10;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); user-select: none;
+    padding: 10px; background: rgba(0, 122, 255, 0.05);
+    border: 1px dashed rgba(0, 122, 255, 0.4); border-radius: 8px;
 }
 
-.stampBtn {
-    padding: 10px 24px; background: #10b981; color: white; border: none;
-    border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s;
-}
+.stampBtn { padding: 10px 24px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap;}
 .stampBtn:hover:not(:disabled) { background: #059669; }
 .stampBtn:disabled { background: #cbd5e1; cursor: not-allowed; }
