@@ -45,6 +45,14 @@ const PDF_TOOLS = [
         icon: 'photo_library', 
         gradient: 'linear-gradient(135deg, #ec4899, #be185d)',
         path: '/pdf/jpg-to-pdf' 
+    },
+    { 
+        id: 'pdf-to-jpg', 
+        title: 'PDF to JPG', 
+        desc: 'Extract high-resolution JPG images from any PDF document for portal uploads.', 
+        icon: 'image', 
+        gradient: 'linear-gradient(135deg, #06b6d4, #0891b2)',
+        path: '/pdf/pdf-to-jpg' 
     }
 ];
 
