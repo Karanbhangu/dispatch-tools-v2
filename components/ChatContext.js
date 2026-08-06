@@ -12,15 +12,6 @@ export function ChatProvider({ children }) {
     const [username, setUsername] = useState("Dispatcher");
     const originalTitle = useRef("Dispatch Pro");
 
-    // Request Desktop Notification Permission on Load
-    useEffect(() => {
-        if (typeof window !== "undefined" && "Notification" in window) {
-            if (Notification.permission !== "granted" && Notification.permission !== "denied") {
-                Notification.requestPermission();
-            }
-        }
-    }, []);
-
     useEffect(() => {
         if (typeof document !== 'undefined') originalTitle.current = document.title;
 
@@ -47,25 +38,11 @@ export function ChatProvider({ children }) {
         const channel = pusher.subscribe('dispatch-tunnel');
         
         channel.bind('new-message', (data) => {
-            setMessages((prev) => [...prev, data].slice(-150)); // Bumped to 150
+            setMessages((prev) => [...prev, data].slice(-150)); // Keep last 150 messages
             
-            // Notifications & Audio Alert
+            // Increment unread count if not currently looking at the chat
             if (window.location.pathname !== '/chat' || document.hidden) {
                 setUnreadCount(prev => prev + 1);
-                
-                // Play Sound
-                try {
-                    const pop = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
-                    pop.play().catch(() => {});
-                } catch (e) {}
-
-                // Desktop Push Notification
-                if ("Notification" in window && Notification.permission === "granted") {
-                    new Notification(`New Message from ${data.username}`, {
-                        body: data.isUrgent ? "🚨 URGENT: " + data.text : data.text,
-                        icon: "https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff"
-                    });
-                }
             }
         });
 
@@ -75,6 +52,7 @@ export function ChatProvider({ children }) {
         };
     }, []);
 
+    // Save to local storage whenever messages or favorites change
     useEffect(() => {
         localStorage.setItem("dispatch_chat_history", JSON.stringify(messages));
     }, [messages]);
@@ -108,12 +86,20 @@ export function ChatProvider({ children }) {
     const clearHistory = () => setMessages([]);
     const deleteMessage = (id) => setMessages(prev => prev.filter(msg => msg.id !== id));
 
-    // Flashing Tab Title & Favicon
+    // Flashing Tab Title & Favicon (Silent Visual Alert)
     useEffect(() => {
         let interval;
         let link = document.querySelector("link[rel~='icon']");
-        if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
-        if (!link.dataset.originalHref) link.dataset.originalHref = link.href || '/favicon.ico';
+        
+        if (!link) { 
+            link = document.createElement('link'); 
+            link.rel = 'icon'; 
+            document.head.appendChild(link); 
+        }
+        
+        if (!link.dataset.originalHref) {
+            link.dataset.originalHref = link.href || '/favicon.ico';
+        }
         
         const baseFavicon = link.dataset.originalHref;
         const alertFavicon = "https://api.iconify.design/material-symbols/mark-chat-unread-rounded.svg?color=%23ef4444";
@@ -125,13 +111,18 @@ export function ChatProvider({ children }) {
                 link.href = showUnread ? alertFavicon : baseFavicon;
                 showUnread = !showUnread;
             };
+            
             triggerFlash();
             interval = setInterval(triggerFlash, 500);
         } else {
             document.title = originalTitle.current;
             link.href = link.dataset.originalHref || baseFavicon;
         }
-        return () => { clearInterval(interval); if (link.dataset.originalHref) link.href = link.dataset.originalHref; };
+        
+        return () => { 
+            clearInterval(interval); 
+            if (link.dataset.originalHref) link.href = link.dataset.originalHref; 
+        };
     }, [unreadCount]);
 
     return (
