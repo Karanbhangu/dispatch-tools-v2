@@ -40,6 +40,7 @@ const COLORS = [
 export default function SignAndStamp() {
     const [pdfFile, setPdfFile] = useState(null);
     const [pdfBytes, setPdfBytes] = useState(null);
+    const [customFileName, setCustomFileName] = useState('');
     const [renderedPages, setRenderedPages] = useState([]);
     const [isRendering, setIsRendering] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -50,10 +51,8 @@ export default function SignAndStamp() {
     const [selectedFont, setSelectedFont] = useState(FONTS[0]);
     const [selectedColor, setSelectedColor] = useState(COLORS[0]);
     
-    // Store array of signature objects
     const [activeSignatures, setActiveSignatures] = useState([]);
     
-    // Interaction State
     const [selectedSigId, setSelectedSigId] = useState(null);
     const [draggingId, setDraggingId] = useState(null);
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -78,6 +77,7 @@ export default function SignAndStamp() {
         if (!file || file.type !== 'application/pdf') return alert('Please upload a valid PDF.');
         
         setPdfFile(file);
+        setCustomFileName(`Signed_${file.name}`);
         const arrayBuffer = await file.arrayBuffer();
         setPdfBytes(arrayBuffer);
         setActiveSignatures([]);
@@ -131,7 +131,6 @@ export default function SignAndStamp() {
         if (currentPage !== closestPage) setCurrentPage(closestPage);
     };
 
-    // Drag Logic
     useEffect(() => {
         const handleMouseMove = (e) => {
             if (!draggingId) return;
@@ -146,7 +145,6 @@ export default function SignAndStamp() {
             let newX = e.clientX - rect.left - dragOffset.x;
             let newY = e.clientY - rect.top - dragOffset.y;
             
-            // Current visual dimensions based on scale
             const currentWidth = sig.baseWidth * sig.scale;
             const currentHeight = (sig.baseWidth * sig.scale) * sig.aspect;
             
@@ -169,7 +167,6 @@ export default function SignAndStamp() {
         };
     }, [draggingId, dragOffset, activeSignatures]);
 
-    // Generate tightly cropped PNG from text
     const generateTypedCanvasUrl = (text, font, colorHex, thickness) => {
         const fontSize = 80;
         const ctx = document.createElement('canvas').getContext('2d');
@@ -207,7 +204,7 @@ export default function SignAndStamp() {
         setActiveSignatures(prev => [...prev, {
             id: newId, url: canvas.toDataURL('image/png'), pageIndex: currentPage - 1, 
             x: 50, y: 50, baseWidth: 180, scale: 1, aspect: aspect,
-            meta: { mode: 'draw' } // Boldness not editable for drawn signatures
+            meta: { mode: 'draw' } 
         }]);
         setSelectedSigId(newId);
         sigCanvasRef.current.clear(); 
@@ -231,7 +228,6 @@ export default function SignAndStamp() {
         if (selectedSigId === id) setSelectedSigId(null);
     };
 
-    // Live Edit Handlers
     const handleScaleChange = (e) => {
         const newScale = parseFloat(e.target.value);
         setActiveSignatures(prev => prev.map(sig => sig.id === selectedSigId ? { ...sig, scale: newScale } : sig));
@@ -284,9 +280,11 @@ export default function SignAndStamp() {
             const blob = new Blob([pdfBytesSaved], { type: 'application/pdf' });
             const url = URL.createObjectURL(blob);
             
+            const finalName = customFileName.toLowerCase().endsWith('.pdf') ? customFileName : `${customFileName || 'Signed_Document'}.pdf`;
+
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Signed_${pdfFile.name}`;
+            link.download = finalName;
             link.click();
             URL.revokeObjectURL(url);
         } catch (error) {
@@ -300,7 +298,10 @@ export default function SignAndStamp() {
 
     return (
         <div className={styles.pageWrapper}>
-            <Head><title>Sign & Stamp | Dispatch Pro</title></Head>
+            <Head>
+                <title>Sign & Stamp | Dispatch Pro</title>
+                <link rel="icon" href="/favicon.ico" />
+            </Head>
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
@@ -311,9 +312,7 @@ export default function SignAndStamp() {
 
             <div className={styles.mainGrid}>
                 
-                {/* LEFT PANEL */}
                 <div className={styles.panelLeft}>
-                    
                     {selectedSig ? (
                         <div className={styles.editMenuActive}>
                             <div className={styles.editMenuHeader}>
@@ -414,7 +413,6 @@ export default function SignAndStamp() {
                     )}
                 </div>
 
-                {/* RIGHT PANEL: Workspace */}
                 <div className={styles.panelRight}>
                     <div className={styles.rightHeader}>
                         <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>
@@ -428,9 +426,18 @@ export default function SignAndStamp() {
                         )}
 
                         {pdfFile && activeSignatures.length > 0 && (
-                            <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing}>
-                                {isProcessing ? 'Processing...' : `Save ${activeSignatures.length} Signature(s)`}
-                            </button>
+                            <div className={styles.saveActions}>
+                                <input 
+                                    type="text" 
+                                    className={styles.fileNameInput} 
+                                    value={customFileName} 
+                                    onChange={(e) => setCustomFileName(e.target.value)} 
+                                    placeholder="File Name"
+                                />
+                                <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing}>
+                                    {isProcessing ? 'Processing...' : `Save ${activeSignatures.length} Signature(s)`}
+                                </button>
+                            </div>
                         )}
                     </div>
                     
