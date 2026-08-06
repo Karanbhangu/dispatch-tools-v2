@@ -1,0 +1,119 @@
+/* styles/PdfMerge.module.css */
+
+.pageWrapper {
+    min-height: 100vh;
+    padding: 100px 24px 40px;
+    background: var(--bg-main, #f8fafc);
+}
+
+.header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 24px; max-width: 1400px; margin-left: auto; margin-right: auto;
+}
+
+.backBtn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 16px; background: var(--card-bg, #fff);
+    border: 1px solid var(--border-hard, #e2e8f0); border-radius: 12px;
+    color: var(--text-main, #0f172a); font-weight: 600;
+    text-decoration: none; transition: 0.2s; cursor: pointer;
+}
+.backBtn:hover { background: var(--input-bg, #f1f5f9); }
+.header h2 { margin: 0; font-size: 1.8rem; color: var(--text-main, #0f172a); }
+
+.mainGrid {
+    display: grid; grid-template-columns: 350px 1fr; 
+    gap: 24px; max-width: 1400px; margin: 0 auto; align-items: start;
+}
+@media (max-width: 1000px) { .mainGrid { grid-template-columns: 1fr; } }
+
+.panelLeft, .panelRight {
+    background: var(--card-bg, #fff); border: 1px solid var(--border-hard, #e2e8f0);
+    border-radius: 20px; padding: 24px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; gap: 20px;
+}
+
+.panelRight { height: calc(100vh - 150px); }
+.panelTitle { margin: 0; font-size: 1.2rem; color: var(--text-main, #0f172a); padding-bottom: 12px; border-bottom: 1px solid var(--border-hard, #e2e8f0); }
+
+.rightHeader { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard, #e2e8f0); padding-bottom: 12px; gap: 16px; flex-wrap: wrap; }
+.headerActions { display: flex; align-items: center; gap: 16px; }
+.pageCount { font-size: 0.95rem; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 6px 12px; border-radius: 8px; border: 1px solid #e2e8f0;}
+
+/* File Upload Zone */
+.uploadZone {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 120px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; color: #64748b;
+    transition: 0.2s;
+}
+.uploadZone:hover { background: #eff6ff; border-color: #3b82f6; color: #3b82f6; }
+.uploadZone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.uploadZone .material-icons-round { font-size: 32px; margin-bottom: 4px; }
+.loadingState { display: flex; flex-direction: column; align-items: center; color: #3b82f6; font-weight: 600;}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* File List */
+.fileList { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; padding-right: 4px; }
+.fileList::-webkit-scrollbar { width: 4px; }
+.fileList::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.emptyFiles { text-align: center; color: #94a3b8; font-size: 0.9rem; padding: 20px 0; font-style: italic; }
+
+.fileItem {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-left-width: 4px;
+    padding: 10px 12px; border-radius: 8px;
+}
+.fileInfo { display: flex; align-items: center; gap: 12px; overflow: hidden; }
+.fileBadge { width: 24px; height: 24px; border-radius: 6px; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; flex-shrink: 0;}
+.fileName { font-size: 0.9rem; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.iconBtnDanger { background: transparent; border: none; color: #94a3b8; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; padding: 4px; border-radius: 4px; }
+.iconBtnDanger:hover { background: #fee2e2; color: #ef4444; }
+
+/* Storyboard Grid */
+.storyboardWrapper {
+    flex: 1; overflow-y: auto; overflow-x: hidden; background: #cbd5e1; 
+    border-radius: 12px; padding: 24px; display: flex; flex-direction: column;
+}
+.storyboardWrapper::-webkit-scrollbar { width: 8px; }
+.storyboardWrapper::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+
+.emptyStoryboard { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #64748b; text-align: center; }
+.emptyStoryboard .material-icons-round { font-size: 64px; color: #94a3b8; margin-bottom: 16px; opacity: 0.5; }
+.emptyStoryboard p { font-size: 1.2rem; font-weight: 600; margin: 0 0 8px 0; color: #475569;}
+
+.pageGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+    align-content: start;
+}
+
+.pageCard {
+    background: white; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    cursor: grab; position: relative; transition: transform 0.2s, box-shadow 0.2s;
+    display: flex; flex-direction: column;
+}
+.pageCard:active { cursor: grabbing; transform: scale(0.98); }
+.pageCard:hover { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transform: translateY(-4px); }
+
+.pageHeader { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+.pageLabel { color: white; font-size: 0.8rem; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.pageDeleteBtn { background: rgba(0,0,0,0.2); border: none; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+.pageDeleteBtn:hover { background: #ef4444; }
+.pageDeleteBtn .material-icons-round { font-size: 14px; }
+
+.pageThumbnail { width: 100%; height: 230px; object-fit: cover; object-position: top; border-bottom: 1px solid #e2e8f0; pointer-events: none;}
+
+.pageIndexBadge {
+    position: absolute; bottom: 10px; right: 10px;
+    background: rgba(15, 23, 42, 0.8); color: white;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; font-weight: 700; backdrop-filter: blur(4px);
+}
+
+.mergeBtn { padding: 10px 24px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+.mergeBtn:hover:not(:disabled) { background: #059669; transform: translateY(-2px); }
+.mergeBtn:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; transform: none; }
