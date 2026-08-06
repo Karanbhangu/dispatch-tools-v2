@@ -1,16 +1,26 @@
 // components/ChatContext.js
 import { createContext, useState, useEffect, useRef } from 'react';
 import Pusher from 'pusher-js';
+import { toast } from 'sonner';
 
 export const ChatContext = createContext();
 
 export function ChatProvider({ children }) {
     const [messages, setMessages] = useState([]);
+    const [favorites, setFavorites] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [username, setUsername] = useState("Dispatcher");
     const originalTitle = useRef("Dispatch Pro");
 
-    // 1. Initial Load
+    // Request Desktop Notification Permission on Load
+    useEffect(() => {
+        if (typeof window !== "undefined" && "Notification" in window) {
+            if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+        }
+    }, []);
+
     useEffect(() => {
         if (typeof document !== 'undefined') originalTitle.current = document.title;
 
@@ -19,16 +29,15 @@ export function ChatProvider({ children }) {
             if (savedName) setUsername(savedName);
         };
 
-        const loadChatHistory = () => {
+        const loadLocalData = () => {
             const history = localStorage.getItem("dispatch_chat_history");
-            if (history) {
-                try { setMessages(JSON.parse(history)); } 
-                catch (e) { console.error("Failed to parse chat history"); }
-            }
+            const favs = localStorage.getItem("dispatch_chat_favs");
+            if (history) try { setMessages(JSON.parse(history)); } catch (e) {}
+            if (favs) try { setFavorites(JSON.parse(favs)); } catch (e) {}
         };
 
         loadPreferences();
-        loadChatHistory();
+        loadLocalData();
         window.addEventListener('preferencesUpdated', loadPreferences);
 
         const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY, {
@@ -38,10 +47,25 @@ export function ChatProvider({ children }) {
         const channel = pusher.subscribe('dispatch-tunnel');
         
         channel.bind('new-message', (data) => {
-            setMessages((prev) => [...prev, data].slice(-100));
+            setMessages((prev) => [...prev, data].slice(-150)); // Bumped to 150
             
-            if (window.location.pathname !== '/chat') {
+            // Notifications & Audio Alert
+            if (window.location.pathname !== '/chat' || document.hidden) {
                 setUnreadCount(prev => prev + 1);
+                
+                // Play Sound
+                try {
+                    const pop = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
+                    pop.play().catch(() => {});
+                } catch (e) {}
+
+                // Desktop Push Notification
+                if ("Notification" in window && Notification.permission === "granted") {
+                    new Notification(`New Message from ${data.username}`, {
+                        body: data.isUrgent ? "🚨 URGENT: " + data.text : data.text,
+                        icon: "https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff"
+                    });
+                }
             }
         });
 
@@ -51,67 +75,70 @@ export function ChatProvider({ children }) {
         };
     }, []);
 
-    // 2. Auto-Save to LocalStorage
     useEffect(() => {
-        if (messages.length > 0) {
-            localStorage.setItem("dispatch_chat_history", JSON.stringify(messages));
-        } else {
-            localStorage.removeItem("dispatch_chat_history");
-        }
+        localStorage.setItem("dispatch_chat_history", JSON.stringify(messages));
     }, [messages]);
 
-    // 3. Flashing Tab Title & Favicon Effect
+    useEffect(() => {
+        localStorage.setItem("dispatch_chat_favs", JSON.stringify(favorites));
+    }, [favorites]);
+
+    // --- ECOSYSTEM INTEGRATION ---
+    const saveToNotes = (text) => {
+        const existingNotes = JSON.parse(localStorage.getItem('dispatch_notes') || '[]');
+        const newNote = {
+            id: Date.now(),
+            content: `Saved from Chat: ${text}`,
+            date: new Date().toISOString(),
+            status: 'active'
+        };
+        localStorage.setItem('dispatch_notes', JSON.stringify([newNote, ...existingNotes]));
+        
+        // Dispatch event so the Notes page updates instantly if it's open in another tab
+        window.dispatchEvent(new Event('notesUpdated'));
+        toast.success("Saved to Dispatch Notes", { icon: "📝" });
+    };
+
+    const toggleFavorite = (id) => {
+        setFavorites(prev => 
+            prev.includes(id) ? prev.filter(favId => favId !== id) : [...prev, id]
+        );
+    };
+
+    const clearHistory = () => setMessages([]);
+    const deleteMessage = (id) => setMessages(prev => prev.filter(msg => msg.id !== id));
+
+    // Flashing Tab Title & Favicon
     useEffect(() => {
         let interval;
-        
-        // Find the browser's favicon link tag (or create it if missing)
         let link = document.querySelector("link[rel~='icon']");
-        if (!link) {
-            link = document.createElement('link');
-            link.rel = 'icon';
-            document.head.appendChild(link);
-        }
-
-        // Save the current active favicon and set up the red alert icon
-        const baseFavicon = link.href;
+        if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+        if (!link.dataset.originalHref) link.dataset.originalHref = link.href || '/favicon.ico';
+        
+        const baseFavicon = link.dataset.originalHref;
         const alertFavicon = "https://api.iconify.design/material-symbols/mark-chat-unread-rounded.svg?color=%23ef4444";
 
         if (unreadCount > 0) {
             let showUnread = true;
-            interval = setInterval(() => {
-                // Toggle Title
-                document.title = showUnread ? `(${unreadCount}) New Message${unreadCount > 1 ? 's' : ''}` : originalTitle.current;
-                
-                // Toggle Favicon
+            const triggerFlash = () => {
+                document.title = showUnread ? `(${unreadCount}) New Message` : originalTitle.current;
                 link.href = showUnread ? alertFavicon : baseFavicon;
-                
                 showUnread = !showUnread;
-            }, 1000);
+            };
+            triggerFlash();
+            interval = setInterval(triggerFlash, 500);
         } else {
-            // Restore everything perfectly when read
             document.title = originalTitle.current;
-            if (link.href === alertFavicon) {
-                link.href = baseFavicon; 
-            }
+            link.href = link.dataset.originalHref || baseFavicon;
         }
-        
-        // Cleanup function in case component unmounts while flashing
-        return () => {
-            clearInterval(interval);
-            if (link.href === alertFavicon) link.href = baseFavicon;
-        };
+        return () => { clearInterval(interval); if (link.dataset.originalHref) link.href = link.dataset.originalHref; };
     }, [unreadCount]);
 
-    const clearHistory = () => {
-        setMessages([]);
-    };
-
-    const deleteSpecificMessages = (idsToRemove) => {
-        setMessages(prev => prev.filter(msg => !idsToRemove.includes(msg.id)));
-    };
-
     return (
-        <ChatContext.Provider value={{ messages, unreadCount, setUnreadCount, username, clearHistory, deleteSpecificMessages }}>
+        <ChatContext.Provider value={{ 
+            messages, unreadCount, setUnreadCount, username, clearHistory, 
+            deleteMessage, saveToNotes, favorites, toggleFavorite 
+        }}>
             {children}
         </ChatContext.Provider>
     );
