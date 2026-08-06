@@ -197,29 +197,25 @@ export default function SignAndStamp() {
         if (!typedText.trim()) return alert('Please type a signature first.');
         
         const canvas = document.createElement('canvas');
-        canvas.width = 800; canvas.height = 200;
+        canvas.width = 800; canvas.height = 150;
         const ctx = canvas.getContext('2d');
-        
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.font = `80px ${selectedFont.family}`;
-        ctx.fillStyle = selectedColor.hex;
-        ctx.textBaseline = 'middle';
         
         const textWidth = ctx.measureText(typedText).width;
         
-        // Trim to exact size
+        // FIX: Tightly crop the invisible box so there is no massive empty height
         const trimmedCanvas = document.createElement('canvas');
-        trimmedCanvas.width = textWidth + 20;
-        trimmedCanvas.height = 120;
+        trimmedCanvas.width = textWidth + 30; 
+        trimmedCanvas.height = 90; // Much tighter bounding box
         const tCtx = trimmedCanvas.getContext('2d');
         tCtx.font = `80px ${selectedFont.family}`;
         tCtx.fillStyle = selectedColor.hex;
         tCtx.textBaseline = 'middle';
-        tCtx.fillText(typedText, 10, 60);
+        tCtx.fillText(typedText, 15, 50); // Centered perfectly
 
         addSignatureToArray(trimmedCanvas.toDataURL('image/png'), trimmedCanvas.height / trimmedCanvas.width);
     };
-
+    
     const removeSignature = (id) => {
         setActiveSignatures(prev => prev.filter(s => s.id !== id));
     };
