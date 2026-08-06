@@ -1,0 +1,247 @@
+/* styles/PdfSign.module.css */
+
+.pageWrapper {
+    min-height: 100vh;
+    padding: 100px 24px 40px;
+    background: var(--bg-main, #f8fafc);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.backBtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border-hard, #e2e8f0);
+    border-radius: 12px;
+    color: var(--text-main, #0f172a);
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.2s;
+    cursor: pointer;
+}
+.backBtn:hover {
+    background: var(--input-bg, #f1f5f9);
+}
+
+.header h2 {
+    margin: 0;
+    font-size: 1.8rem;
+    color: var(--text-main, #0f172a);
+}
+
+.mainGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+    .mainGrid { grid-template-columns: 1fr; }
+}
+
+.panel {
+    background: var(--card-bg, #fff);
+    border: 1px solid var(--border-hard, #e2e8f0);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.panelTitle {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--text-main, #0f172a);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-hard, #e2e8f0);
+}
+
+/* Toggle */
+.modeToggle {
+    display: flex;
+    background: var(--input-bg, #f1f5f9);
+    padding: 4px;
+    border-radius: 12px;
+}
+.modeToggle button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    cursor: pointer;
+    transition: 0.2s;
+}
+.modeToggle button.activeMode {
+    background: #fff;
+    color: #007aff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Draw Pad */
+.drawContainer { display: flex; flex-direction: column; gap: 16px; }
+.sigPad {
+    width: 100%;
+    height: 200px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    cursor: crosshair;
+}
+
+/* Type Container */
+.typeContainer { display: flex; flex-direction: column; gap: 16px; }
+.textInput {
+    padding: 16px;
+    font-size: 1.1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    outline: none;
+}
+.textInput:focus { border-color: #007aff; }
+
+.fontSelector {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.fontBtn {
+    padding: 12px 20px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: 0.2s;
+    color: #0f172a;
+}
+.fontBtn.activeFont {
+    border-color: #007aff;
+    background: #eff6ff;
+    color: #007aff;
+}
+
+/* Actions */
+.sigActions { display: flex; gap: 12px; }
+.primaryBtn {
+    flex: 2;
+    padding: 12px;
+    background: #007aff;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.primaryBtn:hover { background: #005bb5; }
+.secondaryBtn {
+    flex: 1;
+    padding: 12px;
+    background: #f1f5f9;
+    color: #64748b;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.secondaryBtn:hover { background: #e2e8f0; }
+
+/* Preview */
+.previewBox {
+    margin-top: 10px;
+    padding: 16px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    text-align: center;
+}
+.previewBox h4 { margin: 0 0 10px 0; color: #166534; }
+.sigPreviewImg {
+    max-height: 100px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* Upload & PDF Settings */
+.uploadZone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 16px;
+    background: #f8fafc;
+    color: #64748b;
+}
+.uploadZone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.uploadZone .material-icons-round { font-size: 48px; color: #94a3b8; margin-bottom: 12px; }
+
+.pdfControls { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+.fileInfo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    font-weight: 600;
+    color: #0f172a;
+}
+.fileInfo span:nth-child(2) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iconBtn {
+    background: transparent; border: none; color: #ef4444; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.placementControl label { display: block; font-size: 0.9rem; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+.selectInput { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #cbd5e1; outline: none; font-size: 1rem; }
+
+.stampBtn {
+    padding: 16px;
+    background: #10b981;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+}
+.stampBtn:hover:not(:disabled) { background: #059669; transform: translateY(-2px); }
+.stampBtn:disabled { background: #cbd5e1; cursor: not-allowed; box-shadow: none; }
+
+.iframeWrapper {
+    flex: 1;
+    min-height: 400px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+.iframeWrapper iframe { width: 100%; height: 100%; border: none; }
