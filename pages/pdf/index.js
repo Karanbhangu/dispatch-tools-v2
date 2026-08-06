@@ -59,9 +59,10 @@ export default function PdfHub() {
     return (
         <>
             <Head>
-                <title>PDF Suite | Dispatch Pro</title>
-                <meta name="viewport" content="width=device-width, initial-scale=1" />
-            </Head>
+    <title>PDF Suite | Dispatch Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22 font-family=%22'Material Icons Round', sans-serif%22>picture_as_pdf</text></svg>" />
+</Head>
 
             <div className={styles.hubWrapper}>
                 <div className={styles.bgBlobLeft}></div>
