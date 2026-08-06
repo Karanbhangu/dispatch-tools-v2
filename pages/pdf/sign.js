@@ -9,75 +9,139 @@ import styles from '../../styles/PdfSign.module.css';
 const FONTS = [
     { name: 'Caveat', family: "'Caveat', cursive" },
     { name: 'Pacifico', family: "'Pacifico', cursive" },
-    { name: 'Dancing Script', family: "'Dancing Script', cursive" }
+    { name: 'Dancing Script', family: "'Dancing Script', cursive" },
+    { name: 'Great Vibes', family: "'Great Vibes', cursive" },
+    { name: 'Satisfy', family: "'Satisfy', cursive" },
+    { name: 'Homemade Apple', family: "'Homemade Apple', cursive" },
+    { name: 'Yellowtail', family: "'Yellowtail', cursive" }
 ];
 
 export default function SignAndStamp() {
     // PDF State
     const [pdfFile, setPdfFile] = useState(null);
     const [pdfBytes, setPdfBytes] = useState(null);
-    const [pdfPreviewUrl, setPdfPreviewUrl] = useState(null);
+    const [pdfPreviewImg, setPdfPreviewImg] = useState(null);
     
     // Signature State
-    const [signMode, setSignMode] = useState('draw'); // 'draw' | 'type'
+    const [signMode, setSignMode] = useState('type');
     const [typedText, setTypedText] = useState('');
     const [selectedFont, setSelectedFont] = useState(FONTS[0]);
     const [signatureImage, setSignatureImage] = useState(null);
-    const [placement, setPlacement] = useState('bottom-right');
+    
+    // Drag & Drop State
+    const [sigPos, setSigPos] = useState({ x: 50, y: 50 });
+    const [isDragging, setIsDragging] = useState(false);
+    const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
     
     const sigCanvasRef = useRef(null);
+    const containerRef = useRef(null);
+    const sigImgRef = useRef(null);
     const [isProcessing, setIsProcessing] = useState(false);
 
-    // Load Google Fonts for the typed signatures
+    // Load massive Google Fonts library
     useEffect(() => {
         const link = document.createElement('link');
-        link.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Pacifico&display=swap';
+        link.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Homemade+Apple&family=Pacifico&family=Satisfy&family=Yellowtail&display=swap';
         link.rel = 'stylesheet';
         document.head.appendChild(link);
         return () => document.head.removeChild(link);
     }, []);
 
+    // Handle Dragging Logic
+    useEffect(() => {
+        const handleMouseMove = (e) => {
+            if (!isDragging || !containerRef.current || !sigImgRef.current) return;
+            
+            const container = containerRef.current.getBoundingClientRect();
+            const sigImg = sigImgRef.current.getBoundingClientRect();
+            
+            let newX = e.clientX - container.left - dragStart.x;
+            let newY = e.clientY - container.top - dragStart.y;
+            
+            // Keep signature strictly inside the PDF bounds
+            if (newX < 0) newX = 0;
+            if (newY < 0) newY = 0;
+            if (newX + sigImg.width > container.width) newX = container.width - sigImg.width;
+            if (newY + sigImg.height > container.height) newY = container.height - sigImg.height;
+            
+            setSigPos({ x: newX, y: newY });
+        };
+        const handleMouseUp = () => setIsDragging(false);
+
+        if (isDragging) {
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+        }
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isDragging, dragStart]);
+
+    // Load PDF and generate an image preview of the last page for the Drag Interface
     const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         if (!file || file.type !== 'application/pdf') return alert('Please upload a valid PDF.');
         
         setPdfFile(file);
-        setPdfPreviewUrl(URL.createObjectURL(file));
-        
         const arrayBuffer = await file.arrayBuffer();
         setPdfBytes(arrayBuffer);
+
+        try {
+            // Import pdfjs dynamically to avoid SSR issues
+            const pdfjsLib = await import('pdfjs-dist');
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+
+            const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(pdf.numPages); // Render the last page (where signatures usually go)
+            
+            const viewport = page.getViewport({ scale: 1.5 });
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            setPdfPreviewImg(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (error) {
+            console.error("Failed to render PDF preview:", error);
+            alert("Failed to render document preview.");
+        }
     };
 
-    // --- Generate PNG from Draw Pad ---
     const saveDrawnSignature = () => {
         if (sigCanvasRef.current.isEmpty()) return alert('Please draw a signature first.');
-        const dataUrl = sigCanvasRef.current.getTrimmedCanvas().toDataURL('image/png');
-        setSignatureImage(dataUrl);
+        setSignatureImage(sigCanvasRef.current.getTrimmedCanvas().toDataURL('image/png'));
+        setSigPos({ x: 50, y: 50 }); // Reset position
     };
 
-    // --- Generate PNG from Typed Text ---
     const saveTypedSignature = () => {
         if (!typedText.trim()) return alert('Please type a signature first.');
         
         const canvas = document.createElement('canvas');
         canvas.width = 600;
-        canvas.height = 200;
+        canvas.height = 150;
         const ctx = canvas.getContext('2d');
         
-        // Clear background (transparent)
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Draw Text
         ctx.font = `60px ${selectedFont.family}`;
-        ctx.fillStyle = '#0f172a'; // Dark ink color
+        ctx.fillStyle = '#0f172a';
         ctx.textBaseline = 'middle';
         
-        // Measure text to center it slightly
         const textWidth = ctx.measureText(typedText).width;
-        ctx.fillText(typedText, 20, 100);
-        
-        // Convert to PNG
-        setSignatureImage(canvas.toDataURL('image/png'));
+        // Resize canvas to tightly fit the text so dragging is accurate
+        const trimmedCanvas = document.createElement('canvas');
+        trimmedCanvas.width = textWidth + 20;
+        trimmedCanvas.height = 100;
+        const tCtx = trimmedCanvas.getContext('2d');
+        tCtx.font = `60px ${selectedFont.family}`;
+        tCtx.fillStyle = '#0f172a';
+        tCtx.textBaseline = 'middle';
+        tCtx.fillText(typedText, 10, 50);
+
+        setSignatureImage(trimmedCanvas.toDataURL('image/png'));
+        setSigPos({ x: 50, y: 50 });
     };
 
     const clearSignature = () => {
@@ -86,50 +150,45 @@ export default function SignAndStamp() {
         setSignatureImage(null);
     };
 
-    // --- Core PDF Processing Engine ---
     const applySignature = async () => {
-        if (!pdfBytes || !signatureImage) return alert('Please upload a PDF and generate a signature.');
+        if (!pdfBytes || !signatureImage) return alert('Missing PDF or Signature.');
         
         setIsProcessing(true);
         try {
-            // Load PDF
             const pdfDoc = await PDFDocument.load(pdfBytes);
-            
-            // Embed the PNG Signature
             const pngImage = await pdfDoc.embedPng(signatureImage);
             
-            // Get the last page (where signatures usually go)
             const pages = pdfDoc.getPages();
             const targetPage = pages[pages.length - 1]; 
             const { width, height } = targetPage.getSize();
             
-            // Scale signature to a reasonable size
-            const pngDims = pngImage.scale(0.4);
-            
-            // Calculate X/Y based on placement preset
-            let x = 50;
-            let y = 50;
-            
-            if (placement === 'bottom-right') {
-                x = width - pngDims.width - 50;
-                y = 50;
-            } else if (placement === 'bottom-left') {
-                x = 50;
-                y = 50;
-            } else if (placement === 'bottom-center') {
-                x = (width / 2) - (pngDims.width / 2);
-                y = 50;
-            }
+            // MATH: Map the visual drag-and-drop coordinates to the actual PDF points
+            const visualContainerWidth = containerRef.current.clientWidth;
+            const visualContainerHeight = containerRef.current.clientHeight;
+            const visualSigWidth = sigImgRef.current.clientWidth;
+            const visualSigHeight = sigImgRef.current.clientHeight;
 
-            // Stamp the image
+            // Get ratios based on where it was dropped
+            const xRatio = sigPos.x / visualContainerWidth;
+            const yRatio = sigPos.y / visualContainerHeight;
+            const widthRatio = visualSigWidth / visualContainerWidth;
+            
+            // Translate to PDF dimensions
+            const targetPdfWidth = width * widthRatio;
+            const finalScale = targetPdfWidth / pngImage.width;
+            const finalDims = pngImage.scale(finalScale);
+
+            const actualX = width * xRatio;
+            // pdf-lib's Y axis starts from the bottom left, so we invert it
+            const actualY = height - (height * yRatio) - finalDims.height;
+
             targetPage.drawImage(pngImage, {
-                x: x,
-                y: y,
-                width: pngDims.width,
-                height: pngDims.height,
+                x: actualX,
+                y: actualY,
+                width: finalDims.width,
+                height: finalDims.height,
             });
 
-            // Save and download
             const pdfBytesSaved = await pdfDoc.save();
             const blob = new Blob([pdfBytesSaved], { type: 'application/pdf' });
             const url = URL.createObjectURL(blob);
@@ -138,11 +197,10 @@ export default function SignAndStamp() {
             link.href = url;
             link.download = `Signed_${pdfFile.name}`;
             link.click();
-            
             URL.revokeObjectURL(url);
         } catch (error) {
             console.error(error);
-            alert("Failed to sign PDF. Please check console.");
+            alert("Failed to sign PDF.");
         }
         setIsProcessing(false);
     };
@@ -154,7 +212,7 @@ export default function SignAndStamp() {
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
                     <a className={styles.backBtn}>
-                        <span className="material-icons-round">arrow_back</span> Back to Hub
+                        <span className="material-icons-round">arrow_back</span> Back
                     </a>
                 </Link>
                 <h2>Sign & Stamp</h2>
@@ -162,37 +220,28 @@ export default function SignAndStamp() {
 
             <div className={styles.mainGrid}>
                 
-                {/* LEFT PANEL: Signature Generator */}
-                <div className={styles.panel}>
+                {/* LEFT PANEL: Signature Settings (Fixed Width) */}
+                <div className={styles.panelLeft}>
                     <h3 className={styles.panelTitle}>1. Create Signature</h3>
                     
                     <div className={styles.modeToggle}>
-                        <button className={signMode === 'draw' ? styles.activeMode : ''} onClick={() => {setSignMode('draw'); setSignatureImage(null);}}>Draw</button>
                         <button className={signMode === 'type' ? styles.activeMode : ''} onClick={() => {setSignMode('type'); setSignatureImage(null);}}>Type</button>
+                        <button className={signMode === 'draw' ? styles.activeMode : ''} onClick={() => {setSignMode('draw'); setSignatureImage(null);}}>Draw</button>
                     </div>
 
                     {signMode === 'draw' ? (
                         <div className={styles.drawContainer}>
-                            <SignatureCanvas 
-                                ref={sigCanvasRef} 
-                                penColor="#0f172a"
-                                canvasProps={{ className: styles.sigPad }} 
-                            />
+                            <SignatureCanvas ref={sigCanvasRef} penColor="#0f172a" canvasProps={{ className: styles.sigPad }} />
                             <div className={styles.sigActions}>
                                 <button onClick={clearSignature} className={styles.secondaryBtn}>Clear</button>
-                                <button onClick={saveDrawnSignature} className={styles.primaryBtn}>Generate Signature</button>
+                                <button onClick={saveDrawnSignature} className={styles.primaryBtn}>Generate</button>
                             </div>
                         </div>
                     ) : (
                         <div className={styles.typeContainer}>
-                            <input 
-                                type="text" 
-                                placeholder="Type your name..." 
-                                value={typedText} 
-                                onChange={(e) => setTypedText(e.target.value)}
-                                className={styles.textInput}
-                            />
-                            <div className={styles.fontSelector}>
+                            <input type="text" placeholder="Type your name..." value={typedText} onChange={(e) => setTypedText(e.target.value)} className={styles.textInput}/>
+                            
+                            <div className={styles.fontGrid}>
                                 {FONTS.map(font => (
                                     <button 
                                         key={font.name}
@@ -204,60 +253,55 @@ export default function SignAndStamp() {
                                     </button>
                                 ))}
                             </div>
+
                             <div className={styles.sigActions}>
                                 <button onClick={clearSignature} className={styles.secondaryBtn}>Clear</button>
-                                <button onClick={saveTypedSignature} className={styles.primaryBtn}>Generate Signature</button>
+                                <button onClick={saveTypedSignature} className={styles.primaryBtn}>Generate</button>
                             </div>
-                        </div>
-                    )}
-
-                    {signatureImage && (
-                        <div className={styles.previewBox}>
-                            <h4>Signature Ready</h4>
-                            <img src={signatureImage} alt="Signature Preview" className={styles.sigPreviewImg} />
                         </div>
                     )}
                 </div>
 
-                {/* RIGHT PANEL: PDF Viewer & Stamping */}
-                <div className={styles.panel}>
-                    <h3 className={styles.panelTitle}>2. Apply to Document</h3>
+                {/* RIGHT PANEL: Massive Drag & Drop PDF Workspace */}
+                <div className={styles.panelRight}>
+                    <div className={styles.rightHeader}>
+                        <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>2. Drag & Drop to Stamp</h3>
+                        {pdfFile && signatureImage && (
+                            <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing}>
+                                {isProcessing ? 'Processing...' : 'Download Final PDF'}
+                            </button>
+                        )}
+                    </div>
                     
-                    {!pdfFile ? (
+                    {!pdfPreviewImg ? (
                         <div className={styles.uploadZone}>
                             <span className="material-icons-round">upload_file</span>
                             <p>Upload Rate Confirmation or BOL</p>
                             <input type="file" accept="application/pdf" onChange={handleFileUpload} />
                         </div>
                     ) : (
-                        <div className={styles.pdfControls}>
-                            <div className={styles.fileInfo}>
-                                <span className="material-icons-round">description</span>
-                                <span>{pdfFile.name}</span>
-                                <button onClick={() => {setPdfFile(null); setPdfPreviewUrl(null);}} className={styles.iconBtn}>
-                                    <span className="material-icons-round">close</span>
-                                </button>
-                            </div>
-
-                            <div className={styles.placementControl}>
-                                <label>Stamp Position (Last Page)</label>
-                                <select value={placement} onChange={(e) => setPlacement(e.target.value)} className={styles.selectInput}>
-                                    <option value="bottom-right">Bottom Right (Standard)</option>
-                                    <option value="bottom-left">Bottom Left</option>
-                                    <option value="bottom-center">Bottom Center</option>
-                                </select>
-                            </div>
-
-                            <button 
-                                className={styles.stampBtn} 
-                                onClick={applySignature}
-                                disabled={!signatureImage || isProcessing}
-                            >
-                                {isProcessing ? 'Processing...' : 'Stamp & Download PDF'}
-                            </button>
-
-                            <div className={styles.iframeWrapper}>
-                                <iframe src={pdfPreviewUrl} title="PDF Preview" />
+                        <div className={styles.workspaceWrapper}>
+                            {!signatureImage && <div className={styles.hintBanner}>Generate a signature on the left to start stamping.</div>}
+                            
+                            {/* Interactive Document Area */}
+                            <div className={styles.interactiveContainer} ref={containerRef}>
+                                <img src={pdfPreviewImg} alt="Document Preview" className={styles.documentBg} />
+                                
+                                {signatureImage && (
+                                    <img 
+                                        src={signatureImage} 
+                                        ref={sigImgRef}
+                                        alt="Draggable Signature" 
+                                        className={styles.draggableSignature}
+                                        style={{ left: `${sigPos.x}px`, top: `${sigPos.y}px`, cursor: isDragging ? 'grabbing' : 'grab' }}
+                                        onMouseDown={(e) => {
+                                            setIsDragging(true);
+                                            const rect = sigImgRef.current.getBoundingClientRect();
+                                            setDragStart({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                                        }}
+                                        draggable={false}
+                                    />
+                                )}
                             </div>
                         </div>
                     )}
