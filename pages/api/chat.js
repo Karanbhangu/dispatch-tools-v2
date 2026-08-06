@@ -11,13 +11,13 @@ const pusher = new Pusher({
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
-
     const { username, text, imageUrl, replyTo } = req.body;
 
     try {
         const isUrgent = text && text.toLowerCase().includes('@urgent');
-
-        await pusher.trigger('dispatch-tunnel', 'new-message', {
+        
+        // Note: Triggering on the presence channel
+        await pusher.trigger('presence-dispatch-tunnel', 'new-message', {
             id: Date.now(),
             username: username || "Unknown Dispatcher",
             text: text || "",
