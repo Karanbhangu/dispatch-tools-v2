@@ -6,9 +6,9 @@ import { PDFDocument } from 'pdf-lib';
 import styles from '../../styles/PdfScanner.module.css';
 
 const FILTERS = [
-    { id: 'bw', name: 'B&W Magic', icon: 'contrast' },
+    { id: 'gray', name: 'Document Gray', icon: 'filter_b_and_w' },
+    { id: 'bw', name: 'Strict B&W', icon: 'contrast' },
     { id: 'magic', name: 'Magic Color', icon: 'auto_fix_high' },
-    { id: 'gray', name: 'Grayscale', icon: 'filter_b_and_w' },
     { id: 'original', name: 'Original', icon: 'image' }
 ];
 
@@ -20,15 +20,14 @@ export default function DocumentScanner() {
     // Processing States
     const [isProcessing, setIsProcessing] = useState(false);
     const [hasDetected, setHasDetected] = useState(false);
-    const [activeFilter, setActiveFilter] = useState('bw');
+    const [activeFilter, setActiveFilter] = useState('gray'); // Default to the cleanest professional filter
     const [customFileName, setCustomFileName] = useState('Scanned_BOL');
 
     // Canvas Refs
-    const rawImageRef = useRef(null); // Holds the hidden raw <img>
-    const warpedCanvasRef = useRef(null); // Hidden canvas holding the cropped/flattened image
-    const outputCanvasRef = useRef(null); // Visible canvas showing the final filtered result
+    const rawImageRef = useRef(null); 
+    const warpedCanvasRef = useRef(null); 
+    const outputCanvasRef = useRef(null); 
 
-    // 1. Load OpenCV
     useEffect(() => {
         const loadOpenCV = () => {
             if (window.cv) {
@@ -46,7 +45,6 @@ export default function DocumentScanner() {
         loadOpenCV();
     }, []);
 
-    // 2. Handle Upload
     const handleFileUpload = (e) => {
         const file = e.target.files[0];
         if (!file || (!file.type.includes('image/jpeg') && !file.type.includes('image/png'))) {
@@ -56,7 +54,7 @@ export default function DocumentScanner() {
         setImageFile(file);
         setPreviewUrl(URL.createObjectURL(file));
         setHasDetected(false);
-        setActiveFilter('bw'); // Default to best filter
+        setActiveFilter('gray'); 
         setCustomFileName(`Scanned_${file.name.split('.')[0]}`);
         e.target.value = null; 
     };
@@ -67,24 +65,20 @@ export default function DocumentScanner() {
         setHasDetected(false);
     };
 
-    // 3. Helper: Sort 4 corners (Top-Left, Top-Right, Bottom-Right, Bottom-Left)
     const sortCorners = (pts) => {
         let cx = 0, cy = 0;
         pts.forEach(p => { cx += p.x; cy += p.y; });
         cx /= 4; cy /= 4;
-        
-        // Sort by angle from center point
         return pts.sort((a, b) => {
             return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
         });
     };
 
-    // 4. STEP A: Auto-Crop & Perspective Transform (Runs once per image)
+    // STEP A: Auto-Crop & Perspective Transform
     const detectAndWarp = async () => {
         if (!isCvReady || !rawImageRef.current || !warpedCanvasRef.current) return;
         setIsProcessing(true);
 
-        // Wait for image to naturally load in the DOM
         if (rawImageRef.current.complete === false) {
             await new Promise(r => { rawImageRef.current.onload = r; });
         }
@@ -95,17 +89,14 @@ export default function DocumentScanner() {
             let blurred = new window.cv.Mat();
             let edged = new window.cv.Mat();
 
-            // Find edges
             window.cv.cvtColor(src, gray, window.cv.COLOR_RGBA2GRAY, 0);
             window.cv.GaussianBlur(gray, blurred, new window.cv.Size(5, 5), 0, 0, window.cv.BORDER_DEFAULT);
             window.cv.Canny(blurred, edged, 75, 200);
 
-            // Find contours
             let contours = new window.cv.MatVector();
             let hierarchy = new window.cv.Mat();
             window.cv.findContours(edged, contours, hierarchy, window.cv.RETR_LIST, window.cv.CHAIN_APPROX_SIMPLE);
 
-            // Find the largest 4-point contour (the paper)
             let maxArea = 0;
             let bestApprox = null;
 
@@ -127,7 +118,6 @@ export default function DocumentScanner() {
 
             let warped = new window.cv.Mat();
 
-            // If we successfully found a document shape, warp it.
             if (bestApprox) {
                 let pts = [];
                 for (let i = 0; i < 4; i++) {
@@ -137,7 +127,6 @@ export default function DocumentScanner() {
                 let orderedPts = sortCorners(pts);
                 let tl = orderedPts[0], tr = orderedPts[1], br = orderedPts[2], bl = orderedPts[3];
 
-                // Calculate max width/height for new image
                 let widthA = Math.hypot(br.x - bl.x, br.y - bl.y);
                 let widthB = Math.hypot(tr.x - tl.x, tr.y - tl.y);
                 let maxWidth = Math.max(widthA, widthB);
@@ -158,19 +147,16 @@ export default function DocumentScanner() {
 
                 srcTri.delete(); dstTri.delete(); M.delete(); bestApprox.delete();
             } else {
-                // Fallback: If no document found, just use the original image
                 warped = src.clone();
             }
 
-            // Save warped image to hidden canvas for filters to read from
             window.cv.imshow(warpedCanvasRef.current, warped);
 
-            // Cleanup
             src.delete(); gray.delete(); blurred.delete(); edged.delete();
             contours.delete(); hierarchy.delete(); warped.delete();
             
             setHasDetected(true);
-            applyFilter('bw'); // Trigger initial filter
+            applyFilter('gray'); // Trigger initial filter
         } catch (error) {
             console.error("OpenCV Crop Error:", error);
             alert("Computer vision failed. Please try a clearer photo.");
@@ -178,7 +164,7 @@ export default function DocumentScanner() {
         }
     };
 
-    // 5. STEP B: Apply Selected Filter
+    // STEP B: The CamScanner-Level Advanced Filters
     const applyFilter = (filterId) => {
         if (!isCvReady || !warpedCanvasRef.current || !outputCanvasRef.current) return;
         setActiveFilter(filterId);
@@ -191,17 +177,42 @@ export default function DocumentScanner() {
                 src.copyTo(dst);
             } 
             else if (filterId === 'gray') {
+                // PROFESSIONAL GRAYSCALE: Keeps anti-aliasing but stretches contrast to pure white paper
                 window.cv.cvtColor(src, dst, window.cv.COLOR_RGBA2GRAY, 0);
+                // Normalize: stretches the darkest pixel to 0 (black) and lightest to 255 (white)
+                window.cv.normalize(dst, dst, 0, 255, window.cv.NORM_MINMAX);
+                // ConvertScaleAbs: slightly boost contrast (alpha) and lower brightness (beta) to drop faint shadows
+                window.cv.convertScaleAbs(dst, dst, 1.2, -15);
             } 
             else if (filterId === 'magic') {
-                // Boost Contrast and Brightness slightly
+                // MAGIC COLOR: Boost saturation and contrast significantly
                 window.cv.cvtColor(src, dst, window.cv.COLOR_RGBA2RGB, 0);
-                window.cv.convertScaleAbs(dst, dst, 1.2, 10);
+                window.cv.convertScaleAbs(src, dst, 1.3, 15);
+                
+                // Add a sharpening mask to make colored text pop
+                let blurred = new window.cv.Mat();
+                window.cv.GaussianBlur(dst, blurred, new window.cv.Size(0, 0), 3);
+                window.cv.addWeighted(dst, 1.5, blurred, -0.5, 0, dst);
+                blurred.delete();
             } 
             else if (filterId === 'bw') {
-                // The ultimate document filter: Adaptive Threshold
+                // STRICT B&W: Upgraded to handle high-res WhatsApp compression
                 window.cv.cvtColor(src, dst, window.cv.COLOR_RGBA2GRAY, 0);
-                window.cv.adaptiveThreshold(dst, dst, 255, window.cv.ADAPTIVE_THRESH_GAUSSIAN_C, window.cv.THRESH_BINARY, 21, 10);
+                
+                // 1. Median Blur kills the compression artifact noise before thresholding
+                window.cv.medianBlur(dst, dst, 3);
+                
+                // 2. Dynamic Block Sizing based on actual image resolution
+                let blockSize = Math.max(31, Math.floor(Math.min(dst.cols, dst.rows) / 15));
+                if (blockSize % 2 === 0) blockSize += 1; // Block size MUST be odd
+                
+                // 3. Higher constant (15 instead of 10) ensures shadows drop to white
+                window.cv.adaptiveThreshold(
+                    dst, dst, 255, 
+                    window.cv.ADAPTIVE_THRESH_GAUSSIAN_C, 
+                    window.cv.THRESH_BINARY, 
+                    blockSize, 15
+                );
             }
 
             window.cv.imshow(outputCanvasRef.current, dst);
@@ -212,14 +223,13 @@ export default function DocumentScanner() {
         setIsProcessing(false);
     };
 
-    // Auto-run detection when an image is loaded
     useEffect(() => {
         if (imageFile && isCvReady) {
             detectAndWarp();
         }
     }, [imageFile, isCvReady]);
 
-    // 6. Convert final Output Canvas to Standard US Letter PDF
+    // Convert Output Canvas to Standard US Letter PDF
     const saveAsPdf = async () => {
         if (!hasDetected || !outputCanvasRef.current) return;
         
@@ -326,7 +336,7 @@ export default function DocumentScanner() {
                         <div className={styles.uploadZone}>
                             <span className="material-icons-round">document_scanner</span>
                             <p>Upload a messy, dark, or angled photo of a document.</p>
-                            <span className={styles.subtext}>The engine will auto-crop and flatten it instantly.</span>
+                            <span className={styles.subtext}>The engine will auto-crop and enhance it to professional standards.</span>
                         </div>
                     ) : (
                         <div className={styles.previewContainer}>
