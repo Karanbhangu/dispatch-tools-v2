@@ -288,7 +288,8 @@ export default function DocumentScanner() {
     };
 
    // ==========================================
-    // 5. GEOMETRIC PERSPECTIVE WARP (CRASH-PROOF)
+    // ==========================================
+    // 5. GEOMETRIC PERSPECTIVE WARP (BULLETPROOF)
     // ==========================================
     const executeWarp = () => {
         if (!activePage || !activePage.corners) return;
@@ -299,32 +300,31 @@ export default function DocumentScanner() {
                 let src = window.cv.imread(rawImgRef.current);
                 let warped = new window.cv.Mat();
                 
-                // --- THE INVINCIBLE CORNER SORT ---
-                // This mathematically forces the points into a valid quadrilateral 
-                // even if the user dragged them across each other.
+                // 1. THE CENTROID UNTANGLER
+                // No matter how twisted the user makes the box, this math finds the center of mass
+                // and perfectly sorts the points clockwise so they never cross.
                 let rawPts = [...activePage.corners];
+                let cx = (rawPts[0].x + rawPts[1].x + rawPts[2].x + rawPts[3].x) / 4;
+                let cy = (rawPts[0].y + rawPts[1].y + rawPts[2].y + rawPts[3].y) / 4;
                 
-                // 1. Sort by X+Y (Top-Left has lowest sum, Bottom-Right has highest)
-                rawPts.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+                rawPts.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+                
                 let tl = rawPts[0];
-                let br = rawPts[3];
-                
-                // 2. Sort remaining two by X-Y (Top-Right has highest X-Y, Bottom-Left has lowest)
-                let rem = [rawPts[1], rawPts[2]];
-                rem.sort((a, b) => (a.x - a.y) - (b.x - b.y));
-                let bl = rem[0]; 
-                let tr = rem[1]; 
+                let tr = rawPts[1];
+                let br = rawPts[2];
+                let bl = rawPts[3];
 
-                // --- SAFE DIMENSION CALCULATION ---
+                // 2. DIVISION BY ZERO PREVENTION
+                // If points are dragged on top of each other, force a minimum 10px size.
                 let widthA = Math.hypot(br.x - bl.x, br.y - bl.y);
                 let widthB = Math.hypot(tr.x - tl.x, tr.y - tl.y);
                 let maxWidth = Math.max(widthA, widthB);
-                if (maxWidth < 1) maxWidth = 1; // Prevent 0-width crashes
+                if (maxWidth < 10) maxWidth = 10;
 
                 let heightA = Math.hypot(tr.x - br.x, tr.y - br.y);
                 let heightB = Math.hypot(tl.x - bl.x, tl.y - bl.y);
                 let maxHeight = Math.max(heightA, heightB);
-                if (maxHeight < 1) maxHeight = 1; // Prevent 0-height crashes
+                if (maxHeight < 10) maxHeight = 10;
 
                 let srcTri = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [
                     tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y
@@ -333,6 +333,7 @@ export default function DocumentScanner() {
                     0, 0, maxWidth - 1, 0, maxWidth - 1, maxHeight - 1, 0, maxHeight - 1
                 ]);
 
+                // 3. EXECUTE THE WARP
                 let M = window.cv.getPerspectiveTransform(srcTri, dstTri);
                 window.cv.warpPerspective(src, warped, M, new window.cv.Size(maxWidth, maxHeight));
 
@@ -343,14 +344,18 @@ export default function DocumentScanner() {
                 
                 src.delete(); warped.delete(); srcTri.delete(); dstTri.delete(); M.delete();
             } catch (err) {
-                console.error("Warp failed handled safely:", err);
-                // Absolute fallback: If the math somehow still fails, reset the corners to the full image frame instead of freezing.
-                const w = activePage.imgSize.w;
-                const h = activePage.imgSize.h;
-                updateActivePage({
-                    corners: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]
-                });
-                alert("Corners were too twisted. Boundaries have been reset, please try again.");
+                console.error("Fatal OpenCV Warp Error Handled Safely:", err);
+                
+                // 4. THE SILENT FAILSAFE (NO MORE ALERTS)
+                // If the user created a shape so impossible that OpenCV still crashes, 
+                // we bypass the warp entirely, push the unwarped image to the canvas, 
+                // and move them to the filter phase. The app NEVER stops.
+                let srcFallback = window.cv.imread(rawImgRef.current);
+                window.cv.imshow(warpedCanvasRef.current, srcFallback);
+                const fallbackDataUrl = warpedCanvasRef.current.toDataURL('image/jpeg', 1.0);
+                
+                updateActivePage({ phase: 'adjust', warpedDataUrl: fallbackDataUrl });
+                srcFallback.delete();
             }
             setIsProcessing(false);
         }, 50);
