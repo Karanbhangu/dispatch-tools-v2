@@ -1,10 +1,9 @@
-// pages/load-dispatch.js
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import EnterpriseRateConEngine from '../components/RateConParser';
-import styles from '../styles/Home.module.css'; // USING Home.module.css AS REQUESTED
+import styles from '../styles/Home.module.css';
 
 const createDefaultLoad = () => ({
     id: `load_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -259,6 +258,18 @@ export default function LoadDispatchPro() {
         toast.success(`Loaded format: ${data.name}`);
     };
 
+    const deleteFormat = (e, index) => {
+        e.stopPropagation();
+        const formatName = savedFormats[index].name;
+        if (window.confirm(`Delete "${formatName}" shortcut?`)) {
+            const updated = [...savedFormats]; 
+            updated.splice(index, 1);
+            setSavedFormats(updated); 
+            localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
+            toast.success("Format deleted");
+        }
+    };
+
     return (
         <div className={styles.appStudioWrapper}>
             <Head><title>Dispatch Generator Studio | Dispatch Pro</title></Head>
@@ -357,13 +368,13 @@ export default function LoadDispatchPro() {
                                 )}
                             </div>
 
-                            {/* ZERO RESIDUE FORM ROWS - uses array indexing */}
+                            {/* ZERO RESIDUE FORM ROWS - SYNTAX ERROR FIXED HERE */}
                             <div className={styles.formStudioRow}>
                                 <div className={styles.formStudioCol}>
                                     <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">place</span> Pickup Details</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Date</label><input type="text" className={styles.input Studio} placeholder="MM/DD/YYYY" value={activeLoad.pickupDate} onChange={e => updateActiveLoad({pickupDate: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Time Window</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 8AM-2PM" value={activeLoad.pickupTime} onChange={e => updateActiveLoad({pickupTime: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Address</label><textarea className={styles.input Studio} rows={4} value={activeLoad.pickupAddress} onChange={e => updateActiveLoad({pickupAddress: e.target.value})}></textarea></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Pickup Date</label><input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={activeLoad.pickupDate} onChange={e => updateActiveLoad({pickupDate: e.target.value})} /></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Pickup Time Window</label><input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={activeLoad.pickupTime} onChange={e => updateActiveLoad({pickupTime: e.target.value})} /></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Pickup Address</label><textarea className={styles.input} rows={4} value={activeLoad.pickupAddress} onChange={e => updateActiveLoad({pickupAddress: e.target.value})}></textarea></div>
                                 </div>
 
                                 <div className={styles.formStudioCol}>
@@ -371,9 +382,9 @@ export default function LoadDispatchPro() {
                                     <div>{activeLoad.drops.map((drop, index) => (
                                         <div key={drop.id} className={styles.dropStudioItem}>
                                             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{activeLoad.drops.length > 1 && <button className={styles.removeDropStudioBtn} onClick={() => removeDrop(drop.id)}><span className="material-icons-round">close</span> Remove</button>}</div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Date</label><input type="text" className={styles.input Studio} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} /></div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Time Window</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} /></div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Address</label><textarea className={styles.input Studio} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea></div>
+                                            <div className={styles.formStudioGroup}><label className={styles.label}>Drop {index + 1} Date</label><input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} /></div>
+                                            <div className={styles.formStudioGroup}><label className={styles.label}>Drop {index + 1} Time Window</label><input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} /></div>
+                                            <div className={styles.formStudioGroup}><label className={styles.label}>Drop {index + 1} Address</label><textarea className={styles.input} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea></div>
                                         </div>
                                     ))}</div>
                                 </div>
@@ -382,14 +393,14 @@ export default function LoadDispatchPro() {
                             <div className={styles.formStudioRow}>
                                 <div className={styles.formStudioCol}>
                                     <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">inventory_2</span> Load Specs</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Commodity</label><input type="text" className={styles.input Studio} value={activeLoad.commodity} onChange={e => updateActiveLoad({commodity: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>PU#</label><input type="text" className={styles.input Studio} value={activeLoad.puNumber} onChange={e => updateActiveLoad({puNumber: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Temperature</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 34F or DRY" value={activeLoad.temp} onChange={e => updateActiveLoad({temp: e.target.value})} /></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Commodity</label><input type="text" className={styles.input} value={activeLoad.commodity} onChange={e => updateActiveLoad({commodity: e.target.value})} /></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>PU#</label><input type="text" className={styles.input} value={activeLoad.puNumber} onChange={e => updateActiveLoad({puNumber: e.target.value})} /></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Temperature</label><input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={activeLoad.temp} onChange={e => updateActiveLoad({temp: e.target.value})} /></div>
                                 </div>
                                 <div className={styles.formStudioCol}>
                                     <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">info</span> Global Settings</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Check In Location</label><div className={styles.dropdownStudioContainer}><select className={styles.input Studio} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}><option value="">Select Location</option>{checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_locs', setCheckInLocs)}><span className="material-icons-round">add</span></button></div></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Route Setup</label><div className={styles.dropdownStudioContainer}><select className={styles.input Studio} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}><option value="">Select Route</option>{routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_rts', setRoutes)}><span className="material-icons-round">add</span></button></div></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Check In Location</label><div className={styles.dropdownStudioContainer}><select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}><option value="">Select Location</option>{checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_locs', setCheckInLocs)}><span className="material-icons-round">add</span></button></div></div>
+                                    <div className={styles.formStudioGroup}><label className={styles.label}>Route Setup</label><div className={styles.dropdownStudioContainer}><select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}><option value="">Select Route</option>{routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_rts', setRoutes)}><span className="material-icons-round">add</span></button></div></div>
                                 </div>
                             </div>
 
