@@ -7,34 +7,24 @@ if (typeof window !== "undefined") {
 }
 
 class EnterpriseRateConEngine {
-    constructor() {
-        this.fullText = "";
-    }
-
-    // --- EXISTING SINGLE FILE FLOW ---
-    async parse(file) {
-        this.fullText = "";
-        await this.extractTextFromPDF(file);
-        return await this.callSecureAIEngine(this.fullText);
-    }
-
     // --- TRUE BATCH PROCESSING FLOW ---
+    // Extracts text from ALL files locally, then sends ONE payload to the specific API
     async parseBatch(files) {
-        let batchedPayload = "";
+        let batchedText = "";
         
-        console.log(`[EnterpriseEngine] Extracting text locally for ${files.length} documents...`);
+        console.log(`[EnterpriseEngine] Locally extracting text from ${files.length} documents...`);
         
-        // 1. Extract text locally for ALL files sequentially
+        // 1. OCR all files sequentially
         for (let i = 0; i < files.length; i++) {
             const extractedText = await this.extractTextFromPDF(files[i]);
-            // Append with delimiters
-            batchedPayload += `\n\n---BEGIN_DOCUMENT_${i}--- \n`;
-            batchedPayload += extractedText;
-            batchedPayload += `\n---END_DOCUMENT_${i}---\n\n`;
+            // Aggregate with strict delimiters
+            batchedText += `\n\n---BEGIN_DOCUMENT_${i}--- \n`;
+            batchedText += extractedText;
+            batchedText += `\n---END_DOCUMENT_${i}---\n\n`;
         }
         
-        // 2. ONE call to the API
-        return await this.callSecureAIEngineBatch(batchedPayload, files.length);
+        // 2. ONE call to the new secure, dedicated backend API
+        return await this.callSecureBatchApi(batchedText, files.length);
     }
 
     async extractTextFromPDF(file) {
@@ -46,6 +36,7 @@ class EnterpriseRateConEngine {
             let allLines = [];
             let isDigitalText = false;
             
+            // PASS 1: Native Text Layer
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
@@ -71,20 +62,21 @@ class EnterpriseRateConEngine {
                 if (currentLine) allLines.push(currentLine.trim());
             }
 
+            // PASS 2: OCR Fallback for scanned/image-based Rate Cons
             if (!isDigitalText) {
-                console.warn(`[EnterpriseEngine] Initializing Tesseract for scanned PDF: ${file.name}...`);
-                allLines = await this.performTrueOCR(pdf);
+                console.warn(`[EnterpriseEngine] Initializing OCR for: ${file.name}...`);
+                allLines = await this.performOCR(pdf);
             }
 
             return allLines.filter(line => line.trim().length > 0).join("\n");
 
         } catch (error) {
-            console.error(`[EnterpriseEngine] PDF Extraction Failure for ${file.name}:`, error);
-            return "ERROR_EXTRACTING_TEXT";
+            console.error(`[EnterpriseEngine] Local Text Extraction Failure for ${file.name}:`, error);
+            return "TEXT_EXTRACTION_ERROR";
         }
     }
 
-    async performTrueOCR(pdf) {
+    async performOCR(pdf) {
         let ocrLines = [];
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
@@ -102,36 +94,25 @@ class EnterpriseRateConEngine {
     }
 
     // --- SECURE BACKEND BRIDGE ---
-    async callSecureAIEngine(ocrText) {
+    async callSecureBatchApi(batchedText, expectedCount) {
         try {
-            console.log("[EnterpriseEngine] Transmitting SINGLE ocr data to AI backend...");
-            const response = await fetch('/api/parse-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ocrText }) });
-            if (!response.ok) throw new Error("AI Backend returned an error.");
-            return await response.json();
-        } catch (error) {
-            console.error("[EnterpriseEngine] AI Fetch Error:", error);
-            throw new Error("AI_ENGINE_FAILURE");
-        }
-    }
-
-    // --- SECURE BATCH BACKEND BRIDGE ---
-    async callSecureAIEngineBatch(batchedText, expectedCount) {
-        try {
-            console.log(`[EnterpriseEngine] Transmitting SINGLE payload (${expectedCount} docs) to AI backend...`);
+            console.log(`[EnterpriseEngine] Transmitting SINGLE aggregated payload to dedicated API...`);
             
-            const response = await fetch('/api/parse-batch-ai', {
+            // UPDATED API NAME HERE
+            const response = await fetch('/api/parse-batch-dispatch', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ batchedText, expectedCount })
             });
 
-            if (!response.ok) throw new Error("AI Backend returned an error.");
+            if (!response.ok) throw new Error("AI Backend API failure.");
 
+            // AI engine returns a strictly parsed JSON ARRAY
             return await response.json();
 
         } catch (error) {
-            console.error("[EnterpriseEngine] AI Fetch Error:", error);
-            throw new Error("AI_ENGINE_FAILURE");
+            console.error("[EnterpriseEngine] Fetch Error:", error);
+            throw new Error("AI_ENGINE_COMMUNICATION_FAILURE");
         }
     }
 }
