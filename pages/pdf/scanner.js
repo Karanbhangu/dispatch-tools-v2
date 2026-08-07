@@ -288,8 +288,7 @@ export default function DocumentScanner() {
     };
 
    // ==========================================
-    // ==========================================
-    // 5. GEOMETRIC PERSPECTIVE WARP (BULLETPROOF)
+    // 5. GEOMETRIC PERSPECTIVE WARP (DOM-SAFE)
     // ==========================================
     const executeWarp = () => {
         if (!activePage || !activePage.corners) return;
@@ -300,31 +299,23 @@ export default function DocumentScanner() {
                 let src = window.cv.imread(rawImgRef.current);
                 let warped = new window.cv.Mat();
                 
-                // 1. THE CENTROID UNTANGLER
-                // No matter how twisted the user makes the box, this math finds the center of mass
-                // and perfectly sorts the points clockwise so they never cross.
+                // 1. Centroid Untangler
                 let rawPts = [...activePage.corners];
                 let cx = (rawPts[0].x + rawPts[1].x + rawPts[2].x + rawPts[3].x) / 4;
                 let cy = (rawPts[0].y + rawPts[1].y + rawPts[2].y + rawPts[3].y) / 4;
                 
                 rawPts.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
                 
-                let tl = rawPts[0];
-                let tr = rawPts[1];
-                let br = rawPts[2];
-                let bl = rawPts[3];
+                let tl = rawPts[0], tr = rawPts[1], br = rawPts[2], bl = rawPts[3];
 
-                // 2. DIVISION BY ZERO PREVENTION
-                // If points are dragged on top of each other, force a minimum 10px size.
+                // 2. Safely calculate dimensions
                 let widthA = Math.hypot(br.x - bl.x, br.y - bl.y);
                 let widthB = Math.hypot(tr.x - tl.x, tr.y - tl.y);
-                let maxWidth = Math.max(widthA, widthB);
-                if (maxWidth < 10) maxWidth = 10;
+                let maxWidth = Math.max(10, Math.max(widthA, widthB)); 
 
                 let heightA = Math.hypot(tr.x - br.x, tr.y - br.y);
                 let heightB = Math.hypot(tl.x - bl.x, tl.y - bl.y);
-                let maxHeight = Math.max(heightA, heightB);
-                if (maxHeight < 10) maxHeight = 10;
+                let maxHeight = Math.max(10, Math.max(heightA, heightB)); 
 
                 let srcTri = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [
                     tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y
@@ -333,12 +324,14 @@ export default function DocumentScanner() {
                     0, 0, maxWidth - 1, 0, maxWidth - 1, maxHeight - 1, 0, maxHeight - 1
                 ]);
 
-                // 3. EXECUTE THE WARP
+                // 3. Execute Warp
                 let M = window.cv.getPerspectiveTransform(srcTri, dstTri);
                 window.cv.warpPerspective(src, warped, M, new window.cv.Size(maxWidth, maxHeight));
 
-                window.cv.imshow(warpedCanvasRef.current, warped);
-                const warpedDataUrl = warpedCanvasRef.current.toDataURL('image/jpeg', 1.0);
+                // FIX: Draw to a temporary in-memory canvas so we don't rely on React's DOM state
+                const tempCanvas = document.createElement('canvas');
+                window.cv.imshow(tempCanvas, warped);
+                const warpedDataUrl = tempCanvas.toDataURL('image/jpeg', 1.0);
                 
                 updateActivePage({ phase: 'adjust', warpedDataUrl });
                 
@@ -346,13 +339,11 @@ export default function DocumentScanner() {
             } catch (err) {
                 console.error("Fatal OpenCV Warp Error Handled Safely:", err);
                 
-                // 4. THE SILENT FAILSAFE (NO MORE ALERTS)
-                // If the user created a shape so impossible that OpenCV still crashes, 
-                // we bypass the warp entirely, push the unwarped image to the canvas, 
-                // and move them to the filter phase. The app NEVER stops.
+                // FIX: Also use the in-memory canvas for the failsafe bypass
+                const tempCanvas = document.createElement('canvas');
                 let srcFallback = window.cv.imread(rawImgRef.current);
-                window.cv.imshow(warpedCanvasRef.current, srcFallback);
-                const fallbackDataUrl = warpedCanvasRef.current.toDataURL('image/jpeg', 1.0);
+                window.cv.imshow(tempCanvas, srcFallback);
+                const fallbackDataUrl = tempCanvas.toDataURL('image/jpeg', 1.0);
                 
                 updateActivePage({ phase: 'adjust', warpedDataUrl: fallbackDataUrl });
                 srcFallback.delete();
