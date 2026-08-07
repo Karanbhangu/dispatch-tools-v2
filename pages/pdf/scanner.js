@@ -19,21 +19,23 @@ export default function DocumentScanner() {
     const [customFileName, setCustomFileName] = useState('Scanned_BOL');
     const [isProcessing, setIsProcessing] = useState(false);
 
-    // App Phases: 'upload' -> 'crop' -> 'filter'
+    // Workflow Phases: 'upload' -> 'crop' -> 'filter'
     const [phase, setPhase] = useState('upload'); 
     const [activeFilter, setActiveFilter] = useState('gray');
 
-    // Image Dimensions & Corner State
+    // Image & Selection State
     const [imgSize, setImgSize] = useState({ w: 0, h: 0 });
     const [corners, setCorners] = useState([]); // [{x,y}, {x,y}, {x,y}, {x,y}]
     const [draggingCorner, setDraggingCorner] = useState(null);
+    const [loupePos, setLoupePos] = useState(null); // Magnifier Position
 
     const rawImgRef = useRef(null);
     const svgRef = useRef(null);
     const warpedCanvasRef = useRef(null);
     const outputCanvasRef = useRef(null);
+    const loupeCanvasRef = useRef(null);
 
-    // 1. Initialize OpenCV
+    // 1. Load OpenCV
     useEffect(() => {
         const loadOpenCV = () => {
             if (window.cv) { setIsCvReady(true); return; }
@@ -46,7 +48,7 @@ export default function DocumentScanner() {
         loadOpenCV();
     }, []);
 
-    // 2. Handle Upload
+    // 2. Handle File Upload
     const handleFileUpload = (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -62,9 +64,10 @@ export default function DocumentScanner() {
         setPreviewUrl(null);
         setPhase('upload');
         setCorners([]);
+        setLoupePos(null);
     };
 
-    // 3. PHASE 1: Auto-Detect Corners on Image Load
+    // 3. ROBUST AI DETECTION ENGINE (Morphological Closing + Extremum Bounding)
     const handleImageLoad = () => {
         if (!isCvReady || !rawImgRef.current) return;
         
@@ -76,104 +79,169 @@ export default function DocumentScanner() {
             let src = window.cv.imread(rawImgRef.current);
             let gray = new window.cv.Mat();
             let blurred = new window.cv.Mat();
-            let edged = new window.cv.Mat();
+            let morph = new window.cv.Mat();
+            let thresh = new window.cv.Mat();
 
+            // Convert to grayscale & blur
             window.cv.cvtColor(src, gray, window.cv.COLOR_RGBA2GRAY, 0);
             window.cv.GaussianBlur(gray, blurred, new window.cv.Size(5, 5), 0, 0, window.cv.BORDER_DEFAULT);
-            window.cv.Canny(blurred, edged, 75, 200);
+
+            // Morphological Closing: Closes text lines and table grid gaps
+            let kernel = window.cv.Mat.ones(9, 9, window.cv.CV_8U);
+            window.cv.morphologyEx(blurred, morph, window.cv.MORPH_CLOSE, kernel);
+
+            // Edge Detection & Dilation to reinforce solid outer paper contour
+            window.cv.Canny(morph, thresh, 30, 120);
+            let dilateKernel = window.cv.Mat.ones(5, 5, window.cv.CV_8U);
+            window.cv.dilate(thresh, thresh, dilateKernel);
 
             let contours = new window.cv.MatVector();
             let hierarchy = new window.cv.Mat();
-            window.cv.findContours(edged, contours, hierarchy, window.cv.RETR_LIST, window.cv.CHAIN_APPROX_SIMPLE);
+            window.cv.findContours(thresh, contours, hierarchy, window.cv.RETR_EXTERNAL, window.cv.CHAIN_APPROX_SIMPLE);
 
             let maxArea = 0;
-            let bestApprox = null;
+            let bestContour = null;
 
+            // Find the largest external contour that covers a realistic document area
             for (let i = 0; i < contours.size(); ++i) {
                 let cnt = contours.get(i);
                 let area = window.cv.contourArea(cnt);
-                if (area > (w * h * 0.05)) { // Document must take up at least 5% of the photo
-                    let peri = window.cv.arcLength(cnt, true);
-                    let approx = new window.cv.Mat();
-                    window.cv.approxPolyDP(cnt, approx, 0.02 * peri, true);
-                    if (approx.rows === 4 && area > maxArea) {
-                        bestApprox = approx.clone();
-                        maxArea = area;
-                    }
-                    approx.delete();
+                if (area > (w * h * 0.15) && area > maxArea) { // Must be at least 15% of frame
+                    maxArea = area;
+                    bestContour = cnt;
                 }
             }
 
             let foundCorners = [];
-            if (bestApprox) {
-                for (let i = 0; i < 4; i++) {
-                    foundCorners.push({ x: bestApprox.data32S[i * 2], y: bestApprox.data32S[i * 2 + 1] });
+
+            if (bestContour) {
+                // Try 4-point polygon approximation first
+                let peri = window.cv.arcLength(bestContour, true);
+                let approx = new window.cv.Mat();
+                window.cv.approxPolyDP(bestContour, approx, 0.02 * peri, true);
+
+                if (approx.rows === 4) {
+                    for (let i = 0; i < 4; i++) {
+                        foundCorners.push({ x: approx.data32S[i * 2], y: approx.data32S[i * 2 + 1] });
+                    }
+                } else {
+                    // Fallback to Extremum Bounding Box (TL, TR, BR, BL via Coordinate Sums)
+                    let points = [];
+                    for (let i = 0; i < bestContour.rows; i++) {
+                        points.push({ x: bestContour.data32S[i * 2], y: bestContour.data32S[i * 2 + 1] });
+                    }
+
+                    let tl = points.reduce((min, p) => (p.x + p.y < min.x + min.y ? p : min), points[0]);
+                    let tr = points.reduce((max, p) => (p.x - p.y > max.x - max.y ? p : max), points[0]);
+                    let br = points.reduce((max, p) => (p.x + p.y > max.x + max.y ? p : max), points[0]);
+                    let bl = points.reduce((min, p) => (p.x - p.y < min.x - min.y ? p : min), points[0]);
+
+                    foundCorners = [tl, tr, br, bl];
                 }
-                bestApprox.delete();
-            } else {
-                // Fallback: If AI fails, provide a default box 10% from the edges
-                const padX = w * 0.1; const padY = h * 0.1;
+                approx.delete();
+            }
+
+            // Fallback if no clean document is detected: Default to full frame with 3% padding
+            if (foundCorners.length !== 4) {
+                const px = w * 0.03; const py = h * 0.03;
                 foundCorners = [
-                    { x: padX, y: padY }, { x: w - padX, y: padY },
-                    { x: w - padX, y: h - padY }, { x: padX, y: h - padY }
+                    { x: px, y: py }, { x: w - px, y: py },
+                    { x: w - px, y: h - py }, { x: px, y: h - py }
                 ];
             }
 
-            // Sort corners: TL, TR, BR, BL
+            // Guarantee Clockwise Order: Top-Left, Top-Right, Bottom-Right, Bottom-Left
             let cx = 0, cy = 0;
             foundCorners.forEach(p => { cx += p.x; cy += p.y; });
             cx /= 4; cy /= 4;
             foundCorners.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
 
             setCorners(foundCorners);
-            src.delete(); gray.delete(); blurred.delete(); edged.delete();
+
+            // Cleanup memory
+            src.delete(); gray.delete(); blurred.delete(); morph.delete(); 
+            thresh.delete(); kernel.delete(); dilateKernel.delete();
             contours.delete(); hierarchy.delete();
         } catch (err) {
-            console.error("Corner detection failed", err);
-            // Absolute fallback
-            setCorners([{x: 0, y: 0}, {x: w, y: 0}, {x: w, y: h}, {x: 0, y: h}]);
+            console.error("Detection Error, applying full frame fallback:", err);
+            const px = w * 0.03; const py = h * 0.03;
+            setCorners([
+                { x: px, y: py }, { x: w - px, y: py },
+                { x: w - px, y: h - py }, { x: px, y: h - py }
+            ]);
         }
     };
 
-    // 4. INTERACTIVE SVG CROP HANDLERS
+    // 4. INTERACTIVE DRAG & MAGNIFYING LOUPE
     const getNativePos = (e) => {
         const rect = svgRef.current.getBoundingClientRect();
         const scaleX = imgSize.w / rect.width;
         const scaleY = imgSize.h / rect.height;
         return {
             x: (e.clientX - rect.left) * scaleX,
-            y: (e.clientY - rect.top) * scaleY
+            y: (e.clientY - rect.top) * scaleY,
+            clientX: e.clientX,
+            clientY: e.clientY
         };
+    };
+
+    const updateLoupe = (nativeX, nativeY, clientX, clientY) => {
+        if (!loupeCanvasRef.current || !rawImgRef.current) return;
+        const ctx = loupeCanvasRef.current.getContext('2d');
+        const zoomSize = 80; // Box region from native image
+        
+        ctx.clearRect(0, 0, 160, 160);
+        ctx.drawImage(
+            rawImgRef.current,
+            nativeX - zoomSize / 2, nativeY - zoomSize / 2, zoomSize, zoomSize,
+            0, 0, 160, 160
+        );
+
+        // Crosshair line in loupe center
+        ctx.strokeStyle = '#007aff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(80, 60); ctx.lineTo(80, 100);
+        ctx.moveTo(60, 80); ctx.lineTo(100, 80);
+        ctx.stroke();
+
+        setLoupePos({ x: clientX, y: clientY - 110 }); // Float loupe above finger/cursor
     };
 
     const handlePointerDown = (index, e) => {
         e.preventDefault();
         e.target.setPointerCapture(e.pointerId);
         setDraggingCorner(index);
+
+        const pos = getNativePos(e);
+        updateLoupe(corners[index].x, corners[index].y, pos.clientX, pos.clientY);
     };
 
     const handlePointerMove = (e) => {
         if (draggingCorner === null) return;
         const pos = getNativePos(e);
-        // Constrain handles to image bounds
+        
         pos.x = Math.max(0, Math.min(imgSize.w, pos.x));
         pos.y = Math.max(0, Math.min(imgSize.h, pos.y));
         
         setCorners(prev => {
             const newC = [...prev];
-            newC[draggingCorner] = pos;
+            newC[draggingCorner] = { x: pos.x, y: pos.y };
             return newC;
         });
+
+        updateLoupe(pos.x, pos.y, pos.clientX, pos.clientY);
     };
 
     const handlePointerUp = (e) => {
         if (draggingCorner !== null) {
             e.target.releasePointerCapture(e.pointerId);
             setDraggingCorner(null);
+            setLoupePos(null);
         }
     };
 
-    // 5. PHASE 2: Apply Crop & Perspective Warp
+    // 5. WARP & PERSPECTIVE TRANSFORM
     const executeWarp = () => {
         setIsProcessing(true);
         setTimeout(() => {
@@ -205,16 +273,16 @@ export default function DocumentScanner() {
                 src.delete(); warped.delete(); srcTri.delete(); dstTri.delete(); M.delete();
                 
                 setPhase('filter');
-                applyFilter('gray'); // Auto-apply default professional filter
+                applyFilter('gray'); // Apply default clean document gray
             } catch (err) {
                 console.error("Warp failed", err);
-                alert("Failed to crop image.");
+                alert("Failed to warp perspective. Please re-adjust corners.");
             }
             setIsProcessing(false);
         }, 50);
     };
 
-    // 6. PHASE 3: Apply Filters
+    // 6. FILTERS
     const applyFilter = (filterId) => {
         if (!isCvReady || !warpedCanvasRef.current || !outputCanvasRef.current) return;
         setActiveFilter(filterId);
@@ -254,7 +322,7 @@ export default function DocumentScanner() {
         }
     };
 
-    // 7. Save to PDF
+    // 7. SAVE TO PDF
     const saveAsPdf = async () => {
         if (!outputCanvasRef.current) return;
         setIsProcessing(true);
@@ -294,10 +362,10 @@ export default function DocumentScanner() {
         setIsProcessing(false);
     };
 
-    // UI Math: Keep SVG handles proportional to resolution
+    // Dynamic Sizing for Interactive SVG Overlay
     const uiScale = Math.max(imgSize.w, imgSize.h) / 1000;
-    const handleRadius = 25 * uiScale;
-    const strokeWidth = 4 * uiScale;
+    const handleRadius = 22 * uiScale;
+    const strokeWidth = 3.5 * uiScale;
 
     return (
         <div className={styles.pageWrapper}>
@@ -305,6 +373,16 @@ export default function DocumentScanner() {
                 <title>Magic Scanner | Dispatch Pro</title>
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/document-scanner-rounded.svg?color=%23007aff" />
             </Head>
+
+            {/* --- MAGNIFYING LOUPE GLASS --- */}
+            {loupePos && (
+                <div 
+                    className={styles.loupeWrapper} 
+                    style={{ left: `${loupePos.x}px`, top: `${loupePos.y}px` }}
+                >
+                    <canvas ref={loupeCanvasRef} width={160} height={160} className={styles.loupeCanvas} />
+                </div>
+            )}
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
@@ -359,13 +437,13 @@ export default function DocumentScanner() {
                         <div className={styles.uploadZone}>
                             <span className="material-icons-round">document_scanner</span>
                             <p>Upload a messy, dark, or angled photo of a document.</p>
-                            <span className={styles.subtext}>The AI will auto-detect the corners and let you adjust them before flattening.</span>
+                            <span className={styles.subtext}>The AI will auto-detect the outer boundaries and let you fine-tune the corners.</span>
                         </div>
                     )}
 
                     {phase === 'crop' && previewUrl && (
                         <div className={styles.cropContainer}>
-                            <p className={styles.instructionText}>Drag the handles to perfectly align the blue box with the paper.</p>
+                            <p className={styles.instructionText}>Drag handles to align corners with document edges.</p>
                             <div className={styles.interactiveArea}>
                                 <img src={previewUrl} ref={rawImgRef} onLoad={handleImageLoad} className={styles.fluidImage} alt="Crop Source" draggable={false} />
                                 
