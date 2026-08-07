@@ -1,3 +1,4 @@
+// pages/load-dispatch.js
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
@@ -25,7 +26,7 @@ export default function LoadDispatchPro() {
     // --- BATCH TRAY STATE ---
     const [loads, setLoads] = useState([createDefaultLoad()]);
     const [activeIndex, setActiveIndex] = useState(0);
-    const activeLoad = loads[activeIndex];
+    const activeLoad = loads[activeIndex] || createDefaultLoad();
 
     // --- APP DATA ---
     const [checkInLocs, setCheckInLocs] = useState([]);
@@ -50,38 +51,40 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
-    // Helper to update the currently active load tab
     const updateActiveLoad = (updates) => {
         setLoads(prev => prev.map((load, i) => i === activeIndex ? { ...load, ...updates } : load));
     };
 
     // ==========================================
-    // MULTI-PDF UPLOAD & PARSE
+    // TRUE BATCH AI PARSER (ONE API CALL)
     // ==========================================
     const handlePdfUpload = async (files) => {
-        const fileArray = Array.from(files);
-        if (!fileArray.length) return;
+        const fileArray = Array.from(files).filter(file => file.type === "application/pdf");
+        if (!fileArray.length) {
+            toast.error("Please upload valid PDFs.");
+            return;
+        }
 
         setIsAiModalOpen(true);
         setAiState("analyzing");
         
         let currentLoads = [...loads];
-        // If the first load is completely blank, overwrite it instead of appending
         let startIndex = currentLoads[0].pickupAddress === "" && !currentLoads[0].pdfUrl && currentLoads.length === 1 ? 0 : currentLoads.length;
 
         if (startIndex === 0) currentLoads = [];
 
-        for (let i = 0; i < fileArray.length; i++) {
-            const file = fileArray[i];
-            if (file.type !== "application/pdf") continue;
+        try {
+            // Sends ONE mapped payload to your secure API instead of looping
+            const batchResults = await EnterpriseRateConEngine.parseBatch(fileArray);
 
-            const fileUrl = URL.createObjectURL(file);
-            let newLoad = createDefaultLoad();
-            newLoad.pdfFile = file;
-            newLoad.pdfUrl = fileUrl;
+            fileArray.forEach((file, index) => {
+                const fileUrl = URL.createObjectURL(file);
+                let newLoad = createDefaultLoad();
+                newLoad.pdfFile = file;
+                newLoad.pdfUrl = fileUrl;
 
-            try {
-                const parsedData = await EnterpriseRateConEngine.parse(file);
+                const parsedData = batchResults[index] || {};
+
                 newLoad = {
                     ...newLoad,
                     pickupDate: parsedData.pickupDate || "",
@@ -92,19 +95,23 @@ export default function LoadDispatchPro() {
                     puNumber: parsedData.puNumber || "",
                     temp: parsedData.temp || ""
                 };
-            } catch (error) {
-                console.error("Parser Error:", error);
-            }
-            currentLoads.push(newLoad);
+                
+                currentLoads.push(newLoad);
+            });
+
+            if (currentLoads.length === 0) currentLoads.push(createDefaultLoad());
+
+            setLoads(currentLoads);
+            setActiveIndex(startIndex);
+            toast.success(`${fileArray.length} Rate Con(s) Scanned via 1 API Call!`);
+
+        } catch (error) {
+            console.error("Batch Parser Error:", error);
+            toast.error("Failed to parse the batch payload.");
         }
-
-        if (currentLoads.length === 0) currentLoads.push(createDefaultLoad());
-
-        setLoads(currentLoads);
-        setActiveIndex(startIndex);
+        
         setAiState("idle");
         setIsAiModalOpen(false);
-        toast.success(`${fileArray.length} Rate Con(s) Scanned!`);
     };
 
     // ==========================================
@@ -224,8 +231,31 @@ export default function LoadDispatchPro() {
         localFormats.push(data);
         localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
         setSavedFormats(localFormats);
+
+        const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url; 
+        a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; 
+        a.click();
         
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast.success("Format saved successfully!");
+    };
+
+    const handleFormatUpload = (e) => {
+        const file = e.target.files[0]; 
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { 
+            try { 
+                applyFormat(JSON.parse(ev.target.result)); 
+            } catch (err) { 
+                toast.error("Invalid format file"); 
+            } 
+        };
+        reader.readAsText(file); 
+        e.target.value = null; 
     };
 
     const applyFormat = (data) => {
@@ -504,7 +534,11 @@ export default function LoadDispatchPro() {
                                 <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
                                 <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
                                 <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
+                                <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                                 <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
+                                
+                                {/* Ref attached correctly here without residue logic */}
+                                <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
                             </div>
 
                             <div className={styles.savedFormatsSection}>
