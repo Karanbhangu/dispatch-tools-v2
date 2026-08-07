@@ -7,17 +7,24 @@ if (typeof window !== "undefined") {
 }
 
 class EnterpriseRateConEngine {
-    constructor() {
-        this.fullText = "";
-    }
-    async parse(file) {
-        this.fullText = "";
+    
+    // --- NEW: TRUE BATCH PROCESSING ---
+    async parseBatch(files) {
+        let batchedPayload = "";
         
-        // Step 1: Extract text (Hybrid PDF layer + Tesseract OCR)
-        await this.extractTextFromPDF(file);
+        console.log(`[EnterpriseEngine] Extracting text locally for ${files.length} documents...`);
         
-        // Step 2: Send the massive text block to the secure AI backend
-        return await this.callSecureAIEngine(this.fullText);
+        // Step 1: Extract text locally for ALL files first
+        for (let i = 0; i < files.length; i++) {
+            const extractedText = await this.extractTextFromPDF(files[i]);
+            // Append to payload with strict delimiters
+            batchedPayload += `\n\n---BEGIN_DOCUMENT_${i}--- \n`;
+            batchedPayload += extractedText;
+            batchedPayload += `\n---END_DOCUMENT_${i}---\n\n`;
+        }
+        
+        // Step 2: Send ONE massive payload to the secure AI backend
+        return await this.callSecureAIEngineBatch(batchedPayload, files.length);
     }
 
     async extractTextFromPDF(file) {
@@ -29,7 +36,7 @@ class EnterpriseRateConEngine {
             let allLines = [];
             let isDigitalText = false;
             
-            // --- PASS 1: Attempt Standard Digital Text Extraction ---
+            // --- PASS 1: Digital Text ---
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
@@ -54,24 +61,20 @@ class EnterpriseRateConEngine {
                     currentLine += text + " | "; 
                     lastY = item.transform[5];
                 });
-                
                 if (currentLine) allLines.push(currentLine.trim());
             }
 
-            // --- PASS 2: TRUE OCR FALLBACK (If Scanned/Faxed Image) ---
+            // --- PASS 2: OCR Fallback ---
             if (!isDigitalText) {
-                console.warn("[EnterpriseEngine] No text layer found. Initializing Tesseract.js Deep OCR...");
+                console.warn(`[EnterpriseEngine] Initializing Tesseract for ${file.name}...`);
                 allLines = await this.performTrueOCR(pdf);
             }
 
-            this.fullText = allLines.filter(line => line.trim().length > 0).join("\n");
-            
+            return allLines.filter(line => line.trim().length > 0).join("\n");
 
-            
-            
         } catch (error) {
-            console.error("[EnterpriseEngine] PDF/OCR Extraction Failure:", error);
-            throw new Error("PDF_ENGINE_FAILURE");
+            console.error(`[EnterpriseEngine] Extraction Failure for ${file.name}:`, error);
+            return "ERROR_EXTRACTING_TEXT";
         }
     }
 
@@ -87,50 +90,46 @@ class EnterpriseRateConEngine {
 
             await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-            const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
-                logger: m => console.log(`[Tesseract OCR] ${m.status}: ${(m.progress * 100).toFixed(2)}%`)
-            });
-
+            const { data: { text } } = await Tesseract.recognize(canvas, 'eng');
             const lines = text.split('\n').map(line => line.trim()).filter(line => line.length > 0);
             ocrLines.push(...lines);
         }
         return ocrLines;
     }
 
-    // --- SECURE BACKEND BRIDGE ---
-    async callSecureAIEngine(ocrText) {
+    // --- SECURE BATCH BACKEND BRIDGE ---
+    async callSecureAIEngineBatch(batchedText, expectedCount) {
         try {
-            console.log("[EnterpriseEngine] Transmitting OCR data to secure AI backend...");
+            console.log(`[EnterpriseEngine] Transmitting SINGLE payload (${expectedCount} docs) to AI backend...`);
             
-            const response = await fetch('/api/parse-ai', {
+            const response = await fetch('/api/parse-ai-batch', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ocrText })
+                body: JSON.stringify({ batchedText, expectedCount })
             });
 
-            if (!response.ok) {
-                throw new Error("AI Backend returned an error.");
-            }
+            if (!response.ok) throw new Error("AI Backend returned an error.");
 
-            const parsedJson = await response.json();
+            // Expected return is an ARRAY of parsed JSON objects
+            const parsedArray = await response.json();
             
             console.log("=======================================================");
-            console.log("✅ AI ENGINE JSON RESPONSE:");
+            console.log("✅ AI ENGINE BATCH RESPONSE:");
+            console.log(parsedArray);
             console.log("=======================================================\n");
-            console.log(parsedJson);
 
-            // Structure the data perfectly for your Next.js state
-            return {
+            // Ensure we return an array mapped safely for the frontend
+            return parsedArray.map(parsedJson => ({
                 pickupDate: parsedJson.pickupDate || "",
                 pickupTime: parsedJson.pickupTime || "",
                 pickupAddress: parsedJson.pickupAddress || "",
                 drops: parsedJson.drops && parsedJson.drops.length > 0 
-                    ? parsedJson.drops.map((d, i) => ({ id: Date.now() + i, date: d.date || "", time: d.time || "", address: d.address || "" }))
-                    : [{ id: Date.now(), date: "", time: "", address: "" }],
+                    ? parsedJson.drops.map((d, i) => ({ id: Date.now() + Math.random() + i, date: d.date || "", time: d.time || "", address: d.address || "" }))
+                    : [{ id: Date.now() + Math.random(), date: "", time: "", address: "" }],
                 commodity: parsedJson.commodity || "",
                 puNumber: parsedJson.puNumber || "",
                 temp: parsedJson.temp || ""
-            };
+            }));
 
         } catch (error) {
             console.error("[EnterpriseEngine] AI Fetch Error:", error);
