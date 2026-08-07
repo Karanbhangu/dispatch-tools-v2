@@ -287,8 +287,8 @@ export default function DocumentScanner() {
         }
     };
 
-    // ==========================================
-    // 5. GEOMETRIC PERSPECTIVE WARP
+   // ==========================================
+    // 5. GEOMETRIC PERSPECTIVE WARP (CRASH-PROOF)
     // ==========================================
     const executeWarp = () => {
         if (!activePage || !activePage.corners) return;
@@ -298,18 +298,36 @@ export default function DocumentScanner() {
             try {
                 let src = window.cv.imread(rawImgRef.current);
                 let warped = new window.cv.Mat();
-                let c = activePage.corners;
+                
+                // --- THE INVINCIBLE CORNER SORT ---
+                // This mathematically forces the points into a valid quadrilateral 
+                // even if the user dragged them across each other.
+                let rawPts = [...activePage.corners];
+                
+                // 1. Sort by X+Y (Top-Left has lowest sum, Bottom-Right has highest)
+                rawPts.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+                let tl = rawPts[0];
+                let br = rawPts[3];
+                
+                // 2. Sort remaining two by X-Y (Top-Right has highest X-Y, Bottom-Left has lowest)
+                let rem = [rawPts[1], rawPts[2]];
+                rem.sort((a, b) => (a.x - a.y) - (b.x - b.y));
+                let bl = rem[0]; 
+                let tr = rem[1]; 
 
-                let widthA = Math.hypot(c[2].x - c[3].x, c[2].y - c[3].y);
-                let widthB = Math.hypot(c[1].x - c[0].x, c[1].y - c[0].y);
+                // --- SAFE DIMENSION CALCULATION ---
+                let widthA = Math.hypot(br.x - bl.x, br.y - bl.y);
+                let widthB = Math.hypot(tr.x - tl.x, tr.y - tl.y);
                 let maxWidth = Math.max(widthA, widthB);
+                if (maxWidth < 1) maxWidth = 1; // Prevent 0-width crashes
 
-                let heightA = Math.hypot(c[1].x - c[2].x, c[1].y - c[2].y);
-                let heightB = Math.hypot(c[0].x - c[3].x, c[0].y - c[3].y);
+                let heightA = Math.hypot(tr.x - br.x, tr.y - br.y);
+                let heightB = Math.hypot(tl.x - bl.x, tl.y - bl.y);
                 let maxHeight = Math.max(heightA, heightB);
+                if (maxHeight < 1) maxHeight = 1; // Prevent 0-height crashes
 
                 let srcTri = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [
-                    c[0].x, c[0].y, c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y
+                    tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y
                 ]);
                 let dstTri = window.cv.matFromArray(4, 1, window.cv.CV_32FC2, [
                     0, 0, maxWidth - 1, 0, maxWidth - 1, maxHeight - 1, 0, maxHeight - 1
@@ -325,8 +343,14 @@ export default function DocumentScanner() {
                 
                 src.delete(); warped.delete(); srcTri.delete(); dstTri.delete(); M.delete();
             } catch (err) {
-                console.error("Warp failed", err);
-                alert("Transformation error. Please ensure corners do not cross.");
+                console.error("Warp failed handled safely:", err);
+                // Absolute fallback: If the math somehow still fails, reset the corners to the full image frame instead of freezing.
+                const w = activePage.imgSize.w;
+                const h = activePage.imgSize.h;
+                updateActivePage({
+                    corners: [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]
+                });
+                alert("Corners were too twisted. Boundaries have been reset, please try again.");
             }
             setIsProcessing(false);
         }, 50);
