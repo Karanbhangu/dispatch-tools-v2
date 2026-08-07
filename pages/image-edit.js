@@ -1,15 +1,23 @@
 // pages/image-edit.js
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import styles from '../styles/ImageEdit.module.css';
 
 export default function ImageEditor() {
     const [isCvReady, setIsCvReady] = useState(false);
-    const [baseImageSrc, setBaseImageSrc] = useState(null); // Fix: Store image in state first
+    const [baseImageSrc, setBaseImageSrc] = useState(null); 
     const [imageLoaded, setImageLoaded] = useState(false);
     const [activeTool, setActiveTool] = useState('pan'); 
     const [customFileName, setCustomFileName] = useState('Edited_Image');
+
+    // --- History Engine (Undo) ---
+    const [history, setHistory] = useState([]);
+
+    // --- Workspace Engine (Zoom & Pan) ---
+    const [zoom, setZoom] = useState(1);
+    const [pan, setPan] = useState({ x: 0, y: 0 });
+    const [isPanning, setIsPanning] = useState(false);
 
     // Canvas Refs
     const containerRef = useRef(null);
@@ -19,8 +27,7 @@ export default function ImageEditor() {
     // --- State for Heal Tool ---
     const [isDrawing, setIsDrawing] = useState(false);
     const [brushSize, setBrushSize] = useState(25);
-    const [hasMask, setHasMask] = useState(false);
-    const [mousePos, setMousePos] = useState(null); // For live brush cursor
+    const [mousePos, setMousePos] = useState(null); 
 
     // --- State for Stamp Tool ---
     const [stampImg, setStampImg] = useState(null);
@@ -32,7 +39,6 @@ export default function ImageEditor() {
     const [cropRect, setCropRect] = useState(null); 
     const [cropStart, setCropStart] = useState(null);
 
-    // Load OpenCV.js
     useEffect(() => {
         const loadOpenCV = () => {
             if (window.cv) {
@@ -50,15 +56,51 @@ export default function ImageEditor() {
         loadOpenCV();
     }, []);
 
-    // FIX: Safely load image onto canvas after React renders it
+    // Ctrl+Z Undo Listener
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+                e.preventDefault();
+                undo();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [history]);
+
+    const saveState = () => {
+        if (!baseCanvasRef.current) return;
+        setHistory(prev => [...prev, baseCanvasRef.current.toDataURL('image/png')]);
+    };
+
+    const undo = () => {
+        setHistory(prev => {
+            if (prev.length === 0) return prev;
+            const newHistory = [...prev];
+            const lastState = newHistory.pop();
+            
+            const img = new Image();
+            img.onload = () => {
+                const ctx = baseCanvasRef.current.getContext('2d');
+                baseCanvasRef.current.width = img.width;
+                baseCanvasRef.current.height = img.height;
+                interactionCanvasRef.current.width = img.width;
+                interactionCanvasRef.current.height = img.height;
+                ctx.clearRect(0, 0, baseCanvasRef.current.width, baseCanvasRef.current.height);
+                ctx.drawImage(img, 0, 0);
+            };
+            img.src = lastState;
+            
+            return newHistory;
+        });
+    };
+
     useEffect(() => {
         if (baseImageSrc && baseCanvasRef.current && interactionCanvasRef.current) {
             const img = new Image();
             img.onload = () => {
                 const canvas = baseCanvasRef.current;
                 const iCanvas = interactionCanvasRef.current;
-                
-                // Set true native resolution
                 canvas.width = img.width;
                 canvas.height = img.height;
                 iCanvas.width = img.width;
@@ -66,6 +108,9 @@ export default function ImageEditor() {
                 
                 const ctx = canvas.getContext('2d');
                 ctx.drawImage(img, 0, 0);
+                setHistory([]); // Clear history on new image
+                setZoom(1);
+                setPan({ x: 0, y: 0 });
             };
             img.src = baseImageSrc;
         }
@@ -74,13 +119,11 @@ export default function ImageEditor() {
     const handleBaseUpload = (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        
         setCustomFileName(`Edited_${file.name.split('.')[0]}`);
-        
         const reader = new FileReader();
         reader.onload = (event) => {
             setBaseImageSrc(event.target.result);
-            setImageLoaded(true); // Triggers the canvas to render in the DOM
+            setImageLoaded(true); 
         };
         reader.readAsDataURL(file);
         e.target.value = null;
@@ -89,7 +132,6 @@ export default function ImageEditor() {
     const handleStampUpload = (e) => {
         const file = e.target.files[0];
         if (!file) return;
-        
         const reader = new FileReader();
         reader.onload = (event) => {
             const img = new Image();
@@ -103,7 +145,7 @@ export default function ImageEditor() {
         e.target.value = null;
     };
 
-    // Coordinate Math: Maps visual mouse position to true native canvas pixels
+    // Coordinate Math: CSS Transforms (Scale) automatically updates getBoundingClientRect!
     const getNativePos = (e) => {
         const canvas = interactionCanvasRef.current;
         const rect = canvas.getBoundingClientRect();
@@ -112,22 +154,36 @@ export default function ImageEditor() {
         return {
             x: (e.clientX - rect.left) * scaleX,
             y: (e.clientY - rect.top) * scaleY,
-            visualX: e.clientX - rect.left, // For UI overlays
+            visualX: e.clientX - rect.left, 
             visualY: e.clientY - rect.top
         };
+    };
+
+    // --- WORKSPACE ZOOM & PAN ---
+    const handleWheel = (e) => {
+        if (!imageLoaded) return;
+        // Scroll to zoom
+        const scaleAmount = -e.deltaY * 0.002;
+        setZoom(prev => Math.min(Math.max(0.2, prev + scaleAmount), 5));
     };
 
     // --- MOUSE EVENT HANDLERS ---
     const handleMouseDown = (e) => {
         const pos = getNativePos(e);
 
+        if (activeTool === 'pan' || e.button === 1 || e.shiftKey) { // Middle click or shift+drag to pan anywhere
+            setIsPanning(true);
+            return;
+        }
+
         if (activeTool === 'heal') {
+            saveState(); // Save history right before drawing starts
             setIsDrawing(true);
             const ctx = interactionCanvasRef.current.getContext('2d');
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             ctx.lineWidth = brushSize;
-            ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)'; // Red highlight mask
+            ctx.strokeStyle = 'rgba(239, 68, 68, 1)'; 
             ctx.beginPath();
             ctx.moveTo(pos.x, pos.y);
         } 
@@ -144,14 +200,18 @@ export default function ImageEditor() {
     };
 
     const handleMouseMove = (e) => {
+        if (isPanning) {
+            setPan(prev => ({ x: prev.x + e.movementX, y: prev.y + e.movementY }));
+            return;
+        }
+
         const pos = getNativePos(e);
-        setMousePos(pos); // Track for brush cursor
+        setMousePos(pos); 
 
         if (activeTool === 'heal' && isDrawing) {
             const ctx = interactionCanvasRef.current.getContext('2d');
             ctx.lineTo(pos.x, pos.y);
             ctx.stroke();
-            setHasMask(true);
         }
         else if (activeTool === 'crop' && cropStart) {
             const w = pos.x - cropStart.x;
@@ -164,7 +224,7 @@ export default function ImageEditor() {
             ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
             ctx.clearRect(cropStart.x, cropStart.y, w, h);
             ctx.strokeStyle = '#007aff';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 3 / zoom; // Keep stroke width visually consistent
             ctx.strokeRect(cropStart.x, cropStart.y, w, h);
         }
         else if (activeTool === 'stamp' && isDraggingStamp) {
@@ -176,70 +236,69 @@ export default function ImageEditor() {
     };
 
     const handleMouseUp = () => {
-        setIsDrawing(false);
+        setIsPanning(false);
         setCropStart(null);
         setIsDraggingStamp(false);
+
+        // INSTANT HEAL ON MOUSE UP
+        if (activeTool === 'heal' && isDrawing) {
+            setIsDrawing(false);
+            applyHeal();
+        }
     };
 
     // --- APPLY ACTIONS ---
 
     const applyHeal = () => {
-        if (!isCvReady || !hasMask) return;
+        if (!isCvReady) return;
         
         try {
-            // 1. Generate pure black & white mask for OpenCV
+            // 1. Bulletproof Binary Mask Generation
             const maskCanvas = document.createElement('canvas');
             maskCanvas.width = baseCanvasRef.current.width;
             maskCanvas.height = baseCanvasRef.current.height;
             const mCtx = maskCanvas.getContext('2d');
+            
+            // Fill black
             mCtx.fillStyle = 'black';
             mCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
             
+            // Draw strokes
             const iCtx = interactionCanvasRef.current.getContext('2d');
-            const imgData = iCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
-            for (let i = 0; i < imgData.data.length; i += 4) {
-                if (imgData.data[i + 3] > 0) { 
-                    imgData.data[i] = 255;     
-                    imgData.data[i + 1] = 255; 
-                    imgData.data[i + 2] = 255; 
-                    imgData.data[i + 3] = 255; 
-                }
-            }
-            mCtx.putImageData(imgData, 0, 0);
+            mCtx.drawImage(interactionCanvasRef.current, 0, 0);
 
-            // 2. Read into OpenCV memory
+            // Read into OpenCV
             const src = window.cv.imread(baseCanvasRef.current);
             const maskRGBA = window.cv.imread(maskCanvas);
             const mask = new window.cv.Mat();
+            
+            // Convert to grayscale AND force strict binary to prevent anti-aliasing crashes
             window.cv.cvtColor(maskRGBA, mask, window.cv.COLOR_RGBA2GRAY, 0); 
+            window.cv.threshold(mask, mask, 10, 255, window.cv.THRESH_BINARY);
             
             const dst = new window.cv.Mat();
-
-            // ADVANCED: Scale the AI inpaint radius mathematically based on the user's brush size.
-            // A larger brush means the AI needs to look further outside the mask to weave the texture properly.
             const aiRadius = Math.min(Math.max(3, Math.floor(brushSize / 2)), 20);
 
-            // 3. Telea Inpainting Algorithm
+            // Telea Inpainting
             window.cv.inpaint(src, mask, dst, aiRadius, window.cv.INPAINT_TELEA);
             
-            // 4. Overwrite base canvas with healed image
             window.cv.imshow(baseCanvasRef.current, dst);
             
-            // 5. Memory Cleanup
             src.delete(); maskRGBA.delete(); mask.delete(); dst.delete();
             iCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
-            setHasMask(false);
         } catch (error) {
             console.error("Heal Error:", error);
-            alert("Computer Vision healing failed.");
+            alert("Computer Vision healing failed. Mask processing error.");
+            // Pop history if failed so we don't save a corrupted state
+            setHistory(prev => prev.slice(0, -1)); 
         }
     };
 
     const applyStamp = () => {
         if (!stampImg) return;
-        const ctx = baseCanvasRef.current.getContext('2d');
+        saveState();
         
-        // This is the Magic Blend. "Multiply" drops pure white backgrounds completely.
+        const ctx = baseCanvasRef.current.getContext('2d');
         ctx.globalCompositeOperation = blendMode; 
         ctx.drawImage(stampImg, stampPos.x, stampPos.y);
         ctx.globalCompositeOperation = 'source-over'; 
@@ -250,7 +309,8 @@ export default function ImageEditor() {
 
     const applyCrop = () => {
         if (!cropRect || cropRect.w === 0) return;
-        
+        saveState();
+
         const x = cropRect.w < 0 ? cropRect.x + cropRect.w : cropRect.x;
         const y = cropRect.h < 0 ? cropRect.y + cropRect.h : cropRect.y;
         const w = Math.abs(cropRect.w);
@@ -293,6 +353,20 @@ export default function ImageEditor() {
                     <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back</a>
                 </Link>
                 <h2>Advanced Image Studio</h2>
+                
+                {imageLoaded && (
+                    <div className={styles.topActions}>
+                        <button className={styles.iconBtn} onClick={undo} disabled={history.length === 0} title="Undo (Ctrl+Z)">
+                            <span className="material-icons-round">undo</span>
+                        </button>
+                        <div className={styles.zoomControls}>
+                            <button onClick={() => setZoom(prev => Math.max(0.2, prev - 0.2))}><span className="material-icons-round">remove</span></button>
+                            <span>{Math.round(zoom * 100)}%</span>
+                            <button onClick={() => setZoom(prev => Math.min(5, prev + 0.2))}><span className="material-icons-round">add</span></button>
+                            <button onClick={() => { setZoom(1); setPan({x:0, y:0}); }} title="Reset View"><span className="material-icons-round">fit_screen</span></button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             <div className={styles.mainGrid}>
@@ -317,13 +391,6 @@ export default function ImageEditor() {
                                     <span className="material-icons-round">pan_tool</span> View & Pan
                                 </button>
                                 
-                                <button className={`${styles.toolBtn} ${activeTool === 'crop' ? styles.activeTool : ''}`} onClick={() => setActiveTool('crop')}>
-                                    <span className="material-icons-round">crop</span> Crop Document
-                                </button>
-                                {activeTool === 'crop' && cropRect && (
-                                    <button className={styles.actionBtn} onClick={applyCrop}>Slice & Apply Crop</button>
-                                )}
-
                                 <button className={`${styles.toolBtn} ${activeTool === 'heal' ? styles.activeTool : ''}`} onClick={() => setActiveTool('heal')}>
                                     <span className="material-icons-round">healing</span> AI Spot Heal
                                 </button>
@@ -333,11 +400,15 @@ export default function ImageEditor() {
                                             <span>Brush Size: {brushSize}px</span>
                                             <input type="range" min="10" max="150" value={brushSize} onChange={(e) => setBrushSize(parseInt(e.target.value))} />
                                         </div>
-                                        <button className={styles.actionBtn} onClick={applyHeal} disabled={!hasMask || !isCvReady}>
-                                            {isCvReady ? 'Weave Texture (Heal)' : 'Loading AI...'}
-                                        </button>
-                                        <button className={styles.ghostBtn} onClick={() => { interactionCanvasRef.current.getContext('2d').clearRect(0,0,interactionCanvasRef.current.width,interactionCanvasRef.current.height); setHasMask(false); }}>Clear Brush</button>
+                                        <p className={styles.hintText}>Click and drag over a smudge to instantly heal it.</p>
                                     </div>
+                                )}
+
+                                <button className={`${styles.toolBtn} ${activeTool === 'crop' ? styles.activeTool : ''}`} onClick={() => setActiveTool('crop')}>
+                                    <span className="material-icons-round">crop</span> Crop Document
+                                </button>
+                                {activeTool === 'crop' && cropRect && (
+                                    <button className={styles.actionBtn} onClick={applyCrop}>Slice & Apply Crop</button>
                                 )}
 
                                 <button className={`${styles.toolBtn} ${activeTool === 'stamp' ? styles.activeTool : ''}`} onClick={() => document.getElementById('stampUpload').click()}>
@@ -370,20 +441,30 @@ export default function ImageEditor() {
                 </div>
 
                 {/* RIGHT PANEL: Workspace */}
-                <div className={styles.panelRight}>
-                    <div className={styles.workspace} ref={containerRef}>
+                <div 
+                    className={styles.panelRight} 
+                    ref={containerRef}
+                    onWheel={handleWheel}
+                    style={{ cursor: isPanning || activeTool === 'pan' ? 'grab' : 'default' }}
+                >
+                    <div className={styles.workspace}>
                         {!imageLoaded ? (
                             <div className={styles.emptyState}>
                                 <span className="material-icons-round">image</span>
                                 <p>Upload a document to start professional editing.</p>
                             </div>
                         ) : (
-                            <div className={styles.canvasContainer}>
+                            <div 
+                                className={styles.canvasContainer}
+                                style={{ 
+                                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                                    transformOrigin: 'center center',
+                                    transition: isPanning ? 'none' : 'transform 0.1s ease-out'
+                                }}
+                            >
                                 
-                                {/* 1. Base Image Layer */}
                                 <canvas ref={baseCanvasRef} className={styles.baseCanvas} />
                                 
-                                {/* 2. Floating Stamp Layer */}
                                 {stampImg && activeTool === 'stamp' && (
                                     <img 
                                         src={stampImg.src} 
@@ -395,17 +476,16 @@ export default function ImageEditor() {
                                             width: `${(stampImg.width / baseCanvasRef.current.width) * 100}%`,
                                             pointerEvents: 'none',
                                             mixBlendMode: blendMode, 
-                                            boxShadow: '0 0 0 2px #007aff border-box'
+                                            boxShadow: `0 0 0 ${2 / zoom}px #007aff border-box`
                                         }}
                                     />
                                 )}
 
-                                {/* 3. Interaction Overlay (Drawing Mask or Crop Box) */}
                                 <canvas 
                                     ref={interactionCanvasRef} 
                                     className={styles.interactionCanvas}
                                     style={{ 
-                                        cursor: activeTool === 'pan' ? 'grab' : 
+                                        cursor: isPanning || activeTool === 'pan' ? 'grabbing' : 
                                                 activeTool === 'crop' ? 'crosshair' : 
                                                 activeTool === 'heal' ? 'none' : 'crosshair' 
                                     }}
@@ -415,8 +495,7 @@ export default function ImageEditor() {
                                     onMouseLeave={handleMouseUp}
                                 />
 
-                                {/* 4. Live Brush Cursor for Healing */}
-                                {activeTool === 'heal' && mousePos && (
+                                {activeTool === 'heal' && mousePos && !isPanning && (
                                     <div 
                                         style={{
                                             position: 'absolute',
@@ -426,7 +505,7 @@ export default function ImageEditor() {
                                             height: brushSize * (interactionCanvasRef.current.getBoundingClientRect().height / interactionCanvasRef.current.height),
                                             transform: 'translate(-50%, -50%)',
                                             borderRadius: '50%',
-                                            border: '2px solid #ef4444',
+                                            border: `${2 / zoom}px solid #ef4444`,
                                             backgroundColor: 'rgba(239, 68, 68, 0.2)',
                                             pointerEvents: 'none',
                                             zIndex: 20
