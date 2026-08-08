@@ -1,44 +1,72 @@
+// components/RateConParser.js
 import * as pdfjsLib from 'pdfjs-dist';
 import Tesseract from 'tesseract.js';
 
+// Define workerSrc for PDF.js - crucial for Vercel deployment stability
 if (typeof window !== "undefined") {
-    // Standard PDF.js worker setup
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 }
 
 class EnterpriseRateConEngine {
-    // --- Existing Single Parse Logic (Mental refactor to distinguish) ---
-    async parseSingle(file) {
-        const text = await this.extractText(file);
-        return await this.callSingleApi(text);
+    constructor() {
+        this.fullText = "";
     }
 
-    // --- NEW: BATCH PROCESSING LOGIC ---
+    // ==========================================
+    // EXISTING SINGLE PARSE (Mental Refactor)
+    // ==========================================
+    async parse(file) {
+        this.fullText = "";
+        // Extract text locally from standard layer or OCR
+        const extractedText = await this.extractTextLocally(file);
+        // Transmit to secure SINGLE AI endpoint
+        return await this.callSecureAIEngineSingle(extractedText);
+    }
+
+    // ==========================================
+    // NEW BATCH PARSE (Mental Refactor)
+    // ==========================================
     async parseBatch(files) {
-        let combinedOcrText = "";
-
-        console.log(`[BatchParser] Starting local text extraction for ${files.length} files...`);
-
+        console.log(`[EnterpriseEngine] Initiating text extraction for batch of ${files.length} documents locally...`);
+        
         // 1. Extract text locally from ALL files sequentially to avoid browser crash
+        const textResults = [];
         for (const file of files) {
             try {
-                const text = await this.extractText(file);
-                // User's API delimiter: "=== START PDF: [filename] ==="
-                combinedOcrText += `\n\n=== START PDF: ${file.name} ===\n`;
-                combinedOcrText += text;
+                const text = await this.extractTextLocally(file);
+                // User's delimiter required by API: "=== START PDF: [filename] ==="
+                textResults.push(`\n\n=== START PDF: ${file.name} ===\n${text}`);
             } catch (err) {
-                console.error(`Error extracting text from ${file.name}:`, err);
-                combinedOcrText += `\n\n=== START PDF: ${file.name} ===\nError extracting text.`;
+                console.error(`Failed to extract text from ${file.name}:`, err);
+                textResults.push(`\n\n=== START PDF: ${file.name} ===\n[Extraction Error]`);
             }
         }
 
-        // 2. Send ONE giant combined payload to Gemini 1.5 Flash batch endpoint
-        console.log(`[BatchParser] Sending combined text (${(combinedOcrText.length / 1024).toFixed(1)} KB) to Gemini...`);
-        return await this.callBatchApi(combinedOcrText);
+        const combinedPayload = textResults.join("");
+        console.log(`[EnterpriseEngine] Transmitting concatenated payload (${(combinedPayload.length / 1024).toFixed(1)} KB) to secure Gemini batch endpoint...`);
+
+        // 2. ONE request transmitting concatenated payload to secure backend BATCH API
+        const parsedBatchJsonArray = await this.callSecureAIEngineBatch(combinedPayload);
+
+        // 3. Map batch output back to specific state structure required by single view
+        return parsedBatchJsonArray.map(rawLoad => ({
+            fileName: rawLoad.fileName, // required map
+            
+            // Map AI output keys back to state keys used by form
+            pickupDate: rawLoad.puDate || "",
+            pickupTime: rawLoad.puTime || "",
+            pickupAddress: rawLoad.fromLocation || "", 
+            drops: rawLoad.drops && rawLoad.drops.length > 0
+                ? rawLoad.drops.map(d => ({id: Date.now() + Math.random(), date: d.date || "", time: d.time || "", address: d.address || ""}))
+                : [{id: Date.now(), date: "", time: "", address: ""}],
+            commodity: "", // Batch API prompt does not extract commodity
+            puNumber: rawLoad.brokerLoad || "",
+            temp: rawLoad.temp || ""
+        }));
     }
 
-    // --- Generic text extraction logic (Digital + OCR Fallback) ---
-    async extractText(file) {
+    // --- SHARED: Standard layer text + Tesseract OCR fallback ---
+    async extractTextLocally(file) {
         try {
             const arrayBuffer = await file.arrayBuffer();
             const data = new Uint8Array(arrayBuffer);
@@ -47,14 +75,13 @@ class EnterpriseRateConEngine {
             let allLines = [];
             let isDigitalText = false;
             
-            //PASS 1: Digital layer
+            // PASS 1: Attempt standard digital text extraction
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
                 const textContent = await page.getTextContent();
                 
                 if (textContent.items.length > 30) isDigitalText = true;
 
-                // Simple layout sorting
                 textContent.items.sort((a, b) => {
                     if (Math.abs(b.transform[5] - a.transform[5]) > 4) return b.transform[5] - a.transform[5];
                     return a.transform[4] - b.transform[4];
@@ -67,23 +94,23 @@ class EnterpriseRateConEngine {
                         allLines.push(currentLine.trim());
                         currentLine = "";
                     }
-                    currentLine += item.str + " "; 
+                    currentLine += item.str + " | "; // Using pipe for column distinction
                     lastY = item.transform[5];
                 });
                 if (currentLine) allLines.push(currentLine.trim());
             }
 
-            //PASS 2: Tesseract OCR Fallback
+            // PASS 2: TRUE OCR Fallback if scanned/ faxed image
             if (!isDigitalText) {
-                console.log(`[Parser] No digital text in ${file.name}, starting OCR...`);
+                console.warn(`[EnterpriseEngine] No text layer in ${file.name}. Initializing Tesseract.js Deep OCR...`);
                 allLines = await this.performTrueOCR(pdf);
             }
 
             return allLines.filter(line => line.trim().length > 0).join("\n");
             
         } catch (error) {
-            console.error(`Error processing ${file.name}:`, error);
-            return `ERROR PROCESSING FILE ${file.name}`;
+            console.error(`Local extraction failed for ${file.name}:`, error);
+            return `ERROR PROCESSING FILE: ${file.name}`;
         }
     }
 
@@ -96,53 +123,41 @@ class EnterpriseRateConEngine {
             const ctx = canvas.getContext("2d");
             canvas.height = viewport.height;
             canvas.width = viewport.width;
+
             await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-            const { data: { text } } = await Tesseract.recognize(canvas, 'eng');
+            const { data: { text } } = await Tesseract.recognize(canvas, 'eng', {
+                logger: m => {} // quiet logger for performance
+            });
+
             const lines = text.split('\n').map(line => line.trim());
             ocrLines.push(...lines);
         }
         return ocrLines;
     }
 
-    // --- API BRIDGES ---
-    async callSingleApi(ocrText) {
+    // --- SECURE BACKEND BRIDGES ---
+    async callSecureAIEngineSingle(ocrText) {
         const response = await fetch('/api/parse-ai', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ocrText })
         });
-        if (!response.ok) throw new Error("Single AI API failed.");
+        if (!response.ok) throw new Error("SINGLE_AI_FAILURE");
         return await response.json();
     }
 
-    async callBatchApi(combinedOcrText) {
+    async callSecureAIEngineBatch(combinedOcrText) {
         const response = await fetch('/api/parse-batch-ai', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ combinedOcrText })
         });
         if (!response.ok) {
-            const errBody = await response.json();
-            throw new Error(errBody.error || "Batch AI API failed.");
+            const errJson = await response.json();
+            throw new Error(errJson.error || "BATCH_AI_FAILURE");
         }
-        
-        // Gemini returns the JSON array defined in user's prompt
-        const batchResults = await response.json();
-
-        // Map results to fit the frontend state structure required for single viewing
-        return batchResults.map(rawLoad => ({
-            fileName: rawLoad.fileName, // critical map
-            
-            // Map batch structure to main form structure
-            pickupDate: rawLoad.puDate,
-            pickupTime: rawLoad.puTime,
-            pickupAddress: rawLoad.fromLocation, 
-            drops: rawLoad.drops || [],
-            commodity: "", // Batch prompt didn't ask for commodity
-            puNumber: rawLoad.brokerLoad,
-            temp: rawLoad.temp
-        }));
+        return await response.json();
     }
 }
 
