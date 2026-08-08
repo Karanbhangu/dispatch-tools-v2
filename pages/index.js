@@ -3,42 +3,60 @@ import Head from 'next/head';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import EnterpriseRateConEngine from '../components/RateConParser';
-// Assuming your css file is named HomeStudio.module.css
-import styles from '../styles/HomeStudio.module.css'; 
+import styles from '../styles/Home.module.css';
 
-const createDefaultLoad = () => ({
-    id: `load_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    pdfFile: null,
-    pdfUrl: null,
-    pickupDate: "",
-    pickupTime: "",
-    pickupAddress: "",
-    drops: [{ id: Date.now(), date: "", time: "", address: "" }],
-    commodity: "",
-    puNumber: "",
-    temp: "",
-    output: ""
-});
+// Helper to generate text for batch loads dynamically
+const generateBatchText = (load, checkIn, route) => {
+    let res = `Pickup: ${load.pickupDate || ""} @ ${(load.pickupTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || ""}\n\n\n`;
+    if ((load.commodity || "").trim() !== "") res += `COMMODITY: ${load.commodity.trim().toUpperCase()}\n`;
+    res += `PU# ${load.puNumber || ""}\n`;
+    if ((load.temp || "").toUpperCase() !== "DRY" && load.temp) res += `TEMP: ${(load.temp || "").toUpperCase()}\n`;
+    res += `\n\n`;
+
+    const drops = load.drops && load.drops.length > 0 ? load.drops : [{ date: "", time: "", address: "" }];
+    drops.forEach((drop, index) => {
+        const dropLabel = drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
+        res += `${dropLabel}: ${drop.date || ""} @ ${(drop.time || "").toUpperCase()}\n\nAddress:\n${drop.address || ""}\n\n`;
+    });
+
+    if (checkIn) res += `*CHECK IN: ${checkIn.toUpperCase()}*\n\n`;
+    if (route) res += `*ROUTE: USE ${route.toUpperCase()}*\n\n`;
+    res += `*NOTE : USE LOAD LOCKS*\n\n`;
+    res += `First Need trailer picture with open doors, then put seal on the trailer and send picture after pick up or there will be $1000 fine\n\n`;
+    res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
+    return res;
+};
 
 export default function LoadDispatchPro() {
+    // --- MODE STATE ---
     const [isBatchMode, setIsBatchMode] = useState(false);
 
-    // --- State Array: Zero floating state residue ---
-    const [loads, setLoads] = useState([createDefaultLoad()]);
-    const [activeIndex, setActiveIndex] = useState(0);
-    const activeLoad = loads[activeIndex] || createDefaultLoad();
-
-    // --- Global Data (shared across tabs) ---
+    // --- ORIGINAL FORM STATE ---
+    const [pickupDate, setPickupDate] = useState("");
+    const [pickupTime, setPickupTime] = useState("");
+    const [pickupAddress, setPickupAddress] = useState("");
+    const [drops, setDrops] = useState([{ id: Date.now(), date: "", time: "", address: "" }]);
+    const [commodity, setCommodity] = useState("");
+    const [puNumber, setPuNumber] = useState("");
+    const [temp, setTemp] = useState("");
+    
+    // --- APP DATA ---
     const [checkInLocs, setCheckInLocs] = useState([]);
     const [selectedCheckIn, setSelectedCheckIn] = useState("");
     const [routes, setRoutes] = useState([]);
     const [selectedRoute, setSelectedRoute] = useState("");
+    const [output, setOutput] = useState("");
     const [savedFormats, setSavedFormats] = useState([]);
     
-    // --- UI/AI Modal State ---
+    // --- AI / SPLIT SCREEN STATE ---
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+    const [pdfUrl, setPdfUrl] = useState(null);
     const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
+
+    // --- BATCH RESULTS STATE ---
+    const [batchResults, setBatchResults] = useState([]);
+    const [isBatchProcessing, setIsBatchProcessing] = useState(false);
     
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
@@ -49,154 +67,121 @@ export default function LoadDispatchPro() {
             setRoutes(JSON.parse(localStorage.getItem('saved_rts')) || []);
             setSavedFormats(JSON.parse(localStorage.getItem("saved_dispatch_formats")) || []);
         } catch (error) {
-            console.error("Local storage sync error.");
+            console.error("Failed to parse local storage data.");
         }
     }, []);
 
-    const updateActiveLoad = (updates) => {
-        setLoads(prev => prev.map((load, i) => i === activeIndex ? { ...load, ...updates } : load));
-    };
-
     // ==========================================
-    // TRUE BATCH AI PARSER (ONE PAYLOAD Flow)
+    // PDF UPLOAD HANDLERS
     // ==========================================
-    const handlePdfUploadBatch = async (files) => {
-        const fileArray = Array.from(files).filter(file => file.type === "application/pdf");
-        if (!fileArray.length) {
-            toast.error("Please provide valid PDFs.");
-            return;
-        }
-
-        setIsAiModalOpen(true);
-        setAiState("analyzing");
-        
-        let currentLoads = [...loads];
-        // Where to start appending parsed forms
-        let startIndex = currentLoads[0].pickupAddress === "" && !currentLoads[0].pdfUrl && currentLoads.length === 1 ? 0 : currentLoads.length;
-        if (startIndex === 0) currentLoads = [];
-
-        try {
-            // SINGLE mapped request to the secure backend BATCH API
-            const batchResults = await EnterpriseRateConEngine.parseBatch(fileArray);
-
-            fileArray.forEach((file, index) => {
-                const fileUrl = URL.createObjectURL(file);
-                let newLoad = createDefaultLoad();
-                newLoad.pdfFile = file;
-                newLoad.pdfUrl = fileUrl;
-
-                const parsedData = batchResults[index] || {};
-
-                newLoad = {
-                    ...newLoad,
-                    pickupDate: parsedData.pickupDate || "",
-                    pickupTime: parsedData.pickupTime || "",
-                    pickupAddress: parsedData.pickupAddress || "",
-                    drops: parsedData.drops?.length > 0 ? parsedData.drops : newLoad.drops,
-                    commodity: parsedData.commodity || "",
-                    puNumber: parsedData.puNumber || "",
-                    temp: parsedData.temp || ""
-                };
-                
-                currentLoads.push(newLoad);
-            });
-
-            if (currentLoads.length === 0) currentLoads.push(createDefaultLoad());
-
-            setLoads(currentLoads);
-            setActiveIndex(startIndex);
-            toast.success(`${fileArray.length} Rate Con(s) Scanned via ONE secure request!`);
-
-        } catch (error) {
-            console.error("Batch Failure:", error);
-            toast.error("Batch payload processing failure.");
-        }
-        
-        setAiState("idle");
-        setIsAiModalOpen(false);
-    };
-
-    // SINGLE PDF upload (original flow)
     const handlePdfUploadSingle = async (file) => {
-        if (!file || file.type !== "application/pdf") return;
-        setAiState("reading");
+        if (!file || file.type !== "application/pdf") { toast.error("Please upload a valid PDF."); return; }
+
+        setAiState("analyzing");
         try {
             const parsedData = await EnterpriseRateConEngine.parse(file);
-            updateActiveLoad({
-                pdfFile: file,
-                pdfUrl: URL.createObjectURL(file),
-                pickupDate: parsedData.pickupDate || "",
-                pickupTime: parsedData.pickupTime || "",
-                pickupAddress: parsedData.pickupAddress || "",
-                drops: parsedData.drops || activeLoad.drops,
-                commodity: parsedData.commodity || "",
-                puNumber: parsedData.puNumber || "",
-                temp: parsedData.temp || ""
-            });
+
+            setPickupDate(parsedData.pickupDate || "");
+            setPickupTime(parsedData.pickupTime || "");
+            setPickupAddress(parsedData.pickupAddress || "");
+            if (parsedData.drops && parsedData.drops.length > 0) setDrops(parsedData.drops);
+            setCommodity(parsedData.commodity || "");
+            setPuNumber(parsedData.puNumber || "");
+            setTemp(parsedData.temp || "");
+
+            const fileUrl = URL.createObjectURL(file);
+            setPdfUrl(fileUrl);
             setIsAiModalOpen(false);
+            setAiState("idle");
             toast.success("Rate Con Scanned! Verify details.");
-        } catch (err) { toast.error("OCR Extraction failed."); }
+
+        } catch (error) {
+            toast.error("Failed to parse document. You can still fill it manually.");
+            setAiState("idle");
+        }
+    };
+
+    const handlePdfUploadBatch = async (files) => {
+        const fileArray = Array.from(files).filter(f => f.type === 'application/pdf');
+        if (fileArray.length < 1) { toast.error("Please provide valid PDFs."); return; }
+
+        setIsAiModalOpen(false); // Close modal, show progress in the workspace
+        setIsBatchProcessing(true);
+        setBatchResults([]);
+
+        try {
+            // One call to the API
+            const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray);
+
+            // Generate dispatch text for each parsed load using global check-in/route
+            const finalResults = parsedArray.map((item, index) => ({
+                fileName: fileArray[index]?.name || `Document_${index+1}.pdf`,
+                data: item,
+                dispatchText: generateBatchText(item, selectedCheckIn, selectedRoute)
+            }));
+
+            setBatchResults(finalResults);
+            toast.success(`Batch processed ${finalResults.length} loads successfully!`);
+
+        } catch (err) {
+            toast.error("Batch processing failed.");
+        } finally {
+            setIsBatchProcessing(false);
+        }
+    };
+
+    // Keep batch texts updated if user changes Global Route/CheckIn
+    useEffect(() => {
+        if (batchResults.length > 0) {
+            setBatchResults(prev => prev.map(res => ({
+                ...res,
+                dispatchText: generateBatchText(res.data, selectedCheckIn, selectedRoute)
+            })));
+        }
+    }, [selectedCheckIn, selectedRoute]);
+
+    const closeSplitScreen = () => {
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        setPdfUrl(null);
         setAiState("idle");
     };
 
     // ==========================================
-    // TABS MANAGEMENT (NO Conflict Layout)
+    // STANDARD LOGIC
     // ==========================================
-    const addBlankTab = () => {
-        setLoads(prev => [...prev, createDefaultLoad()]);
-        setActiveIndex(loads.length);
-    };
+    const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
+    const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
+    const updateDrop = (id, field, value) => setDrops(drops.map(drop => drop.id === id ? { ...drop, [field]: value } : drop));
 
-    const removeTab = (index) => {
-        if (loads.length === 1) return;
-        let newLoads = [...loads];
-        if (newLoads[index].pdfUrl) URL.revokeObjectURL(newLoads[index].pdfUrl);
-        newLoads.splice(index, 1);
-        setLoads(newLoads);
-        if (activeIndex >= newLoads.length) setActiveIndex(Math.max(0, newLoads.length - 1));
-        else if (activeIndex === index) setActiveIndex(Math.max(0, index - 1));
-    };
-
-    const closeSplitScreen = () => {
-        if (activeLoad.pdfUrl) URL.revokeObjectURL(activeLoad.pdfUrl);
-        updateActiveLoad({ pdfUrl: null, pdfFile: null });
-    };
-
-    // ==========================================
-    // ACTIVE FORM LOGIC
-    // ==========================================
-    const addDrop = () => {
-        updateActiveLoad({ drops: [...activeLoad.drops, { id: Date.now(), date: "", time: "", address: "" }] });
-    };
-    
-    const removeDrop = (idToRemove) => {
-        updateActiveLoad({ drops: activeLoad.drops.filter(drop => drop.id !== idToRemove) });
-    };
-    
-    const updateDrop = (id, field, value) => {
-        updateActiveLoad({ drops: activeLoad.drops.map(drop => drop.id === id ? { ...drop, [field]: value } : drop) });
-    };
-
-    const handleAddGlobalOption = (key, setFunc) => {
-        const val = window.prompt(`Enter new location/route:`)?.toUpperCase();
+    const handleAddLoc = () => {
+        const val = window.prompt("Enter new location:")?.toUpperCase();
         if (val) {
-            let items = JSON.parse(localStorage.getItem(key)) || [];
+            let items = [...checkInLocs];
             if (!items.includes(val)) items.push(val);
-            localStorage.setItem(key, JSON.stringify(items));
-            setFunc(items);
-            toast.success("Option Saved Globally!");
+            localStorage.setItem('saved_locs', JSON.stringify(items));
+            setCheckInLocs(items); setSelectedCheckIn(val); toast.success("Location Saved!");
         }
     };
 
-    const generateDispatchText = () => {
-        let res = `Pickup: ${activeLoad.pickupDate} @ ${activeLoad.pickupTime.toUpperCase()}\n\nAddress:\n${activeLoad.pickupAddress}\n\n\n`;
-        if (activeLoad.commodity.trim() !== "") res += `COMMODITY: ${activeLoad.commodity.trim().toUpperCase()}\n`;
-        res += `PU# ${activeLoad.puNumber}\n`;
-        if (activeLoad.temp.toUpperCase() !== "DRY") res += `TEMP: ${activeLoad.temp.toUpperCase()}\n`;
+    const handleAddRoute = () => {
+        const val = window.prompt("Enter new route:")?.toUpperCase();
+        if (val) {
+            let items = [...routes];
+            if (!items.includes(val)) items.push(val);
+            localStorage.setItem('saved_rts', JSON.stringify(items));
+            setRoutes(items); setSelectedRoute(val); toast.success("Route Saved!");
+        }
+    };
+
+    const generateDispatch = () => {
+        let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
+        if (commodity.trim() !== "") res += `COMMODITY: ${commodity.trim().toUpperCase()}\n`;
+        res += `PU# ${puNumber}\n`;
+        if (temp.toUpperCase() !== "DRY") res += `TEMP: ${temp.toUpperCase()}\n`;
         res += `\n\n`;
 
-        activeLoad.drops.forEach((drop, index) => {
-            const dropLabel = activeLoad.drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
+        drops.forEach((drop, index) => {
+            const dropLabel = drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
             res += `${dropLabel}: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
         });
 
@@ -206,34 +191,42 @@ export default function LoadDispatchPro() {
         res += `First Need trailer picture with open doors, then put seal on the trailer and send picture after pick up or there will be $1000 fine\n\n`;
         res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
 
-        updateActiveLoad({ output: res });
+        setOutput(res);
         setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     };
 
     const copyOutput = () => {
-        if (!activeLoad.output) return;
-        navigator.clipboard.writeText(activeLoad.output).then(() => toast.success("Dispatch copied!"));
+        if (!output) return;
+        navigator.clipboard.writeText(output).then(() => toast.success("Dispatch copied to clipboard!"));
+    };
+
+    const copyBatchAll = () => {
+        if (batchResults.length === 0) return;
+        const allText = batchResults.map((r, i) => `=== LOAD ${i+1} (${r.fileName}) ===\n${r.dispatchText}`).join("\n\n========================================\n\n");
+        navigator.clipboard.writeText(allText).then(() => toast.success(`Copied ${batchResults.length} dispatches!`));
+    };
+
+    const copyBatchSingle = (text) => {
+        navigator.clipboard.writeText(text).then(() => toast.success("Dispatch copied!"));
     };
 
     const resetForm = () => {
-        if (window.confirm("Clear all data for this tab?")) {
-            updateActiveLoad({
-                pickupDate: "", pickupTime: "", pickupAddress: "",
-                drops: [{ id: Date.now(), date: "", time: "", address: "" }],
-                commodity: "", puNumber: "", temp: "", output: ""
-            });
+        if (window.confirm("Clear all form data?")) {
+            setPickupDate(""); setPickupTime(""); setPickupAddress("");
+            setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
+            setCommodity(""); setPuNumber(""); setTemp("");
+            setSelectedCheckIn(""); setSelectedRoute("");
+            setOutput("");
+            setBatchResults([]);
+            closeSplitScreen();
         }
     };
 
-    // Format Logic - Updates just the active tab
     const saveFormat = () => {
-        const formatName = window.prompt("Dispatch Format Name:");
+        const formatName = window.prompt("Enter Dispatch Format Name:");
         if (!formatName) return;
-        const dropsData = activeLoad.drops.map(d => ({ dropAddress: d.address }));
-        const data = { 
-            name: formatName, pickupAddress: activeLoad.pickupAddress, drops: dropsData, 
-            dropAddress: activeLoad.drops[0]?.address || "", commodity: activeLoad.commodity, temp: activeLoad.temp, 
-        };
+        const dropsData = drops.map(d => ({ dropAddress: d.address }));
+        const data = { name: formatName, pickupAddress, drops: dropsData, dropAddress: drops[0]?.address || "", commodity, temp, checkIn: selectedCheckIn, route: selectedRoute };
         let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
         localFormats.push(data);
         localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
@@ -241,195 +234,334 @@ export default function LoadDispatchPro() {
         const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
         const a = document.createElement("a");
         const url = URL.createObjectURL(blob);
-        a.href = url; a.download = `${formatName.replace(/\s+/g, '_')}_dispatch.txt`; a.click();
+        a.href = url; a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success("Format saved!");
+        toast.success("Format saved successfully!");
     };
 
     const applyFormat = (data) => {
-        // Updates active form array state - no residue
-        updateActiveLoad({
-            pickupAddress: data.pickupAddress || "",
-            commodity: data.commodity || "",
-            temp: data.temp || "",
-            drops: data.drops && data.drops.length > 0 
-                ? data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" }))
-                : data.dropAddress ? [{ id: Date.now(), date: "", time: "", address: data.dropAddress }] : [{ id: Date.now(), date: "", time: "", address: "" }],
-        });
-        toast.success(`Loaded format: ${data.name}`);
+        setPickupAddress(data.pickupAddress || ""); setCommodity(data.commodity || ""); setTemp(data.temp || "");
+        if (data.drops && data.drops.length > 0) setDrops(data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" })));
+        else if (data.dropAddress) setDrops([{ id: Date.now(), date: "", time: "", address: data.dropAddress }]);
+        else setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
+        if (data.checkIn) { if (!checkInLocs.includes(data.checkIn)) { const newLocs = [...checkInLocs, data.checkIn]; setCheckInLocs(newLocs); localStorage.setItem('saved_locs', JSON.stringify(newLocs)); } setSelectedCheckIn(data.checkIn); }
+        if (data.route) { if (!routes.includes(data.route)) { const newRoutes = [...routes, data.route]; setRoutes(newRoutes); localStorage.setItem('saved_rts', JSON.stringify(newRoutes)); } setSelectedRoute(data.route); }
+        toast.success(`Loaded format: ${data.name || 'File'}`);
     };
 
     const deleteFormat = (e, index) => {
         e.stopPropagation();
-        const formatName = savedFormats[index].name;
-        if (window.confirm(`Delete "${formatName}" shortcut?`)) {
-            const updated = [...savedFormats]; 
-            updated.splice(index, 1);
-            setSavedFormats(updated); 
-            localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
+        if (window.confirm(`Delete shortcut?`)) {
+            const updated = [...savedFormats]; updated.splice(index, 1);
+            setSavedFormats(updated); localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
             toast.success("Format deleted");
         }
     };
 
+    const handleFormatUpload = (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { toast.error("Invalid format file"); } };
+        reader.readAsText(file); e.target.value = null; 
+    };
+
     return (
-        <div className={styles.appStudioWrapper}>
-            <Head><title>Dispatch Generator Studio | Dispatch Pro</title></Head>
+        <>
+        <Head>
+            <title>Load Dispatch | Dispatch Pro</title>
+        </Head>
 
-            {/* AI MODAL */}
-            <AnimatePresence>
-                {isAiModalOpen && (
-                    <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
-                        <motion.div className={styles.aiModal} onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}>
-                            <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}><span className="material-icons-round">close</span></button>
-                            
-                            <div className={styles.aiModalHeader}>
-                                <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
-                                <h2>Smart Batch Extraction</h2>
-                                <p>Provide Rate Cons (PDFs). ONE payload securely parsed to prevent rate limits.</p>
-                            </div>
-
-                            {aiState === "idle" && (
-                                <div className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
-                                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)}
-                                    onDrop={(e) => { e.preventDefault(); setIsDragging(false); handlePdfUploadBatch(e.dataTransfer.files); }}
-                                >
-                                    <input type="file" accept="application/pdf" multiple className={styles.hiddenFile} 
-                                        onChange={(e) => handlePdfUploadBatch(e.target.files)} id="pdf-upload"
-                                    />
-                                    <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}><span className="material-icons-round">upload_file</span><h3>Select Multiple PDFs</h3><p>or drag & drop</p></label>
-                                </div>
-                            )}
-
-                            {aiState !== "idle" && (
-                                <div className={styles.aiProcessingState}><div className={styles.scanSpinner}></div><h3 className={styles.aiPulseText}>Mapping context & addresses...</h3><div className={styles.aiTerminal}><div className={styles.laserLine}></div><pre>AGGREGATING OCR PAYLOAD...{"\n"}TRANSMITTING SECURE BATCH REQUEST...{"\n"}LOCATING ZIP CODES...{"\n"}MAPPING DROPS...</pre></div></div>
-                            )}
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            <div className={styles.mainAppWrapper}>
-                {/* STUDIO HEADER */}
-                <div className={styles.studioHeader}>
-                    <div className={styles.pageHeaderGroup}>
-                        <h1 className={styles.pageTitle} style={{margin:0}}><span className={`material-icons-round ${styles.icon}`}>send</span> Dispatch Studio</h1>
+        {/* AI UPLOAD MODAL */}
+        <AnimatePresence>
+            {isAiModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
+                    <motion.div 
+                        className={styles.aiModal} onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                    >
+                        <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}>
+                            <span className="material-icons-round">close</span>
+                        </button>
                         
-                        {/* THE FIXed SLIDER TOGGLE REQUESTED */}
-                        <div className={styles.studioToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
-                            <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
-                                <span className={styles.sliderLabel}>Single</span>
-                                <span className={styles.sliderLabel}>Batch Payload</span>
-                                <div className={styles.sliderThumb}></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* WORKSPACE BENEATH HEADER */}
-                <div className={styles.studioWorkspace}>
-                    
-                    {/* BATCH TABS BAR - Always present, always conflict-free */}
-                    <div className={styles.tabsSidebar}>
-                        <div className={styles.sidebarHeader}>
-                            <h3>Dispatches</h3>
-                            <div style={{ display: 'flex', gap: '8px' }}>
-                                <button className={styles.iconBtnStudio} onClick={addBlankTab} title="New Blank Form"><span className="material-icons-round">note_add</span></button>
-                                {isBatchMode && <label className={styles.iconBtnStudio} title="Upload Multiple PDF Batch"><span className="material-icons-round">upload_file</span><input type="file" accept="application/pdf" multiple onChange={(e) => handlePdfUploadBatch(e.target.files)} style={{display: 'none'}} /></label>}
-                            </div>
+                        <div className={styles.aiModalHeader}>
+                            <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
+                            <h2>{isBatchMode ? "Smart Batch Extraction" : "Smart PDF Extraction"}</h2>
+                            <p>{isBatchMode ? "Upload multiple Rate Cons at once." : "Upload any Rate Confirmation PDF."}</p>
                         </div>
 
-                        <div className={styles.tabsScroller}>
-                            {loads.map((load, index) => (
-                                <div key={load.id} className={`${styles.tabWidget} ${activeIndex === index ? styles.tabWidgetActive : ''}`} onClick={() => setActiveIndex(index)}>
-                                    <span className={styles.tabNumBadge}>{index + 1}</span>
-                                    <div className={styles.tabMeta}><strong>{load.puNumber ? `PU# ${load.puNumber}` : 'New Dispatch'}</strong><span>{load.pickupAddress ? load.pickupAddress.substring(0, 25) + '...' : 'Verify location'}</span></div>
-                                    {loads.length > 1 && <button className={styles.tabWidgetDelete} onClick={(e) => { e.stopPropagation(); removeTab(index); }}><span className="material-icons-round">close</span></button>}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* DYNAMIC FORM PANE (SPLIT SCREEN IF PDF URL EXISTS) */}
-                    <div className={activeLoad?.pdfUrl ? styles.mainContentSplit : styles.mainContentSingle}>
-                        {activeLoad?.pdfUrl && (
-                            <div className={styles.pdfPaneStudio}>
-                                <div className={styles.paneHeaderStudio}><button className={styles.closePdfStudioBtn} onClick={closeSplitScreen} title="Close PDF"><span className="material-icons-round">visibility_off</span> Close PDF</button></div>
-                                <div className={styles.iframeStudioContainer}><iframe src={`${activeLoad.pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.viewerStudioIframe} title="Rate Con" /></div>
+                        {aiState === "idle" && (
+                            <div 
+                                className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
+                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault(); setIsDragging(false);
+                                    if (isBatchMode) handlePdfUploadBatch(e.dataTransfer.files);
+                                    else handlePdfUploadSingle(e.dataTransfer.files[0]);
+                                }}
+                            >
+                                <input 
+                                    type="file" accept="application/pdf" multiple={isBatchMode} className={styles.hiddenFile} 
+                                    onChange={(e) => {
+                                        if (isBatchMode) handlePdfUploadBatch(e.target.files);
+                                        else handlePdfUploadSingle(e.target.files[0]);
+                                    }} id="pdf-upload"
+                                />
+                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
+                                    <span className="material-icons-round">{isBatchMode ? "library_books" : "upload_file"}</span>
+                                    <h3>Drag & Drop Rate Con{isBatchMode ? "s (PDFs)" : " (PDF)"}</h3>
+                                    <p>or click to browse your files</p>
+                                </label>
                             </div>
                         )}
 
-                        <div className={styles.formPaneStudio}>
-                            <div className={styles.formHeaderStudio}>
-                                <h2 style={{ fontSize: '1.1rem', margin: 0 }}>Dispatch Form Data</h2>
-                                {!isBatchMode && !activeLoad.pdfUrl && (
-                                    <label className={styles.studioAutoBtn} title="Auto-fill ONE via PDF OCR">
-                                        <span className="material-icons-round">auto_awesome</span> OCR Auto-Fill
-                                        <input type="file" accept="application/pdf" onChange={(e) => handlePdfUploadSingle(e.target.files[0])} style={{display: 'none'}} />
-                                    </label>
-                                )}
-                            </div>
-
-                            {/* ZERO RESIDUE FORM ROWS - uses array indexing */}
-                            <div className={styles.formStudioRow}>
-                                <div className={styles.formStudioCol}>
-                                    <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">place</span> Pickup Details</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Date</label><input type="text" className={styles.input Studio} placeholder="MM/DD/YYYY" value={activeLoad.pickupDate} onChange={e => updateActiveLoad({pickupDate: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Time Window</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 8AM-2PM" value={activeLoad.pickupTime} onChange={e => updateActiveLoad({pickupTime: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Pickup Address</label><textarea className={styles.input Studio} rows={4} value={activeLoad.pickupAddress} onChange={e => updateActiveLoad({pickupAddress: e.target.value})}></textarea></div>
-                                </div>
-
-                                <div className={styles.formStudioCol}>
-                                    <div className={styles.headerStudioWithBtn}><h2 className={styles.sectionStudioTitle}><span className="material-icons-round">flag</span> Delivery Details</h2><button className={styles.btnStudioInlineAdd} onClick={addDrop} title="Add drop"><span className="material-icons-round">add</span></button></div>
-                                    <div>{activeLoad.drops.map((drop, index) => (
-                                        <div key={drop.id} className={styles.dropStudioItem}>
-                                            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{activeLoad.drops.length > 1 && <button className={styles.removeDropStudioBtn} onClick={() => removeDrop(drop.id)}><span className="material-icons-round">close</span> Remove</button>}</div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Date</label><input type="text" className={styles.input Studio} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} /></div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Time Window</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} /></div>
-                                            <div className={styles.formStudioGroup}><label className={styles.label Studio}>Drop {index + 1} Address</label><textarea className={styles.input Studio} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea></div>
-                                        </div>
-                                    ))}</div>
+                        {aiState !== "idle" && (
+                            <div className={styles.aiProcessingState}>
+                                <div className={styles.scanSpinner}></div>
+                                <h3 className={styles.aiPulseText}>Analyzing Context...</h3>
+                                <div className={styles.aiTerminal}>
+                                    <div className={styles.laserLine}></div>
+                                    <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING ZIP CODES & ADDRESSES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
                                 </div>
                             </div>
+                        )}
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
 
-                            <div className={styles.formStudioRow}>
-                                <div className={styles.formStudioCol}>
-                                    <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">inventory_2</span> Load Specs</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Commodity</label><input type="text" className={styles.input Studio} value={activeLoad.commodity} onChange={e => updateActiveLoad({commodity: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>PU#</label><input type="text" className={styles.input Studio} value={activeLoad.puNumber} onChange={e => updateActiveLoad({puNumber: e.target.value})} /></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Temperature</label><input type="text" className={`${styles.input Studio} ${styles.uppercase Studio}`} placeholder="e.g. 34F or DRY" value={activeLoad.temp} onChange={e => updateActiveLoad({temp: e.target.value})} /></div>
-                                </div>
-                                <div className={styles.formStudioCol}>
-                                    <h2 className={styles.sectionStudioTitle}><span className="material-icons-round">info</span> Global Settings</h2>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Check In Location</label><div className={styles.dropdownStudioContainer}><select className={styles.input Studio} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}><option value="">Select Location</option>{checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_locs', setCheckInLocs)}><span className="material-icons-round">add</span></button></div></div>
-                                    <div className={styles.formStudioGroup}><label className={styles.label Studio}>Route Setup</label><div className={styles.dropdownStudioContainer}><select className={styles.input Studio} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}><option value="">Select Route</option>{routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}</select><button className={styles.btnStudioAddOption} onClick={() => handleAddGlobalOption('saved_rts', setRoutes)}><span className="material-icons-round">add</span></button></div></div>
-                                </div>
-                            </div>
-
-                            <div className={styles.studioButtonGroup}>
-                                <button className={`${styles.mainStudioBtn} ${styles.generateStudioBtn}`} onClick={generateDispatchText}><span className="material-icons-round">bolt</span> Generate</button>
-                                <button className={`${styles.mainStudioBtn} ${styles.copyStudioBtn}`} onClick={copyOutput} disabled={!activeLoad.output}><span className="material-icons-round">content_copy</span> Copy</button>
-                                <button className={`${styles.mainStudioBtn} ${styles.saveStudioFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save format.txt</button>
-                                <button className={`${styles.mainStudioBtn} ${styles.loadStudioFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load format.txt</button>
-                                <button className={`${styles.mainStudioBtn} ${styles.resetStudioBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear</button>
-                                <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={(e) => {
-                                    const file = e.target.files[0]; 
-                                    if (!file) return;
-                                    const reader = new FileReader();
-                                    reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { toast.error("Invalid format file."); } };
-                                    reader.readAsText(file); 
-                                    e.target.value = null; 
-                                }} />
-                            </div>
-
-                            {activeLoad.output && (
-                                <div ref={outputRef} className={styles.outputStudioContainer}>
-                                    <div className={styles.outputStudio}>{activeLoad.output}</div>
-                                </div>
-                            )}
+        {/* YOUR EXACT ORIGINAL DYNAMIC LAYOUT WRAPPER */}
+        <div className={pdfUrl && !isBatchMode ? styles.splitScreenLayout : styles.normalLayout}>
+            
+            {/* LEFT: 42% STICKY PDF WINDOW WIDGET (Only in Single Mode) */}
+            {pdfUrl && !isBatchMode && (
+                <div className={styles.pdfPaneWrapper}>
+                    <div className={styles.pdfWidgetCard}>
+                        <div className={styles.paneHeader}>
+                            <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
+                            <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+                        <div className={styles.iframeContainer}>
+                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* RIGHT/CENTER: THE FORM (YOUR EXACT ORIGINAL STYLING) */}
+            <div className={pdfUrl && !isBatchMode ? styles.formPane : styles.fullWidthPane}>
+                <div className={pdfUrl && !isBatchMode ? styles.splitFormContainer : styles.container}>
+                    
+                    <div className={styles.pageHeaderGroup}>
+                        <h1 className={styles.pageTitle}>
+                            <span className={`material-icons-round ${styles.icon}`}>description</span> 
+                            {pdfUrl ? "Verify Dispatch Details" : "Load Dispatch Information"}
+                        </h1>
+                        
+                        <div className={styles.headerActionBtns}>
+                            {/* CLEAN SLIDER TOGGLE */}
+                            <div className={styles.sliderToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
+                                <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
+                                    <span className={styles.sliderLabel}>Single</span>
+                                    <span className={styles.sliderLabel}>Batch</span>
+                                    <div className={styles.sliderThumb}></div>
+                                </div>
+                            </div>
+
+                            <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                                <span className="material-icons-round">{isBatchMode ? "library_books" : "auto_awesome"}</span>
+                                {isBatchMode ? "Batch Auto-Fill" : "Auto-Fill"}
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className={styles.formRow}>
+                        {/* Pickup Col */}
+                        <div className={styles.formCol}>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Details</h2>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Pickup Date</label>
+                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Pickup Time Window</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Pickup Address</label>
+                                <textarea className={styles.input} rows={4} value={pickupAddress} onChange={e => setPickupAddress(e.target.value)}></textarea>
+                            </div>
+                        </div>
+
+                        {/* Drop Col */}
+                        <div className={styles.formCol}>
+                            <div className={styles.headerWithBtn}>
+                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drop Details</h2>
+                                <button className={styles.btnInlineAdd} onClick={addDrop} title="Add another drop">
+                                    <span className="material-icons-round">add</span>
+                                </button>
+                            </div>
+                            
+                            <div>
+                                {drops.map((drop, index) => (
+                                    <div key={drop.id} className={styles.dropItem}>
+                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                            {drops.length > 1 && (
+                                                <button className={styles.removeDropBtn} onClick={() => removeDrop(drop.id)}>
+                                                    <span className={`material-icons-round ${styles.icon}`}>close</span> Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Date' : `Drop ${index + 1} Date`}</label>
+                                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time Window' : `Drop ${index + 1} Time Window`}</label>
+                                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Address' : `Drop ${index + 1} Address`}</label>
+                                            <textarea className={styles.input} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className={styles.formRow}>
+                        <div className={styles.formCol}>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Load Specs</h2>
+                            <div className={styles.formGroup}>
+                                <label className={styles.label}>Commodity</label>
+                                <input type="text" className={styles.input} value={commodity} onChange={e => setCommodity(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>PU#</label>
+                                <input type="text" className={styles.input} value={puNumber} onChange={e => setPuNumber(e.target.value)} />
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Temperature</label>
+                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={e => setTemp(e.target.value)} />
+                            </div>
+                        </div>
+
+                        <div className={styles.formCol}>
+                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Additional Info (Global)</h2>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Check In Location</label>
+                                <div className={styles.dropdownContainer}>
+                                    <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
+                                        <option value="">Select Location</option>
+                                        {checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}
+                                    </select>
+                                    <button className={styles.btnAddOption} onClick={handleAddLoc}><span className="material-icons-round">save</span></button>
+                                </div>
+                            </div>
+                            <div className={styles.formGroup}>
+                                <label className={`${styles.label} ${styles.required}`}>Route</label>
+                                <div className={styles.dropdownContainer}>
+                                    <select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}>
+                                        <option value="">Select Route</option>
+                                        {routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}
+                                    </select>
+                                    <button className={styles.btnAddOption} onClick={handleAddRoute}><span className="material-icons-round">save</span></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className={styles.buttonGroup}>
+                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
+                        <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
+                        <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
+                        <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
+                        <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
+                        <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
+                    </div>
+
+                    <div className={styles.savedFormatsSection}>
+                        <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
+                        <div className={styles.formatsContainer}>
+                            {savedFormats.length === 0 ? (
+                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
+                            ) : (
+                                savedFormats.map((format, index) => {
+                                    const dropsPreview = format.drops && format.drops.length > 1 
+                                        ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
+                                        : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
+                                    
+                                    const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
+
+                                    return (
+                                        <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
+                                            <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
+                                            <span>{format.name}</span>
+                                            <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </div>
+
+                    {output && !isBatchMode && (
+                        <div ref={outputRef} className={styles.outputContainer}>
+                            <div className={styles.output}>{output}</div>
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {/* ==========================================
+                NEW BATCH WORKSPACE (Added below the original form)
+               ========================================== */}
+            {isBatchMode && (isBatchProcessing || batchResults.length > 0) && (
+                <div className={styles.batchWorkspaceContainer}>
+                    <div className={styles.batchWorkspaceHeader}>
+                        <h2><span className="material-icons-round">library_books</span> Batch Workspace</h2>
+                        {batchResults.length > 0 && (
+                            <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={copyBatchAll}>
+                                <span className="material-icons-round">content_copy</span> Copy All Dispatches
+                            </button>
+                        )}
+                    </div>
+
+                    {isBatchProcessing && (
+                        <div className={styles.batchLoadingState}>
+                            <div className={styles.scanSpinner}></div>
+                            <h3>AI is processing your batch payload...</h3>
+                        </div>
+                    )}
+
+                    {!isBatchProcessing && batchResults.length > 0 && (
+                        <div className={styles.batchResultsGrid}>
+                            {batchResults.map((res, i) => (
+                                <div key={i} className={styles.batchResultCard}>
+                                    <div className={styles.batchCardHeader}>
+                                        <strong>Load {i + 1}: {res.fileName}</strong>
+                                    </div>
+                                    <textarea 
+                                        className={styles.batchTextArea}
+                                        value={res.dispatchText}
+                                        onChange={(e) => {
+                                            const newResults = [...batchResults];
+                                            newResults[i].dispatchText = e.target.value;
+                                            setBatchResults(newResults);
+                                        }}
+                                    />
+                                    <button className={styles.batchCopyBtn} onClick={() => copyBatchSingle(res.dispatchText)}>
+                                        <span className="material-icons-round">content_copy</span> Copy
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
+        </>
     );
 }
