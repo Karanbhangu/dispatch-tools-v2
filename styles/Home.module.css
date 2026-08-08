@@ -1,226 +1,461 @@
-/* --- UPDATES TO EXISTING MODAL STYLES --- */
+/* styles/Home.module.css */
 
-.headerActionBtns {
-    display: flex;
-    gap: 10px;
-}
-
-.batchBtn {
-    background: linear-gradient(135deg, #22c55e, #16a34a) !important;
-    box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3) !important;
-}
-.batchBtn:hover {
-    box-shadow: 0 8px 25px rgba(34, 197, 94, 0.5) !important;
-}
-
-.uploadModeSwitcher {
-    display: flex;
-    background: var(--input-bg);
-    border: 1px solid var(--border-hard);
-    border-radius: 999px;
-    padding: 4px;
-    margin-bottom: 20px;
-}
-
-.uploadModeSwitcher button {
-    flex: 1;
-    background: transparent;
-    border: none;
-    padding: 8px 16px;
-    border-radius: 999px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    transition: all 0.2s;
-}
-
-.uploadModeSwitcher button.activeMode {
-    background: var(--card-bg);
-    color: var(--primary);
-    box-shadow: var(--shadow-sm);
-}
-
-/* --- SMALL FORM ROW FOR DROPS/SPECS --- */
-.formRowSmall {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 10px;
-}
-.formRowSmall .formGroup { margin-bottom: 0; flex: 1;}
-
-.dropHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-}
-.dropNumber {
-    font-weight: 800;
-    color: var(--primary);
-    font-size: 0.9rem;
-}
-
-.outputHeader {
-    font-weight: 700;
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-    letter-spacing: 0.5px;
+/* ========================================= */
+/* --- DESIGN TOKENS & VARIABLES --- */
+/* ========================================= */
+:root {
+  --primary: #007aff;
+  --primary-light: rgba(0, 122, 255, 0.1);
+  --primary-hover: #005bb5;
+  --bg-main: #f5f5f7;
+  --card-bg: #ffffff;
+  --bg-muted: #f9f9f9;
+  --text-main: #1d1d1f;
+  --text-muted: #86868b;
+  --border-hard: #d2d2d7;
+  --danger: #ff3b30;
+  --danger-light: rgba(255, 59, 48, 0.1);
+  --success: #34c759;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+  --shadow-float: 0 10px 30px rgba(0,0,0,0.1);
 }
 
 /* ========================================= */
-/* --- BATCH WORKSPACE TRAY (NEW) --- */
+/* --- DASHBOARD PAGE LAYOUT --- */
+/* --- independent scrolls --- */
 /* ========================================= */
-
-.batchWorkspace {
-    margin-top: 40px;
-    background-color: var(--card-bg);
-    padding: 30px;
-    border-radius: 20px;
-    border: 1px solid var(--border-hard);
-    box-shadow: var(--shadow-float);
+.appStudioWrapper {
+  width: 100%;
+  height: 100vh;
+  background-color: var(--bg-main);
+  display: flex;
+  overflow: hidden; /* Page doesn't scroll, panels do */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
 }
 
-.batchHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
-    border-bottom: 1px solid var(--border-hard);
-    padding-bottom: 15px;
+.mainAppWrapper {
+  display: flex;
+  width: 100%;
+  height: 100%;
 }
 
-.batchHeader h2 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text-main);
-}
-.batchHeader h2 span { color: #16a34a; }
-
-.copyAllBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 20px;
-    background-color: #16a34a;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-.copyAllBtn:hover { background-color: #15803d; }
-
-.batchGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+/* NEW top-level selector used in your JSX */
+.icon {
+    color: var(--primary);
 }
 
-.batchCard {
-    background-color: var(--input-bg);
-    border: 1.5px solid var(--border-hard);
-    border-radius: 12px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    transition: all 0.2s;
-    position: relative;
+/* ========================================= */
+/* --- TABS SIDEBAR (LEFT) --- */
+/* ========================================= */
+.tabsSidebar {
+  width: 300px;
+  height: 100%;
+  background: var(--card-bg);
+  border-right: 1px solid var(--border-hard);
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  flex-shrink: 0; /* Never squish the sidebar */
 }
 
-.batchCard:hover {
-    border-color: #16a34a;
-    transform: translateY(-3px);
+.sidebarHeader {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-hard);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-muted);
+}
+.sidebarHeader h3 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.iconBtnStudio { background: transparent; border: none; color: var(--primary); cursor: pointer; display: flex; padding: 6px; border-radius: 6px; transition: 0.2s; }
+.iconBtnStudio:hover { background: var(--primary-light); }
+
+.tabsScroller {
+  flex: 1;
+  overflow-y: auto; /* Independent scrolling for tabs */
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.batchCardActive {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-light);
-    background-color: var(--card-bg);
+/* Tab widget styling */
+.tabWidget {
+  background: var(--bg-muted);
+  border: 1.5px solid var(--border-hard);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+.tabWidget:hover { border-color: var(--border-hard); background: #f0f0f2; }
+
+/* Active Tab state */
+.tabWidgetActive {
+  background: var(--card-bg);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+/* Active Indicator */
+.tabWidgetActive::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  background: var(--primary);
+  border-radius: 0 4px 4px 0;
 }
 
-.batchCardHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 12px;
-    gap: 10px;
+.tabNumBadge { font-size: 1.1rem; font-weight: 800; color: var(--border-hard); width: 28px; text-align: center; }
+.tabWidgetActive .tabNumBadge { color: var(--primary); }
+
+.tabMeta { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.tabMeta strong { font-size: 0.9rem; color: var(--text-main); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tabMeta span { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Delete tab button on hover */
+.tabWidgetDelete { position: absolute; top: 10px; right: 10px; background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0; opacity: 0; transition: 0.2s; }
+.tabWidget:hover .tabWidgetDelete { opacity: 1; }
+.tabWidgetDelete:hover { color: var(--danger); }
+.tabWidgetDelete span { font-size: 18px!important; }
+
+/* ========================================= */
+/* --- MAIN WORKSPACE (RIGHT) --- */
+/* ========================================= */
+.studioWorkspace {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden; /* Contains the internal scrollable panes */
 }
 
-.batchCardMeta {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    overflow: hidden;
+/* Dynamic Layout Containers */
+.mainContentSplit { display: flex; width: 100%; height: 100%; gap: 24px; padding: 24px; }
+.mainContentSingle { width: 100%; height: 100%; padding: 24px 40px; overflow-y: auto; }
+
+/* ========================================= */
+/* --- PDF PANE (STUDIO) --- */
+/* ========================================= */
+.pdfPaneStudio {
+  flex: 0 0 45%; /* Fixed 45% width */
+  min-width: 550px; /* Prevents it from crushing form */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--card-bg);
+  border-radius: 20px;
+  border: 1px solid var(--border-hard);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 
-.loadNumber {
-    font-weight: 800;
-    font-size: 0.75rem;
-    color: #16a34a;
-    text-transform: uppercase;
+.paneHeaderStudio {
+  background: var(--bg-muted);
+  padding: 10px 16px;
+  display: flex;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--border-hard);
 }
 
-.fileName {
-    font-size: 0.8rem;
-    color: var(--text-main);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.closePdfStudioBtn {
+  background: transparent;
+  border: 1px solid var(--border-hard);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: 0.2s;
+}
+.closePdfStudioBtn:hover { background: var(--bg-main); color: var(--text-main); border-color: var(--border-hard); }
+.closePdfStudioBtn span { font-size: 16px!important; }
+
+.iframeStudioContainer { flex: 1; width: 100%; height: 100%; background: #525659; }
+.viewerStudioIframe { width: 100%; height: 100%; border: none; }
+
+/* ========================================= */
+/* --- FORM PANE (STUDIO) --- */
+/* ========================================= */
+.formPaneStudio {
+  flex: 1; /* Takes remaining space */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
-.iconCopyBtn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 2px;
-    transition: color 0.2s;
-}
-.iconCopyBtn:hover { color: var(--primary); }
-.iconCopyBtn span { font-size: 18px; }
-
-.batchCardBody {
-    font-size: 0.85rem;
-    color: var(--text-main);
-    margin-bottom: 16px;
-    flex: 1;
-}
-.batchCardBody p { margin: 0 0 6px 0; }
-.batchCardBody strong { color: var(--text-muted); font-weight: 600; }
-
-.viewEditBtn {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px;
-    background-color: var(--card-bg);
-    border: 1px solid var(--border-hard);
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--text-main);
-    cursor: pointer;
-    transition: all 0.2s;
+/* If split, the form pane scrolls independently */
+.mainContentSplit .formPaneStudio {
+  overflow-y: auto;
+  padding-right: 10px; /* clean scrollbar space */
 }
 
-.batchCardActive .viewEditBtn {
-    background-color: var(--primary);
-    color: white;
-    border-color: var(--primary);
+/* Form header inside pane */
+.formHeaderStudio {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-hard);
 }
 
-.batchCard:not(.batchCardActive) .viewEditBtn:hover {
-    background-color: var(--border-hard);
+.studioAutoBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6366f1, #ec4899);
+  color: white;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+  transition: 0.2s;
 }
+.studioAutoBtn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(168, 85, 247, 0.4); }
+.studioAutoBtn span { font-size: 18px!important; animation: sparkle 2s infinite ease-in-out; }
+
+/* ========================================= */
+/* --- STUDIO HEADER & TOGGLE --- */
+/* ========================================= */
+.studioHeader {
+  width: 100%;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border-hard);
+  padding: 12px 24px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  height: 60px;
+  display: flex;
+  align-items: center;
+}
+
+.pageHeaderGroup { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+
+.pageTitle { color: var(--text-main); font-weight: 800; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; letter-spacing: -0.5px; }
+.pageTitle .icon { color: var(--primary); font-size: 24px!important; }
+
+/* Slider toggle container from previousTurn */
+.studioToggleContainer { cursor: pointer; display: flex; align-items: center; user-select: none; }
+.sliderBackground {
+  position: relative;
+  width: 220px;
+  height: 36px;
+  background: var(--bg-main);
+  border-radius: 999px;
+  border: 1px solid var(--border-hard);
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+.sliderLabel { flex: 1; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); z-index: 2; transition: color 0.3s; text-transform: uppercase; letter-spacing: 0.5px; }
+.sliderThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  height: 30px;
+  background: var(--card-bg);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: 1;
+  border: 1px solid var(--border-hard);
+}
+/* Batch active state */
+.sliderBackground.batchActive .sliderThumb { transform: translateX(calc(100% + 2px)); }
+.sliderBackground:not(.batchActive) .sliderLabel:first-child { color: var(--primary); }
+.sliderBackground.batchActive .sliderLabel:last-child { color: var(--primary); }
+
+/* ========================================= */
+/* --- FORM ELEMENTS (STUDIO) --- */
+/* --- NO SQUISHING DEFINITIONS --- */
+/* ========================================= */
+.formStudioRow { display: flex; gap: 24px; margin-bottom: 24px; align-items: flex-start; flex-wrap: wrap; }
+
+.formStudioCol {
+  flex: 1;
+  min-width: 340px; /* prevents column collapsing */
+  padding: 24px;
+  background: var(--card-bg);
+  border-radius: 16px;
+  border: 1px solid var(--border-hard);
+  box-shadow: var(--shadow-sm);
+}
+
+.sectionStudioTitle {
+  color: var(--text-main);
+  margin-bottom: 20px;
+  font-weight: 700;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px dashed var(--border-hard);
+  padding-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.sectionStudioTitle span { font-size: 18px!important; color: var(--primary); }
+
+.formStudioGroup { margin-bottom: 16px; }
+.formStudioGroup:last-child { margin-bottom: 0; }
+
+.labelStudio { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.3px; }
+.labelStudio.required:after { content: " *"; color: var(--danger); }
+
+/* Unified Input styling - uses simple names */
+.inputStudio {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-muted);
+  border: 1.5px solid var(--border-hard);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  transition: 0.2s;
+  outline: none;
+}
+.inputStudio:focus { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-light); }
+textarea.inputStudio { resize: vertical; line-height: 1.5; }
+.uppercaseStudio { text-transform: uppercase; }
+
+/* The residue "Studio" suffix was added arbitrarily earlier. 
+   Removing it from definitions to match `styles.label`. */
+.label {
+    /* define styles here if label had unique styles, otherwise labelStudio applies */
+}
+.input {
+    /* define styles here if input had unique styles, otherwise inputStudio applies */
+}
+.uppercase { text-transform: uppercase; }
+
+/* ========================================= */
+/* --- DROPS HANDLING (STUDIO) --- */
+/* ========================================= */
+.headerStudioWithBtn { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px dashed var(--border-hard); padding-bottom: 8px; }
+.headerStudioWithBtn .sectionStudioTitle { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+
+.dropStudioItem {
+  border: 1.5px solid var(--border-hard);
+  background: var(--bg-muted);
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  position: relative;
+  animation: fadeDropInStudio 0.3s ease-out forwards;
+}
+.dropStudioItem:last-child { margin-bottom: 0; }
+
+@keyframes fadeDropInStudio { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+.btnStudioInlineAdd { background: var(--primary-light); color: var(--primary); border: none; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+.btnStudioInlineAdd:hover { background: var(--primary); color: white; transform: scale(1.1) rotate(90deg); }
+
+.removeDropStudioBtn { color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; transition: 0.2s; background: transparent; border: none; text-transform: uppercase; }
+.removeDropStudioBtn:hover { background: var(--danger-light); color: var(--danger); }
+.removeDropStudioBtn span { font-size: 14px!important; }
+
+/* ========================================= */
+/* --- GLOBAL SETTINGS & BUTTONS --- */
+/* ========================================= */
+.dropdownStudioContainer { display: flex; gap: 8px; }
+.btnStudioAddOption {
+  background: var(--text-main); color: var(--card-bg); border: none;
+  border-radius: 10px; padding: 0 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+}
+.btnStudioAddOption:hover { background: #000; }
+
+.studioButtonGroup { display: flex; justify-content: center; gap: 10px; margin: 32px 0; flex-wrap: wrap; }
+
+.mainStudioBtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 700; transition: 0.2s; font-family: inherit; }
+.mainStudioBtn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+.mainStudioBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none!important; box-shadow: none!important; }
+
+.generateStudioBtn { background-color: var(--primary); color: white; }
+.generateStudioBtn:hover { background-color: var(--primary-hover); }
+
+.copyStudioBtn { background-color: var(--text-main); color: white; }
+.copyStudioBtn:hover { background-color: #000; }
+
+.saveStudioFormatBtn { background-color: #6366f1; color: white; }
+.loadStudioFormatBtn { background-color: var(--text-muted); color: white; }
+
+.resetStudioBtn { background-color: transparent; border: 1.5px solid var(--border-hard); color: var(--danger); }
+.resetStudioBtn:hover { background-color: var(--danger-light); border-color: var(--danger); }
+
+/* ========================================= */
+/* --- OUTPUT AREA (STUDIO) --- */
+/* ========================================= */
+.outputStudioContainer {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1.5px solid var(--border-hard);
+  border-radius: 16px;
+  background-color: var(--bg-muted);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.03);
+}
+.outputStudio {
+  white-space: pre-line;
+  font-family: "SF Mono", "Roboto Mono", Menlo, Courier, monospace;
+  line-height: 1.7;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* ========================================= */
+/* --- AI MODAL & TERMINAL STYLES --- */
+/* --- Identical to standard, safe --- */
+/* ========================================= */
+.modalOverlay { position: fixed; inset: 0; background-color: rgba(0,0,0,0.6); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 2000; animation: fadeIn 0.3s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.aiModal { background: var(--card-bg); padding: 32px; border-radius: 24px; width: 100%; max-width: 500px; box-shadow: var(--shadow-float); border: 1px solid var(--border-hard); position: relative; display: flex; flex-direction: column; }
+
+.closeModalBtn { position: absolute; top: 16px; right: 16px; background: var(--bg-muted); border: 1px solid var(--border-hard); color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+.closeModalBtn:hover { background: var(--border-hard); color: var(--text-main); }
+.closeModalBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.aiModalHeader { text-align: center; margin-bottom: 24px; }
+.aiIconSparkle { font-size: 48px !important; background: linear-gradient(135deg, #6366f1, #ec4899); -webkit-background-clip: text; color: transparent; margin-bottom: 12px; }
+.aiModalHeader h2 { font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin: 0 0 8px 0; letter-spacing: -0.5px; }
+.aiModalHeader p { color: var(--text-muted); font-size: 0.9rem; margin: 0; line-height: 1.5; }
+
+.aiDropzone { border: 2px dashed #a855f7; border-radius: 16px; background: rgba(168, 85, 247, 0.04); transition: all 0.2s ease; position: relative; }
+.aiDropzoneActive { background: rgba(168, 85, 247, 0.15); border-color: #ec4899; transform: scale(1.01); }
+.hiddenFile { display: none; }
+.aiDropzoneLabel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 50px 20px; cursor: pointer; text-align: center; width: 100%; height: 100%; }
+.aiDropzoneLabel .material-icons-round { font-size: 40px; color: #a855f7; margin-bottom: 16px; transition: 0.2s; }
+.aiDropzone:hover .aiDropzoneLabel .material-icons-round { transform: translateY(-4px); color: #ec4899; }
+.aiDropzoneLabel h3 { font-size: 1rem; font-weight: 700; color: var(--text-main); margin: 0 0 4px 0; }
+.aiDropzoneLabel p { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+
+.aiProcessingState { display: flex; flex-direction: column; align-items: center; padding: 10px 0; }
+.scanSpinner { width: 32px; height: 32px; border: 3px solid var(--border-hard); border-top-color: #ec4899; border-radius: 50%; animation: spinStudio 0.8s infinite linear; margin-bottom: 16px; }
+@keyframes spinStudio { from {transform: rotate(0deg)} to {transform: rotate(360deg)} }
+.aiPulseText { font-size: 0.95rem; font-weight: 700; color: var(--text-main); margin: 0 0 16px 0; animation: sparkle 2s infinite; }
+
+.aiTerminal { width: 100%; background: #0f172a; border-radius: 12px; padding: 16px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+.aiTerminal pre { color: #32d74b; font-family: "SF Mono", monospace; font-size: 0.7rem; line-height: 1.6; margin: 0; opacity: 0.8; }
+.laserLine { position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: #ec4899; box-shadow: 0 0 8px #ec4899; animation: scanLaserStudio 1.5s infinite linear; }
+@keyframes scanLaserStudio { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+
+@keyframes sparkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.98); } }
