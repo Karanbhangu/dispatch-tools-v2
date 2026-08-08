@@ -1,4 +1,4 @@
-/* styles/Home.module.css */
+/* styles/HomeStudio.module.css */
 
 /* ========================================= */
 /* --- DESIGN TOKENS & VARIABLES --- */
@@ -37,11 +37,6 @@
   display: flex;
   width: 100%;
   height: 100%;
-}
-
-/* NEW top-level selector used in your JSX */
-.icon {
-    color: var(--primary);
 }
 
 /* ========================================= */
@@ -251,7 +246,7 @@
 .pageTitle { color: var(--text-main); font-weight: 800; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; letter-spacing: -0.5px; }
 .pageTitle .icon { color: var(--primary); font-size: 24px!important; }
 
-/* Slider toggle container from previousTurn */
+/* Slider toggle container from previous turn */
 .studioToggleContainer { cursor: pointer; display: flex; align-items: center; user-select: none; }
 .sliderBackground {
   position: relative;
@@ -317,11 +312,11 @@
 .formStudioGroup { margin-bottom: 16px; }
 .formStudioGroup:last-child { margin-bottom: 0; }
 
-.labelStudio { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.3px; }
-.labelStudio.required:after { content: " *"; color: var(--danger); }
+.label Studio { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.3px; }
+.label Studio.required:after { content: " *"; color: var(--danger); }
 
 /* Unified Input styling - uses simple names */
-.inputStudio {
+.input Studio {
   width: 100%;
   padding: 11px 14px;
   background: var(--bg-muted);
@@ -333,19 +328,9 @@
   transition: 0.2s;
   outline: none;
 }
-.inputStudio:focus { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-light); }
-textarea.inputStudio { resize: vertical; line-height: 1.5; }
-.uppercaseStudio { text-transform: uppercase; }
-
-/* The residue "Studio" suffix was added arbitrarily earlier. 
-   Removing it from definitions to match `styles.label`. */
-.label {
-    /* define styles here if label had unique styles, otherwise labelStudio applies */
-}
-.input {
-    /* define styles here if input had unique styles, otherwise inputStudio applies */
-}
-.uppercase { text-transform: uppercase; }
+.input Studio:focus { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-light); }
+textarea.input Studio { resize: vertical; line-height: 1.5; }
+.uppercase Studio { text-transform: uppercase; }
 
 /* ========================================= */
 /* --- DROPS HANDLING (STUDIO) --- */
