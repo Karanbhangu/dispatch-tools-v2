@@ -160,6 +160,7 @@ export default function NewLoad() {
         <>
         <Head>
             <title>New Load Entry</title>
+        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-rounded.svg?color=%23007aff" />
         </Head>
 
         {/* AI Modal (Single) */}
