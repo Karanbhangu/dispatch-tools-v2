@@ -269,6 +269,7 @@ export default function LoadDispatchPro() {
         <>
         <Head>
             <title>Load Dispatch | Dispatch Pro</title>
+        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
 
         {/* AI UPLOAD MODAL */}
