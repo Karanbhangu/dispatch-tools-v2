@@ -1,4 +1,3 @@
-// pages/signatures.js
 import React, { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
