@@ -11,12 +11,19 @@ const pusher = new Pusher({
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
-    const { username, text, imageUrl, replyTo } = req.body;
+    const { action, username, text, imageUrl, replyTo, messageId, emoji } = req.body;
 
     try {
+        // Handle Hover Reactions Broadcasting
+        if (action === 'reaction') {
+            await pusher.trigger('presence-dispatch-tunnel', 'new-reaction', { 
+                messageId, emoji 
+            });
+            return res.status(200).json({ success: true });
+        }
+
+        // Handle Standard Message Broadcasting
         const isUrgent = text && text.toLowerCase().includes('@urgent');
-        
-        // Note: Triggering on the presence channel
         await pusher.trigger('presence-dispatch-tunnel', 'new-message', {
             id: Date.now(),
             username: username || "Unknown Dispatcher",
@@ -30,6 +37,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true });
     } catch (error) {
         console.error("Pusher Error:", error);
-        return res.status(500).json({ error: "Failed to broadcast message" });
+        return res.status(500).json({ error: "Failed to broadcast data" });
     }
 }
