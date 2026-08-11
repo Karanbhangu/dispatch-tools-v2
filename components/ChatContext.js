@@ -14,6 +14,7 @@ export function ChatProvider({ children }) {
     // New features state
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [typingUsers, setTypingUsers] = useState(new Set());
+    const [globalReactions, setGlobalReactions] = useState({}); // Stores { msgId: [{ name: 'fire', url: '...' }] }
     
     const originalTitle = useRef("Dispatch Pro");
     const channelRef = useRef(null);
@@ -79,6 +80,19 @@ export function ChatProvider({ children }) {
             }
         });
 
+        // Reaction Event
+        channel.bind('new-reaction', (data) => {
+            setGlobalReactions(prev => {
+                const existingReactions = prev[data.messageId] || [];
+                // Prevent duplicate emojis of the same type on the same message
+                if (existingReactions.some(e => e.name === data.emoji.name)) return prev;
+                return {
+                    ...prev,
+                    [data.messageId]: [...existingReactions, data.emoji]
+                };
+            });
+        });
+
         // Typing Indicator Event
         channel.bind('client-typing', (data) => {
             if (data.username !== username) {
@@ -120,8 +134,20 @@ export function ChatProvider({ children }) {
     };
 
     const toggleFavorite = (id) => setFavorites(prev => prev.includes(id) ? prev.filter(favId => favId !== id) : [...prev, id]);
-    const clearHistory = () => setMessages([]);
-    const deleteMessage = (id) => setMessages(prev => prev.filter(msg => msg.id !== id));
+    
+    const clearHistory = () => {
+        setMessages([]);
+        setGlobalReactions({}); // Clear reactions when history is cleared
+    };
+    
+    const deleteMessage = (id) => {
+        setMessages(prev => prev.filter(msg => msg.id !== id));
+        setGlobalReactions(prev => {
+            const newReactions = { ...prev };
+            delete newReactions[id];
+            return newReactions;
+        });
+    };
 
     // Flashing Notification
     useEffect(() => {
@@ -153,7 +179,7 @@ export function ChatProvider({ children }) {
         <ChatContext.Provider value={{ 
             messages, unreadCount, setUnreadCount, username, clearHistory, 
             deleteMessage, saveToNotes, favorites, toggleFavorite,
-            onlineUsers, typingUsers, sendTypingEvent
+            onlineUsers, typingUsers, sendTypingEvent, globalReactions
         }}>
             {children}
         </ChatContext.Provider>
