@@ -80,7 +80,6 @@ export default function LoadDispatchPro() {
 
         setAiState("analyzing");
         try {
-            // PASS { includeFullAddress: true } OR false HERE
             const parsedData = await EnterpriseRateConEngine.parse(file, { includeFullAddress: true });
 
             setPickupDate(parsedData.pickupDate || "");
@@ -112,7 +111,6 @@ export default function LoadDispatchPro() {
         setBatchResults([]);
 
         try {
-            // PASS { includeFullAddress: true } OR false HERE
             const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray, { includeFullAddress: true });
 
             const finalResults = parsedArray.map((item, index) => ({
@@ -270,7 +268,7 @@ export default function LoadDispatchPro() {
         <>
         <Head>
             <title>Load Dispatch | Dispatch Pro</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
 
         {/* AI UPLOAD MODAL */}
@@ -331,10 +329,9 @@ export default function LoadDispatchPro() {
             )}
         </AnimatePresence>
 
-        {/* YOUR EXACT ORIGINAL DYNAMIC LAYOUT WRAPPER */}
         <div className={pdfUrl && !isBatchMode ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: 42% STICKY PDF WINDOW WIDGET (Only in Single Mode) */}
+            {/* LEFT: 45% STICKY PDF WINDOW WIDGET (Only in Single Mode) */}
             {pdfUrl && !isBatchMode && (
                 <div className={styles.pdfPaneWrapper}>
                     <div className={styles.pdfWidgetCard}>
@@ -351,18 +348,20 @@ export default function LoadDispatchPro() {
                 </div>
             )}
 
-            {/* RIGHT/CENTER: THE FORM (YOUR EXACT ORIGINAL STYLING) */}
+            {/* RIGHT/CENTER: THE FORM CONTAINER */}
             <div className={pdfUrl && !isBatchMode ? styles.formPane : styles.fullWidthPane}>
                 <div className={pdfUrl && !isBatchMode ? styles.splitFormContainer : styles.container}>
                     
+                    {/* UNIVERSAL TOP HEADER */}
                     <div className={styles.pageHeaderGroup}>
                         <h1 className={styles.pageTitle}>
-                            <span className={`material-icons-round ${styles.icon}`}>description</span> 
-                            {pdfUrl ? "Verify Dispatch Details" : "Load Dispatch Information"}
+                            <span className={`material-icons-round ${styles.icon}`}>
+                                {isBatchMode ? "dynamic_feed" : "description"}
+                            </span> 
+                            {isBatchMode ? "Batch Processing Dashboard" : (pdfUrl ? "Verify Dispatch Details" : "Load Dispatch Information")}
                         </h1>
                         
                         <div className={styles.headerActionBtns}>
-                            {/* CLEAN SLIDER TOGGLE */}
                             <div className={styles.sliderToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
                                 <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
                                     <span className={styles.sliderLabel}>Single</span>
@@ -371,198 +370,254 @@ export default function LoadDispatchPro() {
                                 </div>
                             </div>
 
-                            <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
-                                <span className="material-icons-round">{isBatchMode ? "library_books" : "auto_awesome"}</span>
-                                {isBatchMode ? "Batch Auto-Fill" : "Auto-Fill"}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className={styles.formRow}>
-                        {/* Pickup Col */}
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Details</h2>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Date</label>
-                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Time Window</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Address</label>
-                                <textarea className={styles.input} rows={4} value={pickupAddress} onChange={e => setPickupAddress(e.target.value)}></textarea>
-                            </div>
-                        </div>
-
-                        {/* Drop Col */}
-                        <div className={styles.formCol}>
-                            <div className={styles.headerWithBtn}>
-                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drop Details</h2>
-                                <button className={styles.btnInlineAdd} onClick={addDrop} title="Add another drop">
-                                    <span className="material-icons-round">add</span>
+                            {!isBatchMode && (
+                                <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
+                                    <span className="material-icons-round">auto_awesome</span> Auto-Fill
                                 </button>
-                            </div>
-                            
-                            <div>
-                                {drops.map((drop, index) => (
-                                    <div key={drop.id} className={styles.dropItem}>
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                            {drops.length > 1 && (
-                                                <button className={styles.removeDropBtn} onClick={() => removeDrop(drop.id)}>
-                                                    <span className={`material-icons-round ${styles.icon}`}>close</span> Remove
-                                                </button>
-                                            )}
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Date' : `Drop ${index + 1} Date`}</label>
-                                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time Window' : `Drop ${index + 1} Time Window`}</label>
-                                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Address' : `Drop ${index + 1} Address`}</label>
-                                            <textarea className={styles.input} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className={styles.formRow}>
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Load Specs</h2>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Commodity</label>
-                                <input type="text" className={styles.input} value={commodity} onChange={e => setCommodity(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>PU#</label>
-                                <input type="text" className={styles.input} value={puNumber} onChange={e => setPuNumber(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Temperature</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={e => setTemp(e.target.value)} />
-                            </div>
-                        </div>
-
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Additional Info (Global)</h2>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Check In Location</label>
-                                <div className={styles.dropdownContainer}>
-                                    <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
-                                        <option value="">Select Location</option>
-                                        {checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}
-                                    </select>
-                                    <button className={styles.btnAddOption} onClick={handleAddLoc}><span className="material-icons-round">save</span></button>
-                                </div>
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Route</label>
-                                <div className={styles.dropdownContainer}>
-                                    <select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}>
-                                        <option value="">Select Route</option>
-                                        {routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}
-                                    </select>
-                                    <button className={styles.btnAddOption} onClick={handleAddRoute}><span className="material-icons-round">save</span></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className={styles.buttonGroup}>
-                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
-                        <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
-                        <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
-                        <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
-                        <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
-                        <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
-                    </div>
-
-                    <div className={styles.savedFormatsSection}>
-                        <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
-                        <div className={styles.formatsContainer}>
-                            {savedFormats.length === 0 ? (
-                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
-                            ) : (
-                                savedFormats.map((format, index) => {
-                                    const dropsPreview = format.drops && format.drops.length > 1 
-                                        ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
-                                        : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
-                                    
-                                    const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
-
-                                    return (
-                                        <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
-                                            <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
-                                            <span>{format.name}</span>
-                                            <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
-                                        </div>
-                                    );
-                                })
                             )}
                         </div>
                     </div>
 
-                    {output && !isBatchMode && (
-                        <div ref={outputRef} className={styles.outputContainer}>
-                            <div className={styles.output}>{output}</div>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* ==========================================
-                NEW BATCH WORKSPACE 
-               ========================================== */}
-            {isBatchMode && (isBatchProcessing || batchResults.length > 0) && (
-                <div className={styles.batchWorkspaceContainer}>
-                    <div className={styles.batchWorkspaceHeader}>
-                        <h2><span className="material-icons-round">library_books</span> Batch Workspace</h2>
-                        {batchResults.length > 0 && (
-                            <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={copyBatchAll}>
-                                <span className="material-icons-round">content_copy</span> Copy All Dispatches
-                            </button>
-                        )}
-                    </div>
-
-                    {isBatchProcessing && (
-                        <div className={styles.batchLoadingState}>
-                            <div className={styles.scanSpinner}></div>
-                            <h3>AI is processing your batch payload...</h3>
-                        </div>
-                    )}
-
-                    {!isBatchProcessing && batchResults.length > 0 && (
-                        <div className={styles.batchResultsGrid}>
-                            {batchResults.map((res, i) => (
-                                <div key={i} className={styles.batchResultCard}>
-                                    <div className={styles.batchCardHeader}>
-                                        <strong>Load {i + 1}: {res.fileName}</strong>
+                    {/* ==========================================
+                        SINGLE LOAD VIEW
+                    ========================================== */}
+                    {!isBatchMode ? (
+                        <>
+                            <div className={styles.formRow}>
+                                <div className={styles.formCol}>
+                                    <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Details</h2>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Pickup Date</label>
+                                        <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
                                     </div>
-                                    <textarea 
-                                        className={styles.batchTextArea}
-                                        value={res.dispatchText}
-                                        onChange={(e) => {
-                                            const newResults = [...batchResults];
-                                            newResults[i].dispatchText = e.target.value;
-                                            setBatchResults(newResults);
-                                        }}
-                                    />
-                                    <button className={styles.batchCopyBtn} onClick={() => copyBatchSingle(res.dispatchText)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Pickup Time Window</label>
+                                        <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
+                                    </div>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Pickup Address</label>
+                                        <textarea className={styles.input} rows={4} value={pickupAddress} onChange={e => setPickupAddress(e.target.value)}></textarea>
+                                    </div>
+                                </div>
+
+                                <div className={styles.formCol}>
+                                    <div className={styles.headerWithBtn}>
+                                        <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drop Details</h2>
+                                        <button className={styles.btnInlineAdd} onClick={addDrop} title="Add another drop">
+                                            <span className="material-icons-round">add</span>
+                                        </button>
+                                    </div>
+                                    <div>
+                                        {drops.map((drop, index) => (
+                                            <div key={drop.id} className={styles.dropItem}>
+                                                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                    {drops.length > 1 && (
+                                                        <button className={styles.removeDropBtn} onClick={() => removeDrop(drop.id)}>
+                                                            <span className={`material-icons-round ${styles.icon}`}>close</span> Remove
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className={styles.formGroup}>
+                                                    <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Date' : `Drop ${index + 1} Date`}</label>
+                                                    <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
+                                                </div>
+                                                <div className={styles.formGroup}>
+                                                    <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time Window' : `Drop ${index + 1} Time Window`}</label>
+                                                    <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
+                                                </div>
+                                                <div className={styles.formGroup}>
+                                                    <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Address' : `Drop ${index + 1} Address`}</label>
+                                                    <textarea className={styles.input} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={styles.formRow}>
+                                <div className={styles.formCol}>
+                                    <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Load Specs</h2>
+                                    <div className={styles.formGroup}>
+                                        <label className={styles.label}>Commodity</label>
+                                        <input type="text" className={styles.input} value={commodity} onChange={e => setCommodity(e.target.value)} />
+                                    </div>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>PU#</label>
+                                        <input type="text" className={styles.input} value={puNumber} onChange={e => setPuNumber(e.target.value)} />
+                                    </div>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Temperature</label>
+                                        <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={e => setTemp(e.target.value)} />
+                                    </div>
+                                </div>
+
+                                <div className={styles.formCol}>
+                                    <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Additional Info (Global)</h2>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Check In Location</label>
+                                        <div className={styles.dropdownContainer}>
+                                            <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
+                                                <option value="">Select Location</option>
+                                                {checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}
+                                            </select>
+                                            <button className={styles.btnAddOption} onClick={handleAddLoc}><span className="material-icons-round">save</span></button>
+                                        </div>
+                                    </div>
+                                    <div className={styles.formGroup}>
+                                        <label className={`${styles.label} ${styles.required}`}>Route</label>
+                                        <div className={styles.dropdownContainer}>
+                                            <select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}>
+                                                <option value="">Select Route</option>
+                                                {routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}
+                                            </select>
+                                            <button className={styles.btnAddOption} onClick={handleAddRoute}><span className="material-icons-round">save</span></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={styles.buttonGroup}>
+                                <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
+                                <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
+                                <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
+                                <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
+                                <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
+                                <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
+                            </div>
+
+                            <div className={styles.savedFormatsSection}>
+                                <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
+                                <div className={styles.formatsContainer}>
+                                    {savedFormats.length === 0 ? (
+                                        <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
+                                    ) : (
+                                        savedFormats.map((format, index) => {
+                                            const dropsPreview = format.drops && format.drops.length > 1 
+                                                ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
+                                                : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
+                                            
+                                            const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
+
+                                            return (
+                                                <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
+                                                    <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
+                                                    <span>{format.name}</span>
+                                                    <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+
+                            {output && (
+                                <div ref={outputRef} className={styles.outputContainer}>
+                                    <div className={styles.output}>{output}</div>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+
+                    /* ==========================================
+                        NEW BATCH DASHBOARD VIEW
+                    ========================================== */
+                        <div className={styles.batchDashboard}>
+                            
+                            {/* BATCH GLOBAL CONTROL PANEL */}
+                            <div className={styles.batchTopBar}>
+                                <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                                    <label className={`${styles.label} ${styles.required}`}>Global Check In Location</label>
+                                    <div className={styles.dropdownContainer}>
+                                        <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
+                                            <option value="">Select Location</option>
+                                            {checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}
+                                        </select>
+                                        <button className={styles.btnAddOption} onClick={handleAddLoc}><span className="material-icons-round">save</span></button>
+                                    </div>
+                                </div>
+
+                                <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                                    <label className={`${styles.label} ${styles.required}`}>Global Route</label>
+                                    <div className={styles.dropdownContainer}>
+                                        <select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}>
+                                            <option value="">Select Route</option>
+                                            {routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}
+                                        </select>
+                                        <button className={styles.btnAddOption} onClick={handleAddRoute}><span className="material-icons-round">save</span></button>
+                                    </div>
+                                </div>
+
+                                <div className={styles.batchTopActions}>
+                                    <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm} style={{ padding: '12px', flex: '0 0 auto' }}>
+                                        <span className="material-icons-round" title="Clear Batch Data">refresh</span>
+                                    </button>
+                                    <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)} style={{ flex: 1, padding: '12px' }}>
+                                        <span className="material-icons-round">library_books</span> Auto-Fill Batch PDFs
                                     </button>
                                 </div>
-                            ))}
+                            </div>
+
+                            {/* BATCH EMPTY STATE */}
+                            {batchResults.length === 0 && !isBatchProcessing && (
+                                <div className={styles.batchEmptyState}>
+                                    <span className="material-icons-round">post_add</span>
+                                    <h3>No Rate Cons Loaded</h3>
+                                    <p>Upload your rate confirmations to instantly extract all dispatch details at once.</p>
+                                    <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)} style={{ marginTop: '16px' }}>
+                                        <span className="material-icons-round">upload_file</span> Upload PDFs
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* BATCH LOADING STATE */}
+                            {isBatchProcessing && (
+                                <div className={styles.batchLoadingState}>
+                                    <div className={styles.scanSpinner}></div>
+                                    <h3>AI is processing your batch payload...</h3>
+                                </div>
+                            )}
+
+                            {/* BATCH RESULTS GRID */}
+                            {!isBatchProcessing && batchResults.length > 0 && (
+                                <div className={styles.batchWorkspaceContainer}>
+                                    <div className={styles.batchWorkspaceHeader}>
+                                        <h2><span className="material-icons-round">grid_view</span> Generated Dispatches</h2>
+                                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={copyBatchAll} style={{ margin: 0, padding: '10px 20px' }}>
+                                            <span className="material-icons-round">content_copy</span> Copy All Dispatches
+                                        </button>
+                                    </div>
+
+                                    <div className={styles.batchResultsGrid}>
+                                        {batchResults.map((res, i) => (
+                                            <div key={i} className={styles.batchResultCard}>
+                                                <div className={styles.batchCardHeader}>
+                                                    <strong>Load {i + 1}</strong>
+                                                    <span className={styles.batchFileName}>{res.fileName}</span>
+                                                </div>
+                                                <textarea 
+                                                    className={styles.batchTextArea}
+                                                    value={res.dispatchText}
+                                                    onChange={(e) => {
+                                                        const newResults = [...batchResults];
+                                                        newResults[i].dispatchText = e.target.value;
+                                                        setBatchResults(newResults);
+                                                    }}
+                                                />
+                                                <button className={styles.batchCopyBtn} onClick={() => copyBatchSingle(res.dispatchText)}>
+                                                    <span className="material-icons-round">content_copy</span> Copy Individual Load
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
                         </div>
                     )}
+
                 </div>
-            )}
+            </div>
         </div>
         </>
     );
