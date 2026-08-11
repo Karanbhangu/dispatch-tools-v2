@@ -55,6 +55,7 @@ export default async function handler(req, res) {
 
         const result = await model.generateContent(prompt);
         let rawResponse = result.response.text().replace(/```json/gi, '').replace(/```/g, '').trim();
+        console.log(rawResponse)
         
         // Return strictly the parsed JSON array
         return res.status(200).json(JSON.parse(rawResponse));
