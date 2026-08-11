@@ -11,12 +11,12 @@ const pusher = new Pusher({
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
-    const { action, username, text, imageUrl, replyTo, messageId, emoji } = req.body;
+    const { action, username, text, imageUrl, replyTo, messageId, emoji, isRemoving } = req.body;
 
     try {
         if (action === 'reaction') {
             await pusher.trigger('presence-dispatch-tunnel', 'new-reaction', { 
-                messageId, emoji 
+                messageId, emoji, username, isRemoving 
             });
             return res.status(200).json({ success: true });
         }
