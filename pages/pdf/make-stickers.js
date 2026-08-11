@@ -17,7 +17,7 @@ export default function MakeStickers() {
     
     const [isDark, setIsDark] = useState(false);
     
-    // THE FIX: State is now an Array of distinct pages
+    // Array of distinct pages
     const [pages, setPages] = useState(['']);
     
     const printRef = useRef(null);
@@ -47,6 +47,9 @@ export default function MakeStickers() {
         showCharsCounter: false,
         showWordsCounter: false,
         showXPathInStatusbar: false,
+        allowResizeX: false,
+        allowResizeY: false,
+        disablePlugins: 'resizer', // Completely kills the weird resize line at the bottom
         cleanHTML: { fillEmptyParagraph: false },
         buttons: [
             'bold', 'underline', '|', 
@@ -80,9 +83,9 @@ export default function MakeStickers() {
             fontWeight: globalFontWeight,
             padding: margin,
             boxSizing: 'border-box',
-            height: `${paperDimensions.h}in`, // STRICT physical boundary lock
+            height: '100%', // Fills the strictly locked parent container
         }
-    }), [isDark, globalFontWeight, margin, paperDimensions]);
+    }), [isDark, globalFontWeight, margin]);
 
     // ==========================================
     // PAGE MANAGEMENT
@@ -235,7 +238,7 @@ export default function MakeStickers() {
                             {pages.map((content, index) => (
                                 <React.Fragment key={index}>
                                     <div className="page-meta-header">
-                                        <span>Page {index + 1} of {pages.length}</span>
+                                        <span>PAGE {index + 1} OF {pages.length}</span>
                                         {pages.length > 1 && (
                                             <button className="delete-page-btn" onClick={() => handleRemovePage(index)}>
                                                 <span className="material-icons-round">delete</span> Remove Page
@@ -243,6 +246,7 @@ export default function MakeStickers() {
                                         )}
                                     </div>
                                     
+                                    {/* Physical bounding box of the paper */}
                                     <div 
                                         className="paper-container"
                                         style={{ 
@@ -275,11 +279,12 @@ export default function MakeStickers() {
                     min-height: 100vh;
                     background: #f1f5f9; 
                     font-family: 'Inter', sans-serif;
-                    padding: 90px 30px 40px 30px; 
+                    padding: 80px 10px 40px 10px; /* Reduced side padding */
                 }
 
                 .studio-container {
-                    max-width: 1600px;
+                    width: 98vw; /* Dramatically expanded width to fit 14-inch wide pages */
+                    max-width: 1900px;
                     margin: 0 auto;
                     background: #ffffff;
                     border-radius: 16px;
@@ -434,7 +439,7 @@ export default function MakeStickers() {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    padding: 40px;
+                    padding: 40px 20px; /* Reduced side padding so legal paper fits better */
                 }
 
                 .print-wrapper {
@@ -478,7 +483,7 @@ export default function MakeStickers() {
                     border-radius: 4px;
                     display: flex;
                     flex-direction: column;
-                    overflow: hidden; /* Enforces strict bounds */
+                    overflow: hidden; /* Strict bound lock */
                 }
 
                 /* ========================================= */
@@ -531,23 +536,32 @@ export default function MakeStickers() {
                     margin: 0 10px !important;
                 }
 
+                /* KILLS THE WEIRD DRAG LINE AT THE BOTTOM */
+                :global(.jodit-editor-resizer), :global(.jodit-resizer) {
+                    display: none !important;
+                }
+
+                /* Pass full height down through Jodit's structure */
                 :global(.jodit-workplace) { 
                     flex: 1 !important;
                     height: 100% !important;
-                    overflow: hidden !important; /* Locks contents exactly to paper size */
+                    display: flex !important;
+                    flex-direction: column !important;
+                    overflow: hidden !important; 
                 }
                 
                 :global(.jodit-status-bar) { display: none !important; }
                 
                 :global(.jodit-wysiwyg) {
+                    flex: 1 !important;
                     box-sizing: border-box !important;
                     height: 100% !important;
-                }
-
-                /* VERTICAL ALIGNMENT FIX */
-                .centered-vertically :global(.jodit-wysiwyg) {
                     display: flex !important;
                     flex-direction: column !important;
+                }
+
+                /* THE DEAD CENTER VERTICAL ALIGNMENT FIX */
+                .centered-vertically :global(.jodit-wysiwyg) {
                     justify-content: center !important;
                 }
 
