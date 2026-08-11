@@ -246,3 +246,20 @@
 .uploadingBubble { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; background: #94a3b8; }
 .uploadingBubble .material-icons-round { animation: spin 1.5s linear infinite; }
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+/* Update your existing Active Reactions classes in styles/Chat.module.css to these */
+
+.reactionBtnActive { background: rgba(0, 122, 255, 0.1); }
+
+.activeReactions { display: flex; gap: 6px; margin-top: -8px; margin-bottom: 4px; z-index: 2; position: relative; flex-wrap: wrap; }
+.reactionsEnd { justify-content: flex-end; padding-right: 8px; }
+.reactionsStart { justify-content: flex-start; padding-left: 8px; }
+
+.reactionBadge { 
+    background: var(--card-bg, #ffffff); border: 1px solid var(--border-hard, #e2e8f0); 
+    border-radius: 12px; padding: 2px 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); 
+    display: flex; align-items: center; gap: 4px; cursor: pointer; transition: 0.2s; 
+}
+.reactionBadge:hover { background: var(--input-bg, #f1f5f9); border-color: #cbd5e1; transform: translateY(-1px); }
+.reactionBadgeActive { background: rgba(0, 122, 255, 0.08); border-color: rgba(0, 122, 255, 0.3); }
+.reactionCount { font-size: 0.75rem; font-weight: 800; color: var(--text-main); font-family: "Inter", sans-serif; }
