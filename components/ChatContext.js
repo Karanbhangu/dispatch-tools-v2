@@ -14,7 +14,7 @@ export function ChatProvider({ children }) {
     // New features state
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [typingUsers, setTypingUsers] = useState(new Set());
-    const [globalReactions, setGlobalReactions] = useState({}); // Stores { msgId: [{ name: 'fire', url: '...' }] }
+    const [globalReactions, setGlobalReactions] = useState({}); // Stores { msgId: [{ name: 'fire', url: '...' }] } 
     
     const originalTitle = useRef("Dispatch Pro");
     const channelRef = useRef(null);
