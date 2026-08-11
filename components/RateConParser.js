@@ -47,6 +47,7 @@ class EnterpriseRateConEngine {
 
         // 2. ONE request transmitting concatenated payload to secure backend BATCH API
         const parsedBatchJsonArray = await this.callSecureAIEngineBatch(combinedPayload);
+        console.log(parsedBatchJsonArray)
 
         // 3. Map batch output back to specific state structure required by single view
         return parsedBatchJsonArray.map(rawLoad => ({
