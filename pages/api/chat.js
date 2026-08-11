@@ -1,3 +1,4 @@
+// pages/api/chat.js
 import Pusher from 'pusher';
 
 const pusher = new Pusher({
@@ -13,7 +14,6 @@ export default async function handler(req, res) {
     const { action, username, text, imageUrl, replyTo, messageId, emoji } = req.body;
 
     try {
-        // Reaction broadcast
         if (action === 'reaction') {
             await pusher.trigger('presence-dispatch-tunnel', 'new-reaction', { 
                 messageId, emoji 
@@ -21,7 +21,6 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true });
         }
 
-        // Standard message broadcast
         const isUrgent = text && text.toLowerCase().includes('@urgent');
         await pusher.trigger('presence-dispatch-tunnel', 'new-message', {
             id: Date.now(),
