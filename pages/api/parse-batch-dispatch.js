@@ -30,13 +30,13 @@ export default async function handler(req, res) {
         2. Format dates as MM/DD/YYYY.
         3. Format times as 12-hour AM/PM where possible.
         4. Crucially, you MUST return EXACTLY ${expectedCount} objects in the array.
-        You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address). 
-        Do NOT shorten them to just city and state. Include:
+        5. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address). 
+            Do NOT shorten them to just city and state. Include:
             1. Facility / Shipper / Consignee Name (if present)
             2. Full Street Address
             3. City, State, and Zip Code
         
-        OUTPUT FORMAT (Return strictly a JSON array):
+        OUTPUT FORMAT (Return strictly a JSON array and address in full format):
         [
             {
                 "pickupDate": "",
@@ -55,7 +55,6 @@ export default async function handler(req, res) {
 
         const result = await model.generateContent(prompt);
         let rawResponse = result.response.text().replace(/```json/gi, '').replace(/```/g, '').trim();
-        console.log(rawResponse)
         
         // Return strictly the parsed JSON array
         return res.status(200).json(JSON.parse(rawResponse));
