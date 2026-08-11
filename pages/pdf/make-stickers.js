@@ -26,21 +26,29 @@ export default function MakeStickers() {
         return () => observer.disconnect();
     }, []);
 
-    // Cleaned up Jodit config
+    // Calculate exact physical dimensions for CSS syncing
+    const paperDimensions = useMemo(() => {
+        if (paperSize === 'legal') {
+            return isLandscape ? { w: '14in', h: '8.5in' } : { w: '8.5in', h: '14in' };
+        } else {
+            return isLandscape ? { w: '11in', h: '8.5in' } : { w: '8.5in', h: '11in' };
+        }
+    }, [paperSize, isLandscape]);
+
     const joditConfig = useMemo(() => ({
         readonly: false,
         theme: isDark ? 'dark' : 'default',
         toolbarAdaptive: false,
-        toolbarStickyOffset: 60, // Accounts for your global navbar
-        showCharsCounter: false, // Removes the ugly bottom gray bar
+        toolbarStickyOffset: 0,
+        showCharsCounter: false,
         showWordsCounter: false,
         showXPathInStatusbar: false,
         buttons: [
-            'bold', 'italic', 'underline', '|', 
+            'bold', 'italic', 'underline', 'strikethrough', '|', 
             'font', 'brush', '|', 
             'align', 'outdent', 'indent', '|', 
-            'image', 'hr', '|', 
-            'undo', 'redo', '|',
+            'table', 'image', 'hr', '|', 
+            'undo', 'redo', 'source', 'fullsize', '|',
             'fontsize'
         ],
         controls: {
@@ -53,32 +61,35 @@ export default function MakeStickers() {
                     'Verdana, Geneva, sans-serif': 'Verdana',
                     'Courier New, Courier, monospace': 'Courier New',
                     'Times New Roman, Times, serif': 'Times New Roman',
-                    'Georgia, serif': 'Georgia'
+                    'Georgia, serif': 'Georgia',
+                    'Trebuchet MS, Helvetica, sans-serif': 'Trebuchet MS'
                 }
             },
             fontsize: {
-                list: [12, 14, 16, 24, 36, 48, 60, 72, 80, 96, 110, 130, 150, 180, 200, 250, 300, 400]
+                list: [10, 12, 14, 16, 18, 24, 30, 36, 48, 60, 72, 80, 96, 110, 130, 150, 180, 200, 250, 300, 400]
             }
         },
-        height: 'auto', // Fixes the cutoff bug
-        minHeight: 600,
+        height: 'auto',
         style: {
             background: 'transparent',
             color: '#000000',
             fontWeight: globalFontWeight,
             padding: margin,
+            boxSizing: 'border-box',
             display: isVerticallyCentered ? 'flex' : 'block',
             flexDirection: 'column',
-            justifyContent: 'center',
-            minHeight: paperSize === 'legal' ? (isLandscape ? '8.5in' : '14in') : (isLandscape ? '8.5in' : '11in')
+            justifyContent: isVerticallyCentered ? 'center' : 'flex-start',
+            minHeight: paperDimensions.h,
+            // Strict height constraint when centered prevents editor from lying to you about page bounds
+            height: isVerticallyCentered ? paperDimensions.h : 'auto'
         }
-    }), [isDark, globalFontWeight, margin, isVerticallyCentered, paperSize, isLandscape]);
+    }), [isDark, globalFontWeight, margin, isVerticallyCentered, paperDimensions]);
 
     const handleSavePDF = () => {
-        toast.info("Select 'Save as PDF' in the print dialog.");
+        toast.info("Uncheck 'Headers and footers' in the print dialog for a clean sign.", { duration: 5000 });
         setTimeout(() => {
             window.print();
-        }, 500);
+        }, 800);
     };
 
     const handleAddPageBreak = () => {
@@ -88,88 +99,94 @@ export default function MakeStickers() {
     };
 
     return (
-        <div className="page-wrapper">
+        <div className="sticker-studio-wrapper">
             <Head>
                 <title>Document & Sign Maker | Dispatch Pro</title>
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/sticky-note-2-rounded.svg?color=%23007aff" />
             </Head>
 
-            <div className="studio-container">
-                {/* STUDIO HEADER */}
-                <header className="studio-header hide-on-print">
-                    <div className="header-left">
-                        <Link href="/pdf" passHref legacyBehavior>
-                            <a className="back-btn">
-                                <span className="material-icons-round">arrow_back</span> Back
-                            </a>
-                        </Link>
-                        <h1><span className="material-icons-round" style={{color: 'var(--primary)'}}>sticky_note_2</span> Document & Sign Maker</h1>
-                    </div>
-                </header>
+            <header className="studio-header hide-on-print">
+                <div className="header-left">
+                    <Link href="/pdf" passHref legacyBehavior>
+                        <a className="back-btn">
+                            <span className="material-icons-round">arrow_back</span> Back
+                        </a>
+                    </Link>
+                    <h1><span className="material-icons-round" style={{color: 'var(--primary)'}}>sticky_note_2</span> Document & Sign Maker</h1>
+                </div>
+            </header>
 
-                <div className="studio-layout">
-                    {/* LEFT PANE: Settings Sidebar */}
-                    <div className="settings-sidebar hide-on-print">
-                        
-                        <button className="btn-primary main-action" onClick={handleSavePDF}>
-                            <span className="material-icons-round">picture_as_pdf</span> Save PDF
-                        </button>
+            <div className="studio-layout">
+                {/* LEFT PANE: Settings Sidebar */}
+                <div className="settings-sidebar hide-on-print">
+                    
+                    <button className="btn-primary main-action" onClick={handleSavePDF}>
+                        <span className="material-icons-round">picture_as_pdf</span> Save PDF
+                    </button>
 
-                        <button className="btn-secondary main-action" onClick={handleAddPageBreak} style={{marginBottom: '30px'}}>
-                            <span className="material-icons-round">post_add</span> Add New Page
-                        </button>
+                    <button className="btn-secondary main-action" onClick={handleAddPageBreak} style={{marginBottom: '30px'}}>
+                        <span className="material-icons-round">post_add</span> Add New Page
+                    </button>
 
-                        <div className="control-group">
-                            <label>Paper Size</label>
-                            <select value={paperSize} onChange={e => setPaperSize(e.target.value)}>
-                                <option value="legal">US Legal (14" x 8.5")</option>
-                                <option value="letter">US Letter (11" x 8.5")</option>
-                            </select>
-                        </div>
-
-                        <div className="control-group">
-                            <label>Orientation</label>
-                            <div className="toggle-group">
-                                <button className={!isLandscape ? "active" : ""} onClick={() => setIsLandscape(false)}>Portrait</button>
-                                <button className={isLandscape ? "active" : ""} onClick={() => setIsLandscape(true)}>Landscape</button>
-                            </div>
-                        </div>
-
-                        <div className="control-group">
-                            <label>Page Margins</label>
-                            <select value={margin} onChange={e => setMargin(e.target.value)}>
-                                <option value="0in">None (0")</option>
-                                <option value="0.5in">Narrow (0.5")</option>
-                                <option value="1in">Normal (1")</option>
-                                <option value="1.5in">Wide (1.5")</option>
-                            </select>
-                        </div>
-
-                        <div className="control-group" style={{ marginTop: '20px', borderTop: '1px solid var(--border-hard)', paddingTop: '20px' }}>
-                            <label>Global Font Weight</label>
-                            <select value={globalFontWeight} onChange={e => setGlobalFontWeight(e.target.value)}>
-                                <option value="100">Thin (100)</option>
-                                <option value="300">Light (300)</option>
-                                <option value="400">Normal (400)</option>
-                                <option value="600">Semi-Bold (600)</option>
-                                <option value="700">Bold (700)</option>
-                                <option value="900">Black (900)</option>
-                            </select>
-                        </div>
-
-                        <div className="control-group">
-                            <label>Vertical Alignment</label>
-                            <div className="toggle-group">
-                                <button className={!isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(false)}>Top</button>
-                                <button className={isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(true)}>Dead Center</button>
-                            </div>
-                        </div>
-
+                    <div className="control-group">
+                        <label>Paper Size</label>
+                        <select value={paperSize} onChange={e => setPaperSize(e.target.value)}>
+                            <option value="legal">US Legal (14" x 8.5")</option>
+                            <option value="letter">US Letter (11" x 8.5")</option>
+                        </select>
                     </div>
 
-                    {/* RIGHT PANE: The Unified Editor / Paper */}
-                    <div className="workspace-pane">
-                        <div className={`paper-container ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}`}>
+                    <div className="control-group">
+                        <label>Orientation</label>
+                        <div className="toggle-group">
+                            <button className={!isLandscape ? "active" : ""} onClick={() => setIsLandscape(false)}>Portrait</button>
+                            <button className={isLandscape ? "active" : ""} onClick={() => setIsLandscape(true)}>Landscape</button>
+                        </div>
+                    </div>
+
+                    <div className="control-group">
+                        <label>Page Margins</label>
+                        <select value={margin} onChange={e => setMargin(e.target.value)}>
+                            <option value="0in">None (0")</option>
+                            <option value="0.5in">Narrow (0.5")</option>
+                            <option value="1in">Normal (1")</option>
+                            <option value="1.5in">Wide (1.5")</option>
+                        </select>
+                    </div>
+
+                    <div className="control-group" style={{ marginTop: '20px', borderTop: '1px solid var(--border-hard)', paddingTop: '20px' }}>
+                        <label>Global Font Weight</label>
+                        <select value={globalFontWeight} onChange={e => setGlobalFontWeight(e.target.value)}>
+                            <option value="100">Thin (100)</option>
+                            <option value="300">Light (300)</option>
+                            <option value="400">Normal (400)</option>
+                            <option value="600">Semi-Bold (600)</option>
+                            <option value="700">Bold (700)</option>
+                            <option value="900">Black (900)</option>
+                        </select>
+                    </div>
+
+                    <div className="control-group">
+                        <label>Vertical Alignment</label>
+                        <div className="toggle-group">
+                            <button className={!isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(false)}>Top</button>
+                            <button className={isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(true)}>Dead Center</button>
+                        </div>
+                    </div>
+
+                </div>
+
+                {/* RIGHT PANE: The Unified Editor / Paper */}
+                {/* CSS Variables injected here pass exact physical dimensions down to CSS */}
+                <div 
+                    className="workspace-pane" 
+                    style={{ 
+                        '--paper-w': paperDimensions.w, 
+                        '--paper-h': paperDimensions.h 
+                    }}
+                >
+                    <div className={`paper-container ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}`}>
+                        <div className="jodit-override-wrapper">
                             <JoditEditor 
                                 value={content} 
                                 config={joditConfig} 
@@ -181,26 +198,13 @@ export default function MakeStickers() {
                 </div>
             </div>
 
-            {/* Self-contained CSS */}
             <style jsx>{`
-                .page-wrapper {
-                    min-height: 100vh;
-                    background: var(--bg-main, #f5f5f7);
-                    font-family: 'Inter', sans-serif;
-                    padding-top: 80px; /* Respects global navbar */
-                    padding-bottom: 60px;
-                }
-
-                .studio-container {
-                    max-width: 1600px;
-                    margin: 0 auto;
-                    background: var(--card-bg, #ffffff);
-                    border-radius: 16px;
-                    border: 1px solid var(--border-hard, #e5e7eb);
-                    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-                    overflow: hidden;
+                .sticker-studio-wrapper {
                     display: flex;
                     flex-direction: column;
+                    height: 100vh;
+                    background: var(--bg-main, #f5f5f7);
+                    font-family: 'Inter', sans-serif;
                 }
 
                 .studio-header {
@@ -208,8 +212,10 @@ export default function MakeStickers() {
                     justify-content: space-between;
                     align-items: center;
                     padding: 16px 24px;
+                    background: var(--card-bg, #ffffff);
                     border-bottom: 1px solid var(--border-hard, #e5e7eb);
-                    background: var(--bg-muted, #f9f9f9);
+                    height: 70px;
+                    z-index: 100;
                 }
 
                 .header-left {
@@ -239,28 +245,29 @@ export default function MakeStickers() {
                     transition: 0.2s;
                     padding: 8px 12px;
                     border-radius: 8px;
-                    background: var(--card-bg, #ffffff);
-                    border: 1px solid var(--border-hard, #e5e7eb);
+                    background: var(--input-bg, #f3f4f6);
                 }
                 .back-btn:hover {
                     color: var(--text-main, #111827);
-                    background: var(--input-bg, #f3f4f6);
+                    background: var(--border-hard, #e5e7eb);
                 }
 
                 .studio-layout {
                     display: flex;
-                    min-height: 800px;
+                    flex: 1;
+                    overflow: hidden;
                 }
 
-                /* --- SIDEBAR SETTINGS --- */
                 .settings-sidebar {
-                    width: 280px;
+                    width: 300px;
                     background: var(--card-bg, #ffffff);
                     border-right: 1px solid var(--border-hard, #e5e7eb);
                     display: flex;
                     flex-direction: column;
                     padding: 24px;
                     flex-shrink: 0;
+                    overflow-y: auto;
+                    z-index: 50;
                 }
 
                 .main-action {
@@ -272,7 +279,7 @@ export default function MakeStickers() {
                     padding: 12px;
                     border-radius: 12px;
                     font-weight: 700;
-                    font-size: 0.95rem;
+                    font-size: 1rem;
                     cursor: pointer;
                     transition: 0.2s;
                     border: none;
@@ -298,34 +305,61 @@ export default function MakeStickers() {
                     background: var(--border-hard, #e5e7eb);
                 }
 
-                .control-group { margin-bottom: 20px; }
+                .control-group {
+                    margin-bottom: 20px;
+                }
                 .control-group label {
-                    display: block; font-size: 0.75rem; text-transform: uppercase;
-                    letter-spacing: 0.5px; color: var(--text-muted, #6b7280);
-                    font-weight: 700; margin-bottom: 8px;
+                    display: block;
+                    font-size: 0.75rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    color: var(--text-muted, #6b7280);
+                    font-weight: 700;
+                    margin-bottom: 8px;
                 }
+
                 .control-group select {
-                    width: 100%; padding: 10px; border-radius: 8px;
-                    border: 1px solid var(--border-hard, #e5e7eb); background: var(--input-bg, #f3f4f6);
-                    color: var(--text-main, #111827); font-size: 0.9rem; font-family: inherit; outline: none;
+                    width: 100%;
+                    padding: 10px;
+                    border-radius: 8px;
+                    border: 1px solid var(--border-hard, #e5e7eb);
+                    background: var(--input-bg, #f3f4f6);
+                    color: var(--text-main, #111827);
+                    font-size: 0.95rem;
+                    font-family: inherit;
+                    outline: none;
                 }
-                .control-group select:focus { border-color: var(--primary, #007aff); }
+                .control-group select:focus {
+                    border-color: var(--primary, #007aff);
+                }
 
                 .toggle-group {
-                    display: flex; background: var(--input-bg, #f3f4f6); border-radius: 8px;
-                    border: 1px solid var(--border-hard, #e5e7eb); overflow: hidden;
+                    display: flex;
+                    background: var(--input-bg, #f3f4f6);
+                    border-radius: 8px;
+                    border: 1px solid var(--border-hard, #e5e7eb);
+                    overflow: hidden;
                 }
                 .toggle-group button {
-                    flex: 1; padding: 8px; border: none; background: transparent;
-                    color: var(--text-muted, #6b7280); font-weight: 600; font-size: 0.85rem;
-                    cursor: pointer; transition: 0.2s;
+                    flex: 1;
+                    padding: 10px;
+                    border: none;
+                    background: transparent;
+                    color: var(--text-muted, #6b7280);
+                    font-weight: 600;
+                    font-size: 0.9rem;
+                    cursor: pointer;
+                    transition: 0.2s;
                 }
-                .toggle-group button.active { background: var(--primary, #007aff); color: white; }
+                .toggle-group button.active {
+                    background: var(--primary, #007aff);
+                    color: white;
+                }
 
                 /* --- WORKSPACE & PAPER --- */
                 .workspace-pane {
                     flex: 1;
-                    background: #cbd5e1; /* Soft gray background to contrast the white paper */
+                    background: #cbd5e1;
                     overflow: auto;
                     display: flex;
                     justify-content: center;
@@ -334,30 +368,22 @@ export default function MakeStickers() {
 
                 .paper-container {
                     background: white;
-                    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
                     border-radius: 4px;
+                    width: var(--paper-w);
                     transition: all 0.3s ease;
-                    /* Centers the editor inside the paper */
-                    display: flex;
-                    flex-direction: column;
                 }
 
-                /* Dimensional scaling */
-                .paper-container.letter.portrait { width: 8.5in; min-height: 11in; }
-                .paper-container.letter.landscape { width: 11in; min-height: 8.5in; }
-                .paper-container.legal.portrait { width: 8.5in; min-height: 14in; }
-                .paper-container.legal.landscape { width: 14in; min-height: 8.5in; }
+                .jodit-override-wrapper {
+                    width: 100%;
+                    height: 100%;
+                }
 
-                /* ========================================= */
-                /* JODIT CSS OVERRIDES (FIXING THE UGLINESS) */
-                /* ========================================= */
-                
                 :global(.jodit-container) {
                     border: none !important;
                     border-radius: 4px !important;
                     display: flex !important;
                     flex-direction: column !important;
-                    flex: 1 !important;
                 }
 
                 :global(.jodit-toolbar__box) {
@@ -368,70 +394,73 @@ export default function MakeStickers() {
                     padding: 4px !important;
                 }
 
-                :global(.jodit-ui-button) {
-                    border-radius: 6px !important;
-                }
+                :global(.jodit-ui-button) { border-radius: 6px !important; }
+                :global(.jodit-workplace) { overflow: visible !important; }
+                :global(.jodit-status-bar) { display: none !important; }
 
-                :global(.jodit-workplace) {
-                    flex: 1 !important;
-                    min-height: inherit !important;
-                    overflow: visible !important;
-                }
-
+                /* Magic Page Break Visualizer */
+                /* Draws a red line exactly where the printer will slice the paper */
                 :global(.jodit-wysiwyg) {
-                    min-height: inherit !important;
+                    background-image: repeating-linear-gradient(
+                        to bottom,
+                        transparent,
+                        transparent calc(var(--paper-h) - 2px),
+                        #ff0000 calc(var(--paper-h) - 2px),
+                        #ff0000 var(--paper-h)
+                    ) !important;
                     overflow: visible !important;
-                }
-
-                /* Hide Jodit status bar explicitly just in case config fails */
-                :global(.jodit-status-bar) {
-                    display: none !important;
                 }
 
                 /* ========================================= */
-                /* EXPORT TO PDF MAGIC (PRINT MEDIA QUERIES) */
+                /* THE ABSOLUTE PRINT OVERRIDE TRICK         */
                 /* ========================================= */
                 @media print {
                     @page {
                         size: ${paperSize === 'legal' ? 'legal' : 'letter'} ${isLandscape ? 'landscape' : 'portrait'};
-                        margin: ${margin}; 
+                        margin: 0; 
                     }
 
-                    body {
-                        -webkit-print-color-adjust: exact !important;
-                        print-color-adjust: exact !important;
-                        background: white !important;
+                    /* 1. Visually hide EVERYTHING globally */
+                    :global(body) * {
+                        visibility: hidden;
                     }
 
-                    /* Hide ALL UI */
-                    .hide-on-print,
-                    .studio-header, 
-                    .settings-sidebar,
-                    :global(.jodit-toolbar__box),
-                    :global(.jodit-status-bar) {
-                        display: none !important;
+                    /* 2. Unhide specifically our paper and its children */
+                    .workspace-pane, .workspace-pane * {
+                        visibility: visible;
                     }
 
-                    /* Strip away wrappers */
-                    .page-wrapper,
-                    .studio-container, 
-                    .studio-layout, 
-                    .workspace-pane, 
-                    .paper-container,
-                    :global(.jodit-container),
-                    :global(.jodit-workplace) {
-                        background: none !important;
-                        box-shadow: none !important;
-                        border: none !important;
+                    /* 3. Rip the paper out of the normal flow and force it over the hidden navbar */
+                    .workspace-pane {
+                        position: absolute !important;
+                        top: 0 !important;
+                        left: 0 !important;
                         padding: 0 !important;
                         margin: 0 !important;
-                        width: 100% !important;
-                        height: 100% !important;
-                        overflow: visible !important;
+                        background: white !important;
+                        width: 100vw !important;
+                        height: 100vh !important;
                         display: block !important;
+                        z-index: 999999 !important;
                     }
 
-                    /* Ensure page breaks work */
+                    .paper-container {
+                        box-shadow: none !important;
+                        margin: 0 !important;
+                        border: none !important;
+                        width: var(--paper-w) !important;
+                    }
+
+                    /* Remove visual guides for actual print */
+                    :global(.jodit-wysiwyg) { background-image: none !important; }
+                    
+                    /* Hide internal UI */
+                    .hide-on-print, :global(.jodit-toolbar__box) {
+                        display: none !important;
+                        visibility: hidden !important;
+                    }
+
+                    /* Ensures user-added page breaks function correctly */
                     :global(.pdf-page-break) {
                         border: none !important;
                         color: transparent !important;
