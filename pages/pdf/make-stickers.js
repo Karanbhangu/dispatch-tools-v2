@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -8,12 +8,18 @@ import { toast } from 'sonner';
 const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
 export default function MakeStickers() {
-    const [isLandscape, setIsLandscape] = useState(false);
+    const [isLandscape, setIsLandscape] = useState(true); // Default to landscape for signs
+    const [paperSize, setPaperSize] = useState('legal'); // 'letter' or 'legal'
+    const [vAlign, setVAlign] = useState('center'); // flex-start, center, flex-end
+    const [hAlign, setHAlign] = useState('center'); // left, center, right
+    
     const [isDark, setIsDark] = useState(false);
     const [content, setContent] = useState(`
-        <div style="text-align: center; font-family: Impact, sans-serif;">
-            <h1 style="font-size: 72px; margin-bottom: 0;">DO NOT DOUBLE STACK</h1>
-            <p style="font-size: 24px; color: #ff0000; margin-top: 10px;">TOP FREIGHT ONLY - FRAGILE</p>
+        <div style="font-family: Impact, sans-serif;">
+            <div style="font-size: 80px; line-height: 1.1;">MK XPRESS INC</div>
+            <div style="font-size: 50px; line-height: 1.2;">MC 873198</div>
+            <div style="font-size: 50px; line-height: 1.2;">USDOT 2516498</div>
+            <div style="font-size: 50px; line-height: 1.2;">CA 455118</div>
         </div>
     `);
 
@@ -29,24 +35,46 @@ export default function MakeStickers() {
         readonly: false,
         theme: isDark ? 'dark' : 'default',
         toolbarAdaptive: false,
+        // Fontsize moved to the absolute end
         buttons: [
             'source', '|', 
             'bold', 'italic', 'underline', 'strikethrough', '|', 
-            'font', 'fontsize', 'brush', '|', 
+            'font', 'brush', '|', 
             'align', 'outdent', 'indent', '|', 
             'table', 'image', 'hr', '|', 
-            'undo', 'redo', 'fullsize'
+            'undo', 'redo', 'fullsize', '|',
+            'fontsize'
         ],
-        height: 600,
+        controls: {
+            font: {
+                list: {
+                    'Impact, Charcoal, sans-serif': 'Impact',
+                    'Arial Black, Gadget, sans-serif': 'Arial Black',
+                    'Arial, Helvetica, sans-serif': 'Arial',
+                    'Tahoma, Geneva, sans-serif': 'Tahoma',
+                    'Verdana, Geneva, sans-serif': 'Verdana',
+                    'Courier New, Courier, monospace': 'Courier New',
+                    'Times New Roman, Times, serif': 'Times New Roman',
+                    'Georgia, serif': 'Georgia',
+                    'Trebuchet MS, Helvetica, sans-serif': 'Trebuchet MS'
+                }
+            },
+            fontsize: {
+                // Extended font sizes specifically for massive truck signs
+                list: [
+                    10, 12, 14, 16, 18, 24, 30, 36, 48, 60, 72, 80, 96, 110, 130, 150, 180, 200, 250, 300, 400
+                ]
+            }
+        },
+        height: 550,
         style: {
             background: isDark ? 'rgba(0, 0, 0, 0.2)' : '#ffffff',
             color: isDark ? '#f8fafc' : '#000000',
         }
     }), [isDark]);
 
-    // Triggers native browser print which we intercept with CSS to create a clean PDF export
     const handleExportPDF = () => {
-        toast.success("Preparing PDF Document...");
+        toast.success("Preparing High-Res PDF Document...");
         setTimeout(() => {
             window.print();
         }, 500);
@@ -55,22 +83,21 @@ export default function MakeStickers() {
     return (
         <div className="sticker-studio-wrapper">
             <Head>
-                <title>Make Stickers | Dispatch Pro</title>
+                <title>Make Signage & Stickers | Dispatch Pro</title>
             </Head>
 
-            {/* Top Header */}
             <header className="studio-header">
                 <div className="header-left">
                     <Link href="/pdf" passHref legacyBehavior>
                         <a className="back-btn">
-                            <span className="material-icons-round">arrow_back</span> Back to Tools
+                            <span className="material-icons-round">arrow_back</span> Back
                         </a>
                     </Link>
-                    <h1><span className="material-icons-round" style={{color: 'var(--primary)'}}>sticky_note_2</span> Sticker & Label Maker</h1>
+                    <h1><span className="material-icons-round" style={{color: 'var(--primary)'}}>sticky_note_2</span> Signage & Label Maker</h1>
                 </div>
                 <div className="header-right">
                     <button className="btn-primary" onClick={handleExportPDF}>
-                        <span className="material-icons-round">print</span> Print / Save PDF
+                        <span className="material-icons-round">print</span> Print / Export PDF
                     </button>
                 </div>
             </header>
@@ -78,41 +105,77 @@ export default function MakeStickers() {
             <div className="studio-layout">
                 {/* LEFT PANE: Editor & Controls */}
                 <div className="editor-pane">
-                    <div className="control-panel">
-                        <h3>Page Orientation</h3>
-                        <div className="orientation-toggle">
-                            <button 
-                                className={!isLandscape ? "active" : ""} 
-                                onClick={() => setIsLandscape(false)}
-                            >
-                                <span className="material-icons-round">portrait</span> Portrait
-                            </button>
-                            <button 
-                                className={isLandscape ? "active" : ""} 
-                                onClick={() => setIsLandscape(true)}
-                            >
-                                <span className="material-icons-round">landscape</span> Landscape
-                            </button>
+                    
+                    <div className="controls-grid">
+                        <div className="control-panel">
+                            <h3>Page Dimension</h3>
+                            <div className="orientation-toggle">
+                                <button className={paperSize === 'letter' ? "active" : ""} onClick={() => setPaperSize('letter')} title="8.5 x 11">
+                                    Letter
+                                </button>
+                                <button className={paperSize === 'legal' ? "active" : ""} onClick={() => setPaperSize('legal')} title="8.5 x 14 (Wide signs)">
+                                    Legal
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="control-panel">
+                            <h3>Orientation</h3>
+                            <div className="orientation-toggle">
+                                <button className={!isLandscape ? "active" : ""} onClick={() => setIsLandscape(false)}>
+                                    <span className="material-icons-round" style={{fontSize: '18px'}}>portrait</span> Port
+                                </button>
+                                <button className={isLandscape ? "active" : ""} onClick={() => setIsLandscape(true)}>
+                                    <span className="material-icons-round" style={{fontSize: '18px'}}>landscape</span> Land
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="controls-grid">
+                        <div className="control-panel">
+                            <h3>Vertical Alignment</h3>
+                            <div className="orientation-toggle">
+                                <button className={vAlign === 'flex-start' ? "active" : ""} onClick={() => setVAlign('flex-start')}><span className="material-icons-round" style={{fontSize:'18px'}}>vertical_align_top</span></button>
+                                <button className={vAlign === 'center' ? "active" : ""} onClick={() => setVAlign('center')}><span className="material-icons-round" style={{fontSize:'18px'}}>vertical_align_center</span></button>
+                                <button className={vAlign === 'flex-end' ? "active" : ""} onClick={() => setVAlign('flex-end')}><span className="material-icons-round" style={{fontSize:'18px'}}>vertical_align_bottom</span></button>
+                            </div>
+                        </div>
+
+                        <div className="control-panel">
+                            <h3>Horizontal Alignment</h3>
+                            <div className="orientation-toggle">
+                                <button className={hAlign === 'left' ? "active" : ""} onClick={() => setHAlign('left')}><span className="material-icons-round" style={{fontSize:'18px'}}>format_align_left</span></button>
+                                <button className={hAlign === 'center' ? "active" : ""} onClick={() => setHAlign('center')}><span className="material-icons-round" style={{fontSize:'18px'}}>format_align_center</span></button>
+                                <button className={hAlign === 'right' ? "active" : ""} onClick={() => setHAlign('right')}><span className="material-icons-round" style={{fontSize:'18px'}}>format_align_right</span></button>
+                            </div>
                         </div>
                     </div>
 
                     <div className="rich-editor-wrapper">
-                        <label>Design Editor</label>
-                        <JoditEditor 
-                            value={content} 
-                            config={joditConfig} 
-                            onBlur={newContent => setContent(newContent)} 
-                            onChange={() => {}} 
-                        />
+                        <label>Signage Editor</label>
+                        <div className="jodit-container-override">
+                            <JoditEditor 
+                                value={content} 
+                                config={joditConfig} 
+                                onBlur={newContent => setContent(newContent)} 
+                                onChange={() => {}} 
+                            />
+                        </div>
                     </div>
                 </div>
 
                 {/* RIGHT PANE: Live Paper Preview */}
                 <div className="preview-pane">
-                    <div className={`paper-workspace ${isLandscape ? 'landscape' : 'portrait'}`}>
+                    <div className={`paper-workspace ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}`}>
                         {/* The actual printable area */}
                         <div 
                             className="printable-paper" 
+                            style={{ 
+                                justifyContent: vAlign, 
+                                textAlign: hAlign,
+                                alignItems: hAlign === 'center' ? 'center' : (hAlign === 'right' ? 'flex-end' : 'flex-start') 
+                            }}
                             dangerouslySetInnerHTML={{ __html: content }}
                         />
                     </div>
@@ -187,10 +250,11 @@ export default function MakeStickers() {
                     font-size: 0.95rem;
                     cursor: pointer;
                     transition: 0.2s;
+                    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
                 }
                 .btn-primary:hover {
                     transform: translateY(-1px);
-                    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+                    box-shadow: 0 6px 16px rgba(0, 122, 255, 0.3);
                 }
 
                 .studio-layout {
@@ -211,20 +275,27 @@ export default function MakeStickers() {
                     overflow-y: auto;
                 }
 
+                .controls-grid {
+                    display: flex;
+                    gap: 16px;
+                    margin-bottom: 16px;
+                }
+
                 .control-panel {
+                    flex: 1;
                     background: var(--input-bg, #f3f4f6);
-                    padding: 20px;
-                    border-radius: 16px;
+                    padding: 16px;
+                    border-radius: 12px;
                     border: 1px solid var(--border-hard, #e5e7eb);
-                    margin-bottom: 24px;
                 }
 
                 .control-panel h3 {
-                    margin: 0 0 12px 0;
-                    font-size: 0.9rem;
+                    margin: 0 0 10px 0;
+                    font-size: 0.8rem;
                     text-transform: uppercase;
                     letter-spacing: 0.5px;
                     color: var(--text-muted, #6b7280);
+                    font-weight: 700;
                 }
 
                 .orientation-toggle {
@@ -240,13 +311,13 @@ export default function MakeStickers() {
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    gap: 8px;
-                    padding: 12px;
+                    gap: 6px;
+                    padding: 8px;
                     border: none;
                     background: transparent;
                     color: var(--text-muted, #6b7280);
                     font-weight: 600;
-                    font-size: 0.95rem;
+                    font-size: 0.85rem;
                     cursor: pointer;
                     transition: 0.2s;
                 }
@@ -264,6 +335,7 @@ export default function MakeStickers() {
                     flex: 1;
                     display: flex;
                     flex-direction: column;
+                    margin-top: 8px;
                 }
 
                 .rich-editor-wrapper label {
@@ -275,10 +347,20 @@ export default function MakeStickers() {
                     font-weight: 700;
                 }
 
+                /* Fixes Jodit popup menus getting cut off */
+                .jodit-container-override {
+                    border: 1px solid var(--border-hard, #e5e7eb);
+                    border-radius: 8px;
+                    overflow: visible !important;
+                }
+                .jodit-container-override .jodit-ui-popup {
+                    z-index: 99999 !important;
+                }
+
                 /* -- LIVE PREVIEW PANE -- */
                 .preview-pane {
                     flex: 1;
-                    background: #525659; /* Standard PDF viewer gray */
+                    background: #525659;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -294,47 +376,56 @@ export default function MakeStickers() {
                     flex-direction: column;
                 }
 
-                /* Standard US Letter sizing (scaled down slightly for screen preview) */
-                .paper-workspace.portrait {
-                    width: 8.5in;
-                    height: 11in;
-                }
-
-                .paper-workspace.landscape {
-                    width: 11in;
-                    height: 8.5in;
-                }
+                /* --- PAPER SIZES --- */
+                /* Scale transform used to fit large legal sizes on smaller screens */
+                
+                .paper-workspace.letter.portrait { width: 8.5in; height: 11in; }
+                .paper-workspace.letter.landscape { width: 11in; height: 8.5in; }
+                
+                /* LEGAL SIZE - Perfect for wide truck signs */
+                .paper-workspace.legal.portrait { width: 8.5in; height: 14in; }
+                .paper-workspace.legal.landscape { width: 14in; height: 8.5in; }
 
                 .printable-paper {
                     flex: 1;
-                    padding: 0.5in; /* Standard safe margin */
+                    padding: 0.5in; /* Safe margin */
                     width: 100%;
                     height: 100%;
                     color: black;
-                    /* Keeps styles strictly internal to paper so app styles don't leak in */
                     all: initial; 
-                    font-family: sans-serif;
+                    font-family: Arial, sans-serif;
                     box-sizing: border-box;
                     word-wrap: break-word;
+                    
+                    /* The magic flexbox properties tied to the state */
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                .printable-paper > * {
+                    /* Ensures internal elements stretch to obey horizontal alignment */
+                    width: 100%; 
                 }
 
                 /* ========================================= */
                 /* PRINT MEDIA QUERIES (MAGIC EXPORT FIX)    */
                 /* ========================================= */
                 @media print {
-                    /* Define page size dynamically based on React State */
                     @page {
-                        size: ${isLandscape ? 'landscape' : 'portrait'};
-                        margin: 0; /* Remove default browser margins */
+                        size: ${paperSize === 'legal' ? 'legal' : 'letter'} ${isLandscape ? 'landscape' : 'portrait'};
+                        margin: 0; 
                     }
 
-                    /* Hide all UI elements */
+                    body {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+
                     .studio-header, 
                     .editor-pane {
                         display: none !important;
                     }
 
-                    /* Strip backgrounds and centers so paper takes up full print area */
                     .sticker-studio-wrapper, 
                     .studio-layout, 
                     .preview-pane, 
