@@ -94,3 +94,29 @@
 .colorDotActive { border-color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.2); transform: scale(1.1); }
 
 :global(.jodit-status-bar) { display: none !important; }
+
+/* Add to the bottom of styles/Signatures.module.css */
+
+.textAreaStyles {
+    width: 100%; 
+    padding: 14px 16px; 
+    border-radius: 12px; 
+    background: var(--input-bg); 
+    border: 1.5px solid var(--border-hard); 
+    color: var(--text-main); 
+    font-size: 1rem; 
+    outline: none; 
+    transition: 0.15s ease; 
+    font-family: inherit; 
+    font-weight: 500;
+    resize: vertical;
+}
+.textAreaStyles:focus { 
+    border-color: var(--primary); 
+    box-shadow: 0 0 0 3px var(--primary-light); 
+    background: var(--card-bg); 
+}
+
+@keyframes spin { 
+    100% { transform: rotate(360deg); } 
+}
