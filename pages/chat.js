@@ -5,13 +5,16 @@ import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from '../styles/Chat.module.css';
 
-// 3D Animated Emojis CDN mapping
+// 8 Premium 3D Animated Emojis
 const ANIMATED_EMOJIS = [
-    { name: 'thumbs_up', symbol: '👍', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
-    { name: 'heart', symbol: '❤️', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
-    { name: 'laughing', symbol: '😂', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp' },
-    { name: 'fire', symbol: '🔥', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' },
-    { name: 'party', symbol: '🥳', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp' }
+    { name: 'thumbs_up', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
+    { name: 'heart', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
+    { name: 'laughing', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp' },
+    { name: 'fire', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' },
+    { name: 'party', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp' },
+    { name: 'hundred', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4af/512.webp' },
+    { name: 'rocket', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.webp' },
+    { name: 'mind_blown', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.webp' }
 ];
 
 const getInitials = (name) => {
@@ -37,7 +40,8 @@ const getGradient = (name) => {
 export default function Chat() {
     const { 
         messages, setUnreadCount, username, clearHistory, deleteMessage, 
-        saveToNotes, favorites, toggleFavorite, onlineUsers, typingUsers, sendTypingEvent 
+        saveToNotes, favorites, toggleFavorite, onlineUsers, typingUsers, sendTypingEvent,
+        globalReactions, sendReaction // Pulled from updated ChatContext
     } = useContext(ChatContext);
     
     const [inputText, setInputText] = useState("");
@@ -52,6 +56,8 @@ export default function Chat() {
     // Retention State synced with LocalStorage
     const [retention, setRetention] = useState('refresh');
     const [mentionQuery, setMentionQuery] = useState(null);
+
+    // Local fallback for instant UI response before Pusher bounces back
     const [localReactions, setLocalReactions] = useState({});
 
     const messagesEndRef = useRef(null);
@@ -60,7 +66,6 @@ export default function Chat() {
     const typingTimeoutRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Initial load for LocalStorage Retention Policy
     useEffect(() => {
         const savedPolicy = localStorage.getItem('chat_retention_policy');
         if (savedPolicy) setRetention(savedPolicy);
@@ -74,7 +79,7 @@ export default function Chat() {
     };
 
     useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
-    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers, globalReactions]);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -89,13 +94,11 @@ export default function Chat() {
         return () => { if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl); };
     }, [imagePreviewUrl]);
 
-    // Handle Typing & Mention Detection
     const handleInputChange = (e) => {
         const val = e.target.value;
         setInputText(val);
         sendTypingEvent(true);
 
-        // Detect @mentions
         const cursorPosition = e.target.selectionStart;
         const textBeforeCursor = val.slice(0, cursorPosition);
         const words = textBeforeCursor.split(/\s+/);
@@ -128,19 +131,25 @@ export default function Chat() {
     };
 
     const handleReaction = async (msgId, animatedEmoji) => {
+        // 1. Instant optimistic UI update locally
         setLocalReactions(prev => {
             const existing = prev[msgId] || [];
             if (existing.some(e => e.name === animatedEmoji.name)) return prev;
             return { ...prev, [msgId]: [...existing, animatedEmoji] };
         });
 
-        try {
-            await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'reaction', messageId: msgId, emoji: animatedEmoji })
-            });
-        } catch(e) {}
+        // 2. Broadcast to everyone via context/API
+        if (sendReaction) {
+            sendReaction(msgId, animatedEmoji);
+        } else {
+            try {
+                await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'reaction', messageId: msgId, emoji: animatedEmoji })
+                });
+            } catch(e) {}
+        }
     };
 
     const handleFileSelect = (e) => {
@@ -208,10 +217,9 @@ export default function Chat() {
         } catch (error) {}
         
         setIsSending(false);
-        setTimeout(() => inputRef.current?.focus(), 20); // Keep focused
+        setTimeout(() => inputRef.current?.focus(), 20);
     };
 
-    // Format online users list with clean truncation
     const formatOnlineUsers = () => {
         if (!onlineUsers || onlineUsers.length === 0) return "Connecting...";
         const names = onlineUsers
@@ -223,7 +231,6 @@ export default function Chat() {
         return fullString.length > 35 ? fullString.substring(0, 35) + "..." : fullString;
     };
 
-    // Apply auto-deletion timer filter
     const now = Date.now();
     const activeMessages = messages.filter(msg => {
         if (retention === '1h') return (now - msg.id) < 3600000;
@@ -268,7 +275,6 @@ export default function Chat() {
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
-                {/* HEADER */}
                 <div className={styles.chatHeader}>
                     <div className={styles.headerLeft}>
                         <div className={styles.onlinePulse}></div>
@@ -290,7 +296,6 @@ export default function Chat() {
                     </div>
                 </div>
 
-                {/* MESSAGES AREA */}
                 <div className={styles.messagesArea}>
                     {activeMessages.length === 0 ? (
                         <div className={styles.emptyState}>
@@ -303,13 +308,20 @@ export default function Chat() {
                             const isMe = msg.username === username;
                             const isConsecutive = index > 0 && activeMessages[index - 1].username === msg.username && !msg.replyTo;
                             const isFav = favorites.includes(msg.id);
-                            const msgReactions = localReactions[msg.id] || [];
+                            
+                            // Merge globally broadcasted reactions with local optimistic reactions
+                            const contextReactions = globalReactions?.[msg.id] || [];
+                            const localMsgReactions = localReactions[msg.id] || [];
+                            
+                            // Deduplicate by emoji name
+                            const combinedReactionsMap = new Map();
+                            [...contextReactions, ...localMsgReactions].forEach(r => combinedReactionsMap.set(r.name, r));
+                            const finalReactions = Array.from(combinedReactionsMap.values());
 
                             return (
                                 <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
                                     {isMe && renderOptions(msg, isMe, isFav)}
                                     
-                                    {/* Initials Avatar */}
                                     {(!isMe && !isConsecutive) && (
                                         <div className={styles.avatar} style={{ background: getGradient(msg.username) }}>
                                             {getInitials(msg.username)}
@@ -325,7 +337,6 @@ export default function Chat() {
                                         )}
                                         
                                         <div className={styles.bubbleWrapper}>
-                                            {/* HOVER ANIMATED REACTION TOOLBAR */}
                                             <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
                                                 {ANIMATED_EMOJIS.map(item => (
                                                     <motion.button 
@@ -350,10 +361,9 @@ export default function Chat() {
                                                 {msg.text && <span>{renderMessageText(msg.text)}</span>}
                                             </div>
                                             
-                                            {/* ACTIVE 3D ANIMATED REACTION BADGES */}
-                                            {msgReactions.length > 0 && (
+                                            {finalReactions.length > 0 && (
                                                 <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
-                                                    {msgReactions.map((r, i) => (
+                                                    {finalReactions.map((r, i) => (
                                                         <span key={i} className={styles.reactionBadge}>
                                                             <img src={r.url} alt={r.name} className={styles.animatedEmojiBadge} />
                                                         </span>
@@ -369,7 +379,6 @@ export default function Chat() {
                         })
                     )}
                     
-                    {/* TYPING INDICATOR */}
                     {typingUsers.size > 0 && (
                         <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
                             <div className={styles.avatar} style={{ background: '#cbd5e1' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
@@ -396,10 +405,7 @@ export default function Chat() {
                     <div ref={messagesEndRef} />
                 </div>
 
-                {/* INPUT FORM WRAPPER */}
                 <div className={styles.inputAreaWrapper}>
-                    
-                    {/* MENTION POPUP */}
                     <AnimatePresence>
                         {mentionQuery !== null && (
                             <motion.div 
@@ -461,7 +467,6 @@ export default function Chat() {
                         </button>
                     </form>
                 </div>
-
             </div>
         </div>
         </>
