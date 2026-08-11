@@ -1,4 +1,3 @@
-// pages/chat.js
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
@@ -6,7 +5,15 @@ import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from '../styles/Chat.module.css';
 
-// Helper to generate initials from name (e.g., "Luke Harry" -> "LH")
+// 3D Animated Emojis CDN mapping
+const ANIMATED_EMOJIS = [
+    { name: 'thumbs_up', symbol: '👍', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
+    { name: 'heart', symbol: '❤️', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
+    { name: 'laughing', symbol: '😂', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp' },
+    { name: 'fire', symbol: '🔥', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' },
+    { name: 'party', symbol: '🥳', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp' }
+];
+
 const getInitials = (name) => {
     if (!name) return "U";
     const parts = name.trim().split(' ');
@@ -14,16 +21,13 @@ const getInitials = (name) => {
     return name.substring(0, 2).toUpperCase();
 };
 
-// Helper to generate a consistent gradient based on username
 const getGradient = (name) => {
     const colors = [
-        'linear-gradient(135deg, #f6d365 0%, #fda085 100%)',
-        'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-        'linear-gradient(135deg, #5ee7df 0%, #b490ca 100%)',
-        'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
-        'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-        'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+        'linear-gradient(135deg, #007aff 0%, #00c6ff 100%)',
+        'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)',
+        'linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)',
+        'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
     ];
     let hash = 0;
     for (let i = 0; i < (name || "").length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -45,19 +49,30 @@ export default function Chat() {
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
 
-    // --- NEW FEATURES STATE ---
-    const [retention, setRetention] = useState('refresh'); // 'refresh', '1h', '24h'
+    // Retention State synced with LocalStorage
+    const [retention, setRetention] = useState('refresh');
     const [mentionQuery, setMentionQuery] = useState(null);
-    const [localReactions, setLocalReactions] = useState({}); // { msgId: ['👍', '❤️'] }
-    
+    const [localReactions, setLocalReactions] = useState({});
+
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
     const fileInputRef = useRef(null);
     const typingTimeoutRef = useRef(null);
     const inputRef = useRef(null);
 
-    // Auto Focus Input
-    useEffect(() => { inputRef.current?.focus(); }, []);
+    // Initial load for LocalStorage Retention Policy
+    useEffect(() => {
+        const savedPolicy = localStorage.getItem('chat_retention_policy');
+        if (savedPolicy) setRetention(savedPolicy);
+        inputRef.current?.focus();
+    }, []);
+
+    const handleRetentionChange = (e) => {
+        const val = e.target.value;
+        setRetention(val);
+        localStorage.setItem('chat_retention_policy', val);
+    };
+
     useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
     useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers]);
 
@@ -74,17 +89,20 @@ export default function Chat() {
         return () => { if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl); };
     }, [imagePreviewUrl]);
 
-    // Handle Typing & Mentions
+    // Handle Typing & Mention Detection
     const handleInputChange = (e) => {
         const val = e.target.value;
         setInputText(val);
         sendTypingEvent(true);
 
-        // Check for mentions
-        const words = val.split(" ");
+        // Detect @mentions
+        const cursorPosition = e.target.selectionStart;
+        const textBeforeCursor = val.slice(0, cursorPosition);
+        const words = textBeforeCursor.split(/\s+/);
         const lastWord = words[words.length - 1];
-        if (lastWord.startsWith("@") && lastWord.length > 0) {
-            setMentionQuery(lastWord.substring(1).toLowerCase());
+
+        if (lastWord.startsWith('@')) {
+            setMentionQuery(lastWord.slice(1).toLowerCase());
         } else {
             setMentionQuery(null);
         }
@@ -93,13 +111,12 @@ export default function Chat() {
         typingTimeoutRef.current = setTimeout(() => { sendTypingEvent(false); }, 2000);
     };
 
-    const handleMentionSelect = (user) => {
+    const handleMentionSelect = (targetUser) => {
         const words = inputText.split(" ");
-        words.pop(); // remove the partial @query
-        const newText = [...words, `@${user} `].join(" ");
-        setInputText(newText);
+        words.pop();
+        setInputText([...words, `@${targetUser} `].join(" "));
         setMentionQuery(null);
-        inputRef.current?.focus();
+        setTimeout(() => inputRef.current?.focus(), 10);
     };
 
     const handleAction = (action, msg) => {
@@ -110,20 +127,18 @@ export default function Chat() {
         if (action === 'favorite') toggleFavorite(msg.id);
     };
 
-    const handleReaction = async (msgId, emoji) => {
-        // Update locally for instant feel
+    const handleReaction = async (msgId, animatedEmoji) => {
         setLocalReactions(prev => {
             const existing = prev[msgId] || [];
-            if (existing.includes(emoji)) return prev;
-            return { ...prev, [msgId]: [...existing, emoji] };
+            if (existing.some(e => e.name === animatedEmoji.name)) return prev;
+            return { ...prev, [msgId]: [...existing, animatedEmoji] };
         });
 
-        // Broadcast reaction to backend
         try {
             await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'reaction', messageId: msgId, emoji })
+                body: JSON.stringify({ action: 'reaction', messageId: msgId, emoji: animatedEmoji })
             });
         } catch(e) {}
     };
@@ -193,27 +208,32 @@ export default function Chat() {
         } catch (error) {}
         
         setIsSending(false);
-        setTimeout(() => inputRef.current?.focus(), 50); // Re-focus after sending
+        setTimeout(() => inputRef.current?.focus(), 20); // Keep focused
     };
 
-    // --- RENDER HELPERS ---
+    // Format online users list with clean truncation
     const formatOnlineUsers = () => {
         if (!onlineUsers || onlineUsers.length === 0) return "Connecting...";
-        const names = onlineUsers.map(u => (typeof u === 'string' ? u : u.name)).join(', ');
-        return names.length > 40 ? names.substring(0, 37) + '...' : names;
+        const names = onlineUsers
+            .map(u => (typeof u === 'string' ? u : (u.username || u.name || "User")))
+            .filter(Boolean);
+
+        if (names.length === 0) return "1 Online";
+        const fullString = names.join(", ");
+        return fullString.length > 35 ? fullString.substring(0, 35) + "..." : fullString;
     };
 
-    // Filter messages based on auto-deletion selection
+    // Apply auto-deletion timer filter
     const now = Date.now();
     const activeMessages = messages.filter(msg => {
         if (retention === '1h') return (now - msg.id) < 3600000;
         if (retention === '24h') return (now - msg.id) < 86400000;
-        return true; // 'refresh' keeps them in memory
+        if (retention === '1d') return (now - msg.id) < 86400000;
+        return true; 
     });
 
-    // Parses text to beautifully highlight @mentions and @urgent
     const renderMessageText = (text) => {
-        const regex = /(@\w+)/gi;
+        const regex = /(@\w[\w\s]*)/gi;
         return text.split(regex).map((part, i) => {
             if (part.toLowerCase() === '@urgent') return <strong key={i} className={styles.urgentText}>{part}</strong>;
             if (part.startsWith('@')) return <span key={i} className={styles.mentionText}>{part}</span>;
@@ -241,13 +261,14 @@ export default function Chat() {
     return (
         <>
         <Head>
-            <title>Team Chat</title>
+            <title>Team Chat | Dispatch Pro</title>
             <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
         </Head>
         
         <div className={styles.pageWrapper}>
             <div className={styles.chatContainer}>
                 
+                {/* HEADER */}
                 <div className={styles.chatHeader}>
                     <div className={styles.headerLeft}>
                         <div className={styles.onlinePulse}></div>
@@ -257,23 +278,25 @@ export default function Chat() {
                         </div>
                     </div>
                     <div className={styles.headerActions}>
-                        <select className={styles.retentionSelect} value={retention} onChange={e => setRetention(e.target.value)} title="Message Auto-Delete Timer">
-                            <option value="refresh">Delete on Close</option>
-                            <option value="1h">Delete after 1 Hour</option>
-                            <option value="24h">Delete after 24 Hours</option>
+                        <select className={styles.retentionSelect} value={retention} onChange={handleRetentionChange} title="Auto-delete messages timer">
+                            <option value="refresh">Delete on Close/Refresh</option>
+                            <option value="1h">Auto-delete after 1 Hour</option>
+                            <option value="24h">Auto-delete after 24 Hours</option>
+                            <option value="1d">Auto-delete after 1 Day</option>
                         </select>
-                        <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History">
+                        <button className={styles.clearBtn} onClick={() => window.confirm("Clear all chat history?") && clearHistory()} title="Clear History">
                             <span className="material-icons-round">delete_sweep</span>
                         </button>
                     </div>
                 </div>
 
+                {/* MESSAGES AREA */}
                 <div className={styles.messagesArea}>
                     {activeMessages.length === 0 ? (
                         <div className={styles.emptyState}>
                             <div className={styles.emptyIconWrapper}><span className="material-icons-round">forum</span></div>
                             <h3>Secure Channel Open</h3>
-                            <p>All data is local. Use @Urgent to alert the team or @Name to mention a user.</p>
+                            <p>All chat history is ephemeral. Type @Name to mention a teammate or @Urgent to page everyone.</p>
                         </div>
                     ) : (
                         activeMessages.map((msg, index) => {
@@ -286,7 +309,7 @@ export default function Chat() {
                                 <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
                                     {isMe && renderOptions(msg, isMe, isFav)}
                                     
-                                    {/* Sender Avatar */}
+                                    {/* Initials Avatar */}
                                     {(!isMe && !isConsecutive) && (
                                         <div className={styles.avatar} style={{ background: getGradient(msg.username) }}>
                                             {getInitials(msg.username)}
@@ -301,16 +324,17 @@ export default function Chat() {
                                             </span>
                                         )}
                                         
-                                        <div className={`${styles.bubbleWrapper}`}>
-                                            {/* Hover Reaction Bar */}
+                                        <div className={styles.bubbleWrapper}>
+                                            {/* HOVER ANIMATED REACTION TOOLBAR */}
                                             <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
-                                                {["👍", "❤️", "😂", "😮", "😢"].map(emoji => (
+                                                {ANIMATED_EMOJIS.map(item => (
                                                     <motion.button 
-                                                        key={emoji} className={styles.reactionBtn}
-                                                        whileHover={{ scale: 1.3, originY: 1 }}
-                                                        onClick={() => handleReaction(msg.id, emoji)}
+                                                        key={item.name} className={styles.reactionBtn}
+                                                        whileHover={{ scale: 1.3 }}
+                                                        onClick={() => handleReaction(msg.id, item)}
+                                                        type="button"
                                                     >
-                                                        {emoji}
+                                                        <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
                                                     </motion.button>
                                                 ))}
                                             </div>
@@ -326,10 +350,14 @@ export default function Chat() {
                                                 {msg.text && <span>{renderMessageText(msg.text)}</span>}
                                             </div>
                                             
-                                            {/* Active Reactions Display */}
+                                            {/* ACTIVE 3D ANIMATED REACTION BADGES */}
                                             {msgReactions.length > 0 && (
                                                 <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
-                                                    {msgReactions.map((r, i) => <span key={i}>{r}</span>)}
+                                                    {msgReactions.map((r, i) => (
+                                                        <span key={i} className={styles.reactionBadge}>
+                                                            <img src={r.url} alt={r.name} className={styles.animatedEmojiBadge} />
+                                                        </span>
+                                                    ))}
                                                 </div>
                                             )}
                                         </div>
@@ -368,7 +396,9 @@ export default function Chat() {
                     <div ref={messagesEndRef} />
                 </div>
 
+                {/* INPUT FORM WRAPPER */}
                 <div className={styles.inputAreaWrapper}>
+                    
                     {/* MENTION POPUP */}
                     <AnimatePresence>
                         {mentionQuery !== null && (
@@ -377,12 +407,13 @@ export default function Chat() {
                                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
                             >
                                 {onlineUsers
-                                    .map(u => typeof u === 'string' ? u : u.name)
+                                    .map(u => (typeof u === 'string' ? u : (u.username || u.name)))
+                                    .filter(Boolean)
                                     .filter(u => u.toLowerCase().includes(mentionQuery))
                                     .map((user, i) => (
-                                        <button key={i} className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
+                                        <button key={i} type="button" className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
                                             <div className={styles.avatarSmall} style={{ background: getGradient(user) }}>{getInitials(user)}</div>
-                                            {user}
+                                            <span>{user}</span>
                                         </button>
                                     ))
                                 }
@@ -395,7 +426,7 @@ export default function Chat() {
                             {replyingTo && (
                                 <div className={styles.replyingToBar}>
                                     <div><span className="material-icons-round">reply</span> Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}</div>
-                                    <button onClick={() => setReplyingTo(null)}><span className="material-icons-round">close</span></button>
+                                    <button onClick={() => setReplyingTo(null)} type="button"><span className="material-icons-round">close</span></button>
                                 </div>
                             )}
                             {imagePreviewUrl && (
@@ -430,6 +461,7 @@ export default function Chat() {
                         </button>
                     </form>
                 </div>
+
             </div>
         </div>
         </>
