@@ -10,7 +10,7 @@ const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 export default function MakeStickers() {
     // --- SETTINGS STATE ---
     const [isLandscape, setIsLandscape] = useState(true);
-    const [paperSize, setPaperSize] = useState('legal'); // 'letter' or 'legal'
+    const [paperSize, setPaperSize] = useState('legal'); 
     const [margin, setMargin] = useState('0.5in');
     const [globalFontWeight, setGlobalFontWeight] = useState('400');
     const [isVerticallyCentered, setIsVerticallyCentered] = useState(true);
@@ -18,7 +18,6 @@ export default function MakeStickers() {
     const [isDark, setIsDark] = useState(false);
     const [content, setContent] = useState('');
     
-    // Detect dark mode
     useEffect(() => {
         setIsDark(document.documentElement.classList.contains('dark'));
         const observer = new MutationObserver(() => setIsDark(document.documentElement.classList.contains('dark')));
@@ -26,7 +25,6 @@ export default function MakeStickers() {
         return () => observer.disconnect();
     }, []);
 
-    // Calculate exact physical dimensions for PDF export mapping
     const paperDimensions = useMemo(() => {
         if (paperSize === 'legal') {
             return isLandscape ? { w: 14, h: 8.5 } : { w: 8.5, h: 14 };
@@ -35,7 +33,6 @@ export default function MakeStickers() {
         }
     }, [paperSize, isLandscape]);
 
-    // Cleaned up Jodit Config - Removed italic, strikethrough, image, table, hr
     const joditConfig = useMemo(() => ({
         readonly: false,
         theme: isDark ? 'dark' : 'default',
@@ -44,6 +41,11 @@ export default function MakeStickers() {
         showCharsCounter: false,
         showWordsCounter: false,
         showXPathInStatusbar: false,
+        // Configured to allow all inline styles for the page break
+        cleanHTML: {
+            fillEmptyParagraph: false,
+            replaceNBSP: false,
+        },
         buttons: [
             'bold', 'underline', '|', 
             'font', 'brush', '|', 
@@ -80,9 +82,6 @@ export default function MakeStickers() {
         }
     }), [isDark, globalFontWeight, margin, paperDimensions]);
 
-    // ==========================================
-    // LIBRARY-DRIVEN PDF GENERATION
-    // ==========================================
     const handleSavePDF = () => {
         if (typeof window === "undefined" || !window.html2pdf) {
             toast.error("PDF Library is still loading, please wait a second.");
@@ -91,17 +90,11 @@ export default function MakeStickers() {
 
         toast.loading("Generating Clean PDF Document...");
         
-        // Target ONLY the inner text container
         const element = document.querySelector('.jodit-wysiwyg');
-        const toolbar = document.querySelector('.jodit-toolbar__box');
         
-        // 1. Physically hide the toolbar so it CANNOT be captured in the snapshot
-        if (toolbar) toolbar.style.display = 'none';
-        
-        // 2. Add class to turn the visual page breaks invisible for the final PDF
+        // Hide visual indicators before capturing
         element.classList.add('is-printing');
 
-        // Configuration for html2pdf
         const opt = {
             margin:       0, 
             filename:     'Dispatch_Signage.pdf',
@@ -116,24 +109,23 @@ export default function MakeStickers() {
         };
 
         window.html2pdf().set(opt).from(element).save().then(() => {
-            // Restore UI after PDF downloads
             element.classList.remove('is-printing');
-            if (toolbar) toolbar.style.display = 'flex';
-            
             toast.dismiss();
             toast.success("PDF Downloaded Successfully!");
         });
     };
 
     const handleAddPageBreak = () => {
-        // Highly visible page break in the editor that forces a real page break in the PDF
+        // Highly resilient inline styles so Jodit doesn't strip the visual indicator
         const breakHtml = `
-            <div class="visual-page-break" style="page-break-after: always; border-bottom: 2px dashed #a855f7; margin: 40px 0; text-align: center; padding-bottom: 8px;" contenteditable="false">
-                <span style="color: #a855f7; font-family: sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 2px;">✂️ --- NEW PAGE --- ✂️</span>
-            </div><p><br></p>
+            <br>
+            <div class="html2pdf__page-break visual-page-break" style="display: flex !important; width: 100% !important; height: 50px !important; background-color: #f8fafc !important; border: 2px dashed #94a3b8 !important; margin: 40px 0 !important; align-items: center !important; justify-content: center !important; color: #64748b !important; font-family: sans-serif !important; font-weight: 800 !important; font-size: 14px !important; letter-spacing: 4px !important; border-radius: 8px !important; user-select: none !important; clear: both !important; page-break-before: always !important; box-sizing: border-box !important;" contenteditable="false">
+                ✂️ --- NEW PAGE --- ✂️
+            </div>
+            <br>
         `;
         setContent(prev => prev + breakHtml);
-        toast.success("New page added! Scroll down to see it.");
+        toast.success("New page added!");
     };
 
     return (
@@ -157,7 +149,6 @@ export default function MakeStickers() {
                 </header>
 
                 <div className="studio-layout">
-                    {/* LEFT PANE: Settings Sidebar */}
                     <div className="settings-sidebar">
                         
                         <div className="action-buttons">
@@ -222,7 +213,6 @@ export default function MakeStickers() {
 
                     </div>
 
-                    {/* RIGHT PANE: Workspace */}
                     <div className={`workspace-pane ${isVerticallyCentered ? 'centered-vertically' : ''}`}>
                         <div 
                             className={`paper-container ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}`}
@@ -242,11 +232,10 @@ export default function MakeStickers() {
                 </div>
             </div>
 
-            {/* SLEEK, MODERN UI STYLES */}
             <style jsx>{`
                 .page-wrapper {
                     min-height: 100vh;
-                    background: #cbd5e1; 
+                    background: #f1f5f9; 
                     font-family: 'Inter', sans-serif;
                     padding: 90px 30px 40px 30px; 
                 }
@@ -256,8 +245,8 @@ export default function MakeStickers() {
                     margin: 0 auto;
                     background: #ffffff;
                     border-radius: 16px;
-                    border: 1px solid #94a3b8;
-                    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+                    border: 1px solid #e2e8f0;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.08);
                     overflow: hidden;
                     display: flex;
                     flex-direction: column;
@@ -323,7 +312,9 @@ export default function MakeStickers() {
                     z-index: 50;
                 }
 
-                .action-buttons { margin-bottom: 30px; }
+                .action-buttons {
+                    margin-bottom: 30px;
+                }
 
                 .settings-section {
                     background: #ffffff;
@@ -366,7 +357,9 @@ export default function MakeStickers() {
                     border: 1px solid #e2e8f0;
                     box-shadow: 0 2px 4px rgba(0,0,0,0.02);
                 }
-                .btn-secondary:hover { background: #f1f5f9; }
+                .btn-secondary:hover {
+                    background: #f1f5f9;
+                }
 
                 .control-group { margin-bottom: 20px; }
                 .control-group:last-child { margin-bottom: 0; }
@@ -395,7 +388,6 @@ export default function MakeStickers() {
                 }
                 .toggle-group button.active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
 
-                /* --- WORKSPACE & PAPER --- */
                 .workspace-pane {
                     flex: 1;
                     background: #e2e8f0; 
@@ -408,13 +400,14 @@ export default function MakeStickers() {
                 .paper-container {
                     background: white;
                     box-shadow: 0 10px 40px rgba(0,0,0,0.15);
-                    border-radius: 2px;
+                    border-radius: 8px;
                     display: flex;
                     flex-direction: column;
+                    overflow: hidden;
                 }
 
                 /* ========================================= */
-                /* JODIT CSS OVERRIDES                       */
+                /* PREMIUM TOOLBAR & EDITOR OVERRIDES        */
                 /* ========================================= */
                 
                 :global(.jodit-container) {
@@ -422,16 +415,58 @@ export default function MakeStickers() {
                     display: flex !important;
                     flex-direction: column !important;
                     flex: 1 !important;
+                    border-radius: 8px !important;
                 }
 
                 :global(.jodit-toolbar__box) {
-                    border: none !important;
+                    background: #ffffff !important;
                     border-bottom: 1px solid #e2e8f0 !important;
-                    background: #f8fafc !important;
-                    padding: 6px !important;
+                    padding: 12px 20px !important;
+                    box-shadow: 0 4px 15px rgba(0,0,0,0.02) !important;
+                    border-radius: 8px 8px 0 0 !important;
+                    margin-bottom: 8px !important;
                 }
 
-                :global(.jodit-ui-button) { border-radius: 6px !important; }
+                :global(.jodit-toolbar-button__button) {
+                    border-radius: 8px !important;
+                    transition: all 0.2s ease !important;
+                    min-height: 38px !important;
+                    min-width: 38px !important;
+                }
+
+                :global(.jodit-toolbar-button__button:hover) {
+                    background-color: #f1f5f9 !important;
+                    transform: translateY(-1px);
+                }
+
+                :global(.jodit-toolbar-button_with-trigger) {
+                    border: 1px solid transparent !important;
+                }
+                
+                :global(.jodit-toolbar-button_with-trigger:hover) {
+                    border-color: #e2e8f0 !important;
+                    background-color: #ffffff !important;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.04) !important;
+                }
+
+                :global(.jodit-toolbar-button__trigger:hover) {
+                    background-color: #e2e8f0 !important;
+                }
+
+                :global(.jodit-icon) {
+                    fill: #475569 !important;
+                }
+
+                :global(.jodit-toolbar-button__button:hover .jodit-icon) {
+                    fill: #007aff !important;
+                }
+
+                :global(.jodit-toolbar__separator) {
+                    border-left: 2px solid #e2e8f0 !important;
+                    height: 24px !important;
+                    margin: 0 12px !important;
+                }
+
                 :global(.jodit-workplace) { overflow: visible !important; }
                 :global(.jodit-status-bar) { display: none !important; }
                 
@@ -439,24 +474,22 @@ export default function MakeStickers() {
                     box-sizing: border-box !important;
                 }
 
-                /* --- VERTICAL ALIGNMENT FIX --- */
+                /* VERTICAL ALIGNMENT FIX */
                 .centered-vertically :global(.jodit-wysiwyg) {
                     display: flex !important;
                     flex-direction: column !important;
                     justify-content: center !important;
                 }
 
-                /* --- INVISIBLE PAGE BREAK FOR PDF EXPORT --- */
-                /* When handleSavePDF adds 'is-printing' class, the visual break completely disappears */
+                /* PDF PAGE BREAK FIX */
                 :global(.is-printing .visual-page-break) {
-                    border-bottom: none !important;
+                    visibility: hidden !important;
+                    height: 0 !important;
                     margin: 0 !important;
                     padding: 0 !important;
-                    height: 0 !important;
-                }
-                
-                :global(.is-printing .visual-page-break span) {
-                    display: none !important;
+                    border: none !important;
+                    background: transparent !important;
+                    color: transparent !important;
                 }
             `}</style>
         </div>
