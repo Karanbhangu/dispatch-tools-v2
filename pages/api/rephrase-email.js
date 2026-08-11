@@ -30,7 +30,7 @@ export default async function handler(req, res) {
     `;
 
     // Try standard production models. 1.5-flash is the fastest for this type of text generation.
-    const modelsToTry = ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-1.0-pro"];
+    const modelsToTry = ["gemini-1.5-flash"];
     let lastError = null;
 
     for (const model of modelsToTry) {
