@@ -4,7 +4,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
 
-    const { combinedOcrText } = req.body;
+    const { combinedOcrText, includeFullAddress } = req.body;
     if (!combinedOcrText) return res.status(400).json({ error: 'No text provided' });
 
     const apiKey = process.env.GEMINI_API_KEY;
@@ -16,6 +16,10 @@ export default async function handler(req, res) {
         const modelNames = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"];
         let result = null;
 
+        const addressRule = includeFullAddress
+            ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name, Full Street Address, and City, State, Zip.`
+            : `3. You MUST extract ONLY the City, State, and Zip Code (e.g. "Chicago, IL 60601") for pickup (fromLocation) and drops (address). Ignore warehouse names and street numbers.`;
+        
         const prompt = `
         You are an enterprise logistics AI. 
         I am providing you with the raw text from MULTIPLE Rate Confirmation PDFs. 
@@ -26,6 +30,7 @@ export default async function handler(req, res) {
         RULES:
         1. Extract Broker Name, Broker Load #, Rate (include $), Origin (City, ST), Destinations (City, ST), Dates (MM/DD/YYYY), Times (12-hour AM/PM), and Temperature (or DRY).
         2. You MUST include the "fileName" in each object exactly as it appears in the delimiter.
+        ${addressRule}
         
         OUTPUT FORMAT (Return strictly a JSON array):
         [
