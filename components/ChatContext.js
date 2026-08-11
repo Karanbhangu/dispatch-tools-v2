@@ -14,10 +14,35 @@ export function ChatProvider({ children }) {
     // New features state
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [typingUsers, setTypingUsers] = useState(new Set());
-    const [globalReactions, setGlobalReactions] = useState({}); // Stores { msgId: [{ name: 'fire', url: '...' }] } 
+    
+    // Structure: { msgId: { 'fire': { emoji: {...}, users: ['Luke', 'John'] } } }
+    const [globalReactions, setGlobalReactions] = useState({}); 
     
     const originalTitle = useRef("Dispatch Pro");
     const channelRef = useRef(null);
+
+    // Universal helper to update reaction state (used both optimistically and from Pusher)
+    const handleReactionUpdate = (messageId, emoji, reactionUsername, isRemoving) => {
+        setGlobalReactions(prev => {
+            const msgReactions = prev[messageId] ? { ...prev[messageId] } : {};
+            const currentReaction = msgReactions[emoji.name] || { emoji, users: [] };
+            
+            let newUsers = [...currentReaction.users];
+            if (isRemoving) {
+                newUsers = newUsers.filter(u => u !== reactionUsername);
+            } else {
+                if (!newUsers.includes(reactionUsername)) newUsers.push(reactionUsername);
+            }
+
+            if (newUsers.length === 0) {
+                delete msgReactions[emoji.name];
+            } else {
+                msgReactions[emoji.name] = { emoji, users: newUsers };
+            }
+
+            return { ...prev, [messageId]: msgReactions };
+        });
+    };
 
     useEffect(() => {
         if (typeof document !== 'undefined') originalTitle.current = document.title;
@@ -38,18 +63,15 @@ export function ChatProvider({ children }) {
         loadLocalData();
         window.addEventListener('preferencesUpdated', loadPreferences);
 
-        // Connect to Pusher with Auth Endpoint for Presence/Typing
         const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY, {
             cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
             authEndpoint: '/api/pusher/auth',
             auth: { params: { username: localStorage.getItem("dispatcher_name") || "Dispatcher" } }
         });
 
-        // Use a presence channel
         const channel = pusher.subscribe('presence-dispatch-tunnel');
         channelRef.current = channel;
 
-        // Presence Events
         channel.bind('pusher:subscription_succeeded', (members) => {
             const users = [];
             members.each(member => users.push(member.info.name));
@@ -64,36 +86,26 @@ export function ChatProvider({ children }) {
             setOnlineUsers(prev => prev.filter(name => name !== member.info.name));
         });
 
-        // Message Event
         channel.bind('new-message', (data) => {
             setMessages((prev) => [...prev, data].slice(-150));
-            
-            // Remove user from typing list when they send a message
             setTypingUsers(prev => {
                 const newSet = new Set(prev);
                 newSet.delete(data.username);
                 return newSet;
             });
-
             if (window.location.pathname !== '/chat' || document.hidden) {
                 setUnreadCount(prev => prev + 1);
             }
         });
 
-        // Reaction Event
+        // Reaction Event from other users
         channel.bind('new-reaction', (data) => {
-            setGlobalReactions(prev => {
-                const existingReactions = prev[data.messageId] || [];
-                // Prevent duplicate emojis of the same type on the same message
-                if (existingReactions.some(e => e.name === data.emoji.name)) return prev;
-                return {
-                    ...prev,
-                    [data.messageId]: [...existingReactions, data.emoji]
-                };
-            });
+            // Ignore our own broadcasted events since we apply them optimistically
+            if (data.username !== username) {
+                handleReactionUpdate(data.messageId, data.emoji, data.username, data.isRemoving);
+            }
         });
 
-        // Typing Indicator Event
         channel.bind('client-typing', (data) => {
             if (data.username !== username) {
                 setTypingUsers(prev => {
@@ -111,17 +123,29 @@ export function ChatProvider({ children }) {
         };
     }, [username]);
 
-    // Save to local storage
     useEffect(() => { localStorage.setItem("dispatch_chat_history", JSON.stringify(messages)); }, [messages]);
     useEffect(() => { localStorage.setItem("dispatch_chat_favs", JSON.stringify(favorites)); }, [favorites]);
 
     const sendTypingEvent = (isTyping) => {
         if (channelRef.current) {
-            try {
-                channelRef.current.trigger('client-typing', { username, isTyping });
-            } catch (e) {
-                // Fails silently if client events aren't enabled in dashboard
-            }
+            try { channelRef.current.trigger('client-typing', { username, isTyping }); } catch (e) {}
+        }
+    };
+
+    // Public method to trigger a reaction
+    const sendReaction = async (messageId, emoji, reactionUsername, isRemoving) => {
+        // 1. Optimistically update local UI instantly
+        handleReactionUpdate(messageId, emoji, reactionUsername, isRemoving);
+        
+        // 2. Transmit to backend
+        try {
+            await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'reaction', messageId, emoji, username: reactionUsername, isRemoving })
+            });
+        } catch (e) {
+            console.error("Failed to broadcast reaction");
         }
     };
 
@@ -137,7 +161,7 @@ export function ChatProvider({ children }) {
     
     const clearHistory = () => {
         setMessages([]);
-        setGlobalReactions({}); // Clear reactions when history is cleared
+        setGlobalReactions({}); 
     };
     
     const deleteMessage = (id) => {
@@ -149,7 +173,6 @@ export function ChatProvider({ children }) {
         });
     };
 
-    // Flashing Notification
     useEffect(() => {
         let interval;
         let link = document.querySelector("link[rel~='icon']");
@@ -179,7 +202,7 @@ export function ChatProvider({ children }) {
         <ChatContext.Provider value={{ 
             messages, unreadCount, setUnreadCount, username, clearHistory, 
             deleteMessage, saveToNotes, favorites, toggleFavorite,
-            onlineUsers, typingUsers, sendTypingEvent, globalReactions
+            onlineUsers, typingUsers, sendTypingEvent, globalReactions, sendReaction
         }}>
             {children}
         </ChatContext.Provider>
