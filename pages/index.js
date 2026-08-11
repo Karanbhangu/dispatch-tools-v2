@@ -1,3 +1,4 @@
+// pages/index.js
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
@@ -79,7 +80,8 @@ export default function LoadDispatchPro() {
 
         setAiState("analyzing");
         try {
-            const parsedData = await EnterpriseRateConEngine.parse(file);
+            // PASS { includeFullAddress: true } OR false HERE
+            const parsedData = await EnterpriseRateConEngine.parse(file, { includeFullAddress: true });
 
             setPickupDate(parsedData.pickupDate || "");
             setPickupTime(parsedData.pickupTime || "");
@@ -105,15 +107,14 @@ export default function LoadDispatchPro() {
         const fileArray = Array.from(files).filter(f => f.type === 'application/pdf');
         if (fileArray.length < 1) { toast.error("Please provide valid PDFs."); return; }
 
-        setIsAiModalOpen(false); // Close modal, show progress in the workspace
+        setIsAiModalOpen(false); 
         setIsBatchProcessing(true);
         setBatchResults([]);
 
         try {
-            // One call to the API
-            const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray);
+            // PASS { includeFullAddress: true } OR false HERE
+            const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray, { includeFullAddress: true });
 
-            // Generate dispatch text for each parsed load using global check-in/route
             const finalResults = parsedArray.map((item, index) => ({
                 fileName: fileArray[index]?.name || `Document_${index+1}.pdf`,
                 data: item,
@@ -517,7 +518,7 @@ export default function LoadDispatchPro() {
             </div>
 
             {/* ==========================================
-                NEW BATCH WORKSPACE (Added below the original form)
+                NEW BATCH WORKSPACE 
                ========================================== */}
             {isBatchMode && (isBatchProcessing || batchResults.length > 0) && (
                 <div className={styles.batchWorkspaceContainer}>
