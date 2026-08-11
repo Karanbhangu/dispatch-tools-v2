@@ -30,7 +30,11 @@ export default async function handler(req, res) {
         2. Format dates as MM/DD/YYYY.
         3. Format times as 12-hour AM/PM where possible.
         4. Crucially, you MUST return EXACTLY ${expectedCount} objects in the array.
-        5. Pickup Address and Delivery Address should be in this format :- Warehouse Name /n Street Address /n City, State zipcode
+        You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address). 
+        Do NOT shorten them to just city and state. Include:
+            1. Facility / Shipper / Consignee Name (if present)
+            2. Full Street Address
+            3. City, State, and Zip Code
         
         OUTPUT FORMAT (Return strictly a JSON array):
         [
