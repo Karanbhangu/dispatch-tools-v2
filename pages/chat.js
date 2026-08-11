@@ -1,3 +1,4 @@
+// pages/chat.js
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
@@ -5,7 +6,6 @@ import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from '../styles/Chat.module.css';
 
-// 8 Premium 3D Animated Emojis
 const ANIMATED_EMOJIS = [
     { name: 'thumbs_up', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
     { name: 'heart', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
@@ -41,7 +41,7 @@ export default function Chat() {
     const { 
         messages, setUnreadCount, username, clearHistory, deleteMessage, 
         saveToNotes, favorites, toggleFavorite, onlineUsers, typingUsers, sendTypingEvent,
-        globalReactions, sendReaction // Pulled from updated ChatContext
+        globalReactions, sendReaction 
     } = useContext(ChatContext);
     
     const [inputText, setInputText] = useState("");
@@ -53,12 +53,8 @@ export default function Chat() {
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
 
-    // Retention State synced with LocalStorage
     const [retention, setRetention] = useState('refresh');
     const [mentionQuery, setMentionQuery] = useState(null);
-
-    // Local fallback for instant UI response before Pusher bounces back
-    const [localReactions, setLocalReactions] = useState({});
 
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
@@ -128,28 +124,6 @@ export default function Chat() {
         if (action === 'note') saveToNotes(msg.text);
         if (action === 'delete') deleteMessage(msg.id);
         if (action === 'favorite') toggleFavorite(msg.id);
-    };
-
-    const handleReaction = async (msgId, animatedEmoji) => {
-        // 1. Instant optimistic UI update locally
-        setLocalReactions(prev => {
-            const existing = prev[msgId] || [];
-            if (existing.some(e => e.name === animatedEmoji.name)) return prev;
-            return { ...prev, [msgId]: [...existing, animatedEmoji] };
-        });
-
-        // 2. Broadcast to everyone via context/API
-        if (sendReaction) {
-            sendReaction(msgId, animatedEmoji);
-        } else {
-            try {
-                await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'reaction', messageId: msgId, emoji: animatedEmoji })
-                });
-            } catch(e) {}
-        }
     };
 
     const handleFileSelect = (e) => {
@@ -309,14 +283,9 @@ export default function Chat() {
                             const isConsecutive = index > 0 && activeMessages[index - 1].username === msg.username && !msg.replyTo;
                             const isFav = favorites.includes(msg.id);
                             
-                            // Merge globally broadcasted reactions with local optimistic reactions
-                            const contextReactions = globalReactions?.[msg.id] || [];
-                            const localMsgReactions = localReactions[msg.id] || [];
-                            
-                            // Deduplicate by emoji name
-                            const combinedReactionsMap = new Map();
-                            [...contextReactions, ...localMsgReactions].forEach(r => combinedReactionsMap.set(r.name, r));
-                            const finalReactions = Array.from(combinedReactionsMap.values());
+                            // Get reactions mapped from context for this specific message
+                            const msgReactionsMap = globalReactions[msg.id] || {};
+                            const finalReactions = Object.values(msgReactionsMap);
 
                             return (
                                 <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
@@ -338,16 +307,19 @@ export default function Chat() {
                                         
                                         <div className={styles.bubbleWrapper}>
                                             <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
-                                                {ANIMATED_EMOJIS.map(item => (
-                                                    <motion.button 
-                                                        key={item.name} className={styles.reactionBtn}
-                                                        whileHover={{ scale: 1.3 }}
-                                                        onClick={() => handleReaction(msg.id, item)}
-                                                        type="button"
-                                                    >
-                                                        <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
-                                                    </motion.button>
-                                                ))}
+                                                {ANIMATED_EMOJIS.map(item => {
+                                                    const hasReacted = msgReactionsMap[item.name]?.users.includes(username);
+                                                    return (
+                                                        <motion.button 
+                                                            key={item.name} className={`${styles.reactionBtn} ${hasReacted ? styles.reactionBtnActive : ''}`}
+                                                            whileHover={{ scale: 1.3 }}
+                                                            onClick={() => sendReaction(msg.id, item, username, hasReacted)}
+                                                            type="button"
+                                                        >
+                                                            <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
+                                                        </motion.button>
+                                                    )
+                                                })}
                                             </div>
 
                                             <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
@@ -363,11 +335,21 @@ export default function Chat() {
                                             
                                             {finalReactions.length > 0 && (
                                                 <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
-                                                    {finalReactions.map((r, i) => (
-                                                        <span key={i} className={styles.reactionBadge}>
-                                                            <img src={r.url} alt={r.name} className={styles.animatedEmojiBadge} />
-                                                        </span>
-                                                    ))}
+                                                    {finalReactions.map((r, i) => {
+                                                        const iHaveReacted = r.users.includes(username);
+                                                        const tooltipText = r.users.join(', ');
+                                                        return (
+                                                            <button 
+                                                                key={i} type="button" 
+                                                                className={`${styles.reactionBadge} ${styles.tooltip} ${iHaveReacted ? styles.reactionBadgeActive : ''}`} 
+                                                                data-tooltip={tooltipText}
+                                                                onClick={() => sendReaction(msg.id, r.emoji, username, iHaveReacted)}
+                                                            >
+                                                                <img src={r.emoji.url} alt={r.emoji.name} className={styles.animatedEmojiBadge} />
+                                                                {r.users.length > 1 && <span className={styles.reactionCount}>{r.users.length}</span>}
+                                                            </button>
+                                                        )
+                                                    })}
                                                 </div>
                                             )}
                                         </div>
