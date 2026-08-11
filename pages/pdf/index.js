@@ -1,569 +1,481 @@
-// pages/index.js
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
-import EnterpriseRateConEngine from '../components/RateConParser';
-import styles from '../styles/Home.module.css';
 
-// Helper to generate text for batch loads dynamically
-const generateBatchText = (load, checkIn, route) => {
-    let res = `Pickup: ${load.pickupDate || ""} @ ${(load.pickupTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || ""}\n\n\n`;
-    if ((load.commodity || "").trim() !== "") res += `COMMODITY: ${load.commodity.trim().toUpperCase()}\n`;
-    res += `PU# ${load.puNumber || ""}\n`;
-    if ((load.temp || "").toUpperCase() !== "DRY" && load.temp) res += `TEMP: ${(load.temp || "").toUpperCase()}\n`;
-    res += `\n\n`;
+// Dynamically import Jodit Editor to prevent SSR crashes
+const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
 
-    const drops = load.drops && load.drops.length > 0 ? load.drops : [{ date: "", time: "", address: "" }];
-    drops.forEach((drop, index) => {
-        const dropLabel = drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
-        res += `${dropLabel}: ${drop.date || ""} @ ${(drop.time || "").toUpperCase()}\n\nAddress:\n${drop.address || ""}\n\n`;
-    });
-
-    if (checkIn) res += `*CHECK IN: ${checkIn.toUpperCase()}*\n\n`;
-    if (route) res += `*ROUTE: USE ${route.toUpperCase()}*\n\n`;
-    res += `*NOTE : USE LOAD LOCKS*\n\n`;
-    res += `First Need trailer picture with open doors, then put seal on the trailer and send picture after pick up or there will be $1000 fine\n\n`;
-    res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
-    return res;
-};
-
-export default function LoadDispatchPro() {
-    // --- MODE STATE ---
-    const [isBatchMode, setIsBatchMode] = useState(false);
-
-    // --- ORIGINAL FORM STATE ---
-    const [pickupDate, setPickupDate] = useState("");
-    const [pickupTime, setPickupTime] = useState("");
-    const [pickupAddress, setPickupAddress] = useState("");
-    const [drops, setDrops] = useState([{ id: Date.now(), date: "", time: "", address: "" }]);
-    const [commodity, setCommodity] = useState("");
-    const [puNumber, setPuNumber] = useState("");
-    const [temp, setTemp] = useState("");
+export default function MakeStickers() {
+    // --- SETTINGS STATE ---
+    const [isLandscape, setIsLandscape] = useState(true);
+    const [paperSize, setPaperSize] = useState('legal'); // 'letter' or 'legal'
+    const [margin, setMargin] = useState('0.5in');
+    const [globalFontWeight, setGlobalFontWeight] = useState('400');
+    const [isVerticallyCentered, setIsVerticallyCentered] = useState(true);
     
-    // --- APP DATA ---
-    const [checkInLocs, setCheckInLocs] = useState([]);
-    const [selectedCheckIn, setSelectedCheckIn] = useState("");
-    const [routes, setRoutes] = useState([]);
-    const [selectedRoute, setSelectedRoute] = useState("");
-    const [output, setOutput] = useState("");
-    const [savedFormats, setSavedFormats] = useState([]);
+    const [isDark, setIsDark] = useState(false);
+    const [content, setContent] = useState('');
     
-    // --- AI / SPLIT SCREEN STATE ---
-    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
-    const [pdfUrl, setPdfUrl] = useState(null);
-    const [aiState, setAiState] = useState("idle"); 
-    const [isDragging, setIsDragging] = useState(false);
-
-    // --- BATCH RESULTS STATE ---
-    const [batchResults, setBatchResults] = useState([]);
-    const [isBatchProcessing, setIsBatchProcessing] = useState(false);
-    
-    const fileInputRef = useRef(null);
-    const outputRef = useRef(null);
-
+    // Detect dark mode
     useEffect(() => {
-        try {
-            setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
-            setRoutes(JSON.parse(localStorage.getItem('saved_rts')) || []);
-            setSavedFormats(JSON.parse(localStorage.getItem("saved_dispatch_formats")) || []);
-        } catch (error) {
-            console.error("Failed to parse local storage data.");
-        }
+        setIsDark(document.documentElement.classList.contains('dark'));
+        const observer = new MutationObserver(() => setIsDark(document.documentElement.classList.contains('dark')));
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
     }, []);
 
-    // ==========================================
-    // PDF UPLOAD HANDLERS
-    // ==========================================
-    const handlePdfUploadSingle = async (file) => {
-        if (!file || file.type !== "application/pdf") { toast.error("Please upload a valid PDF."); return; }
-
-        setAiState("analyzing");
-        try {
-            // PASS { includeFullAddress: true } OR false HERE
-            const parsedData = await EnterpriseRateConEngine.parse(file, { includeFullAddress: true });
-
-            setPickupDate(parsedData.pickupDate || "");
-            setPickupTime(parsedData.pickupTime || "");
-            setPickupAddress(parsedData.pickupAddress || "");
-            if (parsedData.drops && parsedData.drops.length > 0) setDrops(parsedData.drops);
-            setCommodity(parsedData.commodity || "");
-            setPuNumber(parsedData.puNumber || "");
-            setTemp(parsedData.temp || "");
-
-            const fileUrl = URL.createObjectURL(file);
-            setPdfUrl(fileUrl);
-            setIsAiModalOpen(false);
-            setAiState("idle");
-            toast.success("Rate Con Scanned! Verify details.");
-
-        } catch (error) {
-            toast.error("Failed to parse document. You can still fill it manually.");
-            setAiState("idle");
+    // Calculate exact physical dimensions for PDF export mapping
+    const paperDimensions = useMemo(() => {
+        if (paperSize === 'legal') {
+            return isLandscape ? { w: 14, h: 8.5 } : { w: 8.5, h: 14 };
+        } else {
+            return isLandscape ? { w: 11, h: 8.5 } : { w: 8.5, h: 11 };
         }
-    };
+    }, [paperSize, isLandscape]);
 
-    const handlePdfUploadBatch = async (files) => {
-        const fileArray = Array.from(files).filter(f => f.type === 'application/pdf');
-        if (fileArray.length < 1) { toast.error("Please provide valid PDFs."); return; }
-
-        setIsAiModalOpen(false); 
-        setIsBatchProcessing(true);
-        setBatchResults([]);
-
-        try {
-            // PASS { includeFullAddress: true } OR false HERE
-            const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray, { includeFullAddress: true });
-
-            const finalResults = parsedArray.map((item, index) => ({
-                fileName: fileArray[index]?.name || `Document_${index+1}.pdf`,
-                data: item,
-                dispatchText: generateBatchText(item, selectedCheckIn, selectedRoute)
-            }));
-
-            setBatchResults(finalResults);
-            toast.success(`Batch processed ${finalResults.length} loads successfully!`);
-
-        } catch (err) {
-            toast.error("Batch processing failed.");
-        } finally {
-            setIsBatchProcessing(false);
+    // Cleaned up Jodit Config exactly to your specs
+    const joditConfig = useMemo(() => ({
+        readonly: false,
+        theme: isDark ? 'dark' : 'default',
+        toolbarAdaptive: false,
+        toolbarStickyOffset: 0,
+        showCharsCounter: false,
+        showWordsCounter: false,
+        showXPathInStatusbar: false,
+        buttons: [
+            'bold', 'underline', '|', 
+            'font', 'brush', '|', 
+            'align', 'outdent', 'indent', '|', 
+            'undo', 'redo', 'source', 'fullsize', '|',
+            'fontsize'
+        ],
+        controls: {
+            font: {
+                list: {
+                    'Impact, Charcoal, sans-serif': 'Impact',
+                    'Arial Black, Gadget, sans-serif': 'Arial Black',
+                    'Arial, Helvetica, sans-serif': 'Arial',
+                    'Tahoma, Geneva, sans-serif': 'Tahoma',
+                    'Verdana, Geneva, sans-serif': 'Verdana',
+                    'Courier New, Courier, monospace': 'Courier New',
+                    'Times New Roman, Times, serif': 'Times New Roman',
+                    'Georgia, serif': 'Georgia',
+                    'Trebuchet MS, Helvetica, sans-serif': 'Trebuchet MS'
+                }
+            },
+            fontsize: {
+                list: [10, 12, 14, 16, 18, 24, 30, 36, 48, 60, 72, 80, 96, 110, 130, 150, 180, 200, 250, 300, 400]
+            }
+        },
+        height: 'auto',
+        style: {
+            background: 'transparent',
+            color: '#000000',
+            fontWeight: globalFontWeight,
+            padding: margin,
+            boxSizing: 'border-box',
+            minHeight: `${paperDimensions.h}in`,
         }
-    };
-
-    // Keep batch texts updated if user changes Global Route/CheckIn
-    useEffect(() => {
-        if (batchResults.length > 0) {
-            setBatchResults(prev => prev.map(res => ({
-                ...res,
-                dispatchText: generateBatchText(res.data, selectedCheckIn, selectedRoute)
-            })));
-        }
-    }, [selectedCheckIn, selectedRoute]);
-
-    const closeSplitScreen = () => {
-        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-        setPdfUrl(null);
-        setAiState("idle");
-    };
+    }), [isDark, globalFontWeight, margin, paperDimensions]);
 
     // ==========================================
-    // STANDARD LOGIC
+    // LIBRARY-DRIVEN PDF GENERATION
     // ==========================================
-    const addDrop = () => setDrops([...drops, { id: Date.now(), date: "", time: "", address: "" }]);
-    const removeDrop = (idToRemove) => setDrops(drops.filter(drop => drop.id !== idToRemove));
-    const updateDrop = (id, field, value) => setDrops(drops.map(drop => drop.id === id ? { ...drop, [field]: value } : drop));
-
-    const handleAddLoc = () => {
-        const val = window.prompt("Enter new location:")?.toUpperCase();
-        if (val) {
-            let items = [...checkInLocs];
-            if (!items.includes(val)) items.push(val);
-            localStorage.setItem('saved_locs', JSON.stringify(items));
-            setCheckInLocs(items); setSelectedCheckIn(val); toast.success("Location Saved!");
+    const handleSavePDF = () => {
+        if (typeof window === "undefined" || !window.html2pdf) {
+            toast.error("PDF Library is still loading, please wait a second.");
+            return;
         }
-    };
 
-    const handleAddRoute = () => {
-        const val = window.prompt("Enter new route:")?.toUpperCase();
-        if (val) {
-            let items = [...routes];
-            if (!items.includes(val)) items.push(val);
-            localStorage.setItem('saved_rts', JSON.stringify(items));
-            setRoutes(items); setSelectedRoute(val); toast.success("Route Saved!");
-        }
-    };
+        toast.loading("Generating Clean PDF Document...");
+        
+        // Target ONLY the inner text container to avoid capturing the UI Toolbar
+        const element = document.querySelector('.jodit-wysiwyg');
+        
+        // Add printing class to hide visual page break text
+        element.classList.add('is-printing');
 
-    const generateDispatch = () => {
-        let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
-        if (commodity.trim() !== "") res += `COMMODITY: ${commodity.trim().toUpperCase()}\n`;
-        res += `PU# ${puNumber}\n`;
-        if (temp.toUpperCase() !== "DRY") res += `TEMP: ${temp.toUpperCase()}\n`;
-        res += `\n\n`;
+        // Configuration for html2pdf
+        const opt = {
+            margin:       0, // Margins handled via CSS padding
+            filename:     'Dispatch_Signage.pdf',
+            image:        { type: 'jpeg', quality: 1 },
+            html2canvas:  { scale: 2, useCORS: true, logging: false },
+            jsPDF:        { 
+                unit: 'in', 
+                format: paperSize === 'legal' ? [8.5, 14] : 'letter', 
+                orientation: isLandscape ? 'landscape' : 'portrait' 
+            },
+            pagebreak:    { mode: ['css', 'legacy'] }
+        };
 
-        drops.forEach((drop, index) => {
-            const dropLabel = drops.length === 1 ? 'Drop' : `Drop ${index + 1}`;
-            res += `${dropLabel}: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
+        window.html2pdf().set(opt).from(element).save().then(() => {
+            element.classList.remove('is-printing');
+            toast.dismiss();
+            toast.success("PDF Downloaded Successfully!");
         });
-
-        if(selectedCheckIn) res += `*CHECK IN: ${selectedCheckIn.toUpperCase()}*\n\n`;
-        if(selectedRoute) res += `*ROUTE: USE ${selectedRoute.toUpperCase()}*\n\n`;
-        res += `*NOTE : USE LOAD LOCKS*\n\n`;
-        res += `First Need trailer picture with open doors, then put seal on the trailer and send picture after pick up or there will be $1000 fine\n\n`;
-        res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
-
-        setOutput(res);
-        setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     };
 
-    const copyOutput = () => {
-        if (!output) return;
-        navigator.clipboard.writeText(output).then(() => toast.success("Dispatch copied to clipboard!"));
-    };
-
-    const copyBatchAll = () => {
-        if (batchResults.length === 0) return;
-        const allText = batchResults.map((r, i) => `=== LOAD ${i+1} (${r.fileName}) ===\n${r.dispatchText}`).join("\n\n========================================\n\n");
-        navigator.clipboard.writeText(allText).then(() => toast.success(`Copied ${batchResults.length} dispatches!`));
-    };
-
-    const copyBatchSingle = (text) => {
-        navigator.clipboard.writeText(text).then(() => toast.success("Dispatch copied!"));
-    };
-
-    const resetForm = () => {
-        if (window.confirm("Clear all form data?")) {
-            setPickupDate(""); setPickupTime(""); setPickupAddress("");
-            setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
-            setCommodity(""); setPuNumber(""); setTemp("");
-            setSelectedCheckIn(""); setSelectedRoute("");
-            setOutput("");
-            setBatchResults([]);
-            closeSplitScreen();
-        }
-    };
-
-    const saveFormat = () => {
-        const formatName = window.prompt("Enter Dispatch Format Name:");
-        if (!formatName) return;
-        const dropsData = drops.map(d => ({ dropAddress: d.address }));
-        const data = { name: formatName, pickupAddress, drops: dropsData, dropAddress: drops[0]?.address || "", commodity, temp, checkIn: selectedCheckIn, route: selectedRoute };
-        let localFormats = savedFormats.filter(item => item.name.toLowerCase() !== formatName.toLowerCase());
-        localFormats.push(data);
-        localStorage.setItem("saved_dispatch_formats", JSON.stringify(localFormats));
-        setSavedFormats(localFormats);
-        const blob = new Blob([JSON.stringify(data)], { type: "text/plain" });
-        const a = document.createElement("a");
-        const url = URL.createObjectURL(blob);
-        a.href = url; a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success("Format saved successfully!");
-    };
-
-    const applyFormat = (data) => {
-        setPickupAddress(data.pickupAddress || ""); setCommodity(data.commodity || ""); setTemp(data.temp || "");
-        if (data.drops && data.drops.length > 0) setDrops(data.drops.map(d => ({ id: Date.now() + Math.random(), date: "", time: "", address: d.dropAddress || "" })));
-        else if (data.dropAddress) setDrops([{ id: Date.now(), date: "", time: "", address: data.dropAddress }]);
-        else setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
-        if (data.checkIn) { if (!checkInLocs.includes(data.checkIn)) { const newLocs = [...checkInLocs, data.checkIn]; setCheckInLocs(newLocs); localStorage.setItem('saved_locs', JSON.stringify(newLocs)); } setSelectedCheckIn(data.checkIn); }
-        if (data.route) { if (!routes.includes(data.route)) { const newRoutes = [...routes, data.route]; setRoutes(newRoutes); localStorage.setItem('saved_rts', JSON.stringify(newRoutes)); } setSelectedRoute(data.route); }
-        toast.success(`Loaded format: ${data.name || 'File'}`);
-    };
-
-    const deleteFormat = (e, index) => {
-        e.stopPropagation();
-        if (window.confirm(`Delete shortcut?`)) {
-            const updated = [...savedFormats]; updated.splice(index, 1);
-            setSavedFormats(updated); localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
-            toast.success("Format deleted");
-        }
-    };
-
-    const handleFormatUpload = (e) => {
-        const file = e.target.files[0]; if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { toast.error("Invalid format file"); } };
-        reader.readAsText(file); e.target.value = null; 
+    const handleAddPageBreak = () => {
+        // Visual Page Break specifically targeted by the library
+        const breakHtml = `
+            <div class="html2pdf__page-break" style="page-break-before: always;" contenteditable="false">
+                <span>✂️ --- NEW PAGE --- ✂️</span>
+            </div><p><br></p>
+        `;
+        setContent(prev => prev + breakHtml);
+        toast.success("New page added!");
     };
 
     return (
-        <>
-        <Head>
-            <title>Load Dispatch | Dispatch Pro</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
-        </Head>
+        <div className="page-wrapper">
+            <Head>
+                <title>Document & Sign Maker | Dispatch Pro</title>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossOrigin="anonymous" referrerPolicy="no-referrer"></script>
+            </Head>
 
-        {/* AI UPLOAD MODAL */}
-        <AnimatePresence>
-            {isAiModalOpen && (
-                <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
-                    <motion.div 
-                        className={styles.aiModal} onClick={(e) => e.stopPropagation()}
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                    >
-                        <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}>
-                            <span className="material-icons-round">close</span>
-                        </button>
+            <div className="studio-container">
+                {/* STUDIO HEADER */}
+                <header className="studio-header">
+                    <div className="header-left">
+                        <Link href="/pdf" passHref legacyBehavior>
+                            <a className="back-btn">
+                                <span className="material-icons-round">arrow_back</span> Back
+                            </a>
+                        </Link>
+                        <h1>Document & Sign Maker</h1>
+                    </div>
+                </header>
+
+                <div className="studio-layout">
+                    {/* LEFT PANE: Settings Sidebar */}
+                    <div className="settings-sidebar">
                         
-                        <div className={styles.aiModalHeader}>
-                            <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
-                            <h2>{isBatchMode ? "Smart Batch Extraction" : "Smart PDF Extraction"}</h2>
-                            <p>{isBatchMode ? "Upload multiple Rate Cons at once." : "Upload any Rate Confirmation PDF."}</p>
-                        </div>
+                        <div className="action-buttons">
+                            <button className="btn-primary main-action" onClick={handleSavePDF}>
+                                <span className="material-icons-round">picture_as_pdf</span> Save PDF
+                            </button>
 
-                        {aiState === "idle" && (
-                            <div 
-                                className={`${styles.aiDropzone} ${isDragging ? styles.aiDropzoneActive : ''}`}
-                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)}
-                                onDrop={(e) => {
-                                    e.preventDefault(); setIsDragging(false);
-                                    if (isBatchMode) handlePdfUploadBatch(e.dataTransfer.files);
-                                    else handlePdfUploadSingle(e.dataTransfer.files[0]);
-                                }}
-                            >
-                                <input 
-                                    type="file" accept="application/pdf" multiple={isBatchMode} className={styles.hiddenFile} 
-                                    onChange={(e) => {
-                                        if (isBatchMode) handlePdfUploadBatch(e.target.files);
-                                        else handlePdfUploadSingle(e.target.files[0]);
-                                    }} id="pdf-upload"
-                                />
-                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}>
-                                    <span className="material-icons-round">{isBatchMode ? "library_books" : "upload_file"}</span>
-                                    <h3>Drag & Drop Rate Con{isBatchMode ? "s (PDFs)" : " (PDF)"}</h3>
-                                    <p>or click to browse your files</p>
-                                </label>
-                            </div>
-                        )}
-
-                        {aiState !== "idle" && (
-                            <div className={styles.aiProcessingState}>
-                                <div className={styles.scanSpinner}></div>
-                                <h3 className={styles.aiPulseText}>Analyzing Context...</h3>
-                                <div className={styles.aiTerminal}>
-                                    <div className={styles.laserLine}></div>
-                                    <pre>SCANNING BROKER DOCUMENT...{"\n"}LOCATING ZIP CODES & ADDRESSES...{"\n"}EXTRACTING PU# & COMMODITY...</pre>
-                                </div>
-                            </div>
-                        )}
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
-
-        {/* YOUR EXACT ORIGINAL DYNAMIC LAYOUT WRAPPER */}
-        <div className={pdfUrl && !isBatchMode ? styles.splitScreenLayout : styles.normalLayout}>
-            
-            {/* LEFT: 42% STICKY PDF WINDOW WIDGET (Only in Single Mode) */}
-            {pdfUrl && !isBatchMode && (
-                <div className={styles.pdfPaneWrapper}>
-                    <div className={styles.pdfWidgetCard}>
-                        <div className={styles.paneHeader}>
-                            <h3><span className="material-icons-round">visibility</span> Rate Confirmation</h3>
-                            <button className={styles.closePdfBtn} onClick={closeSplitScreen} title="Close PDF">
-                                <span className="material-icons-round">close</span>
+                            <button className="btn-secondary main-action" onClick={handleAddPageBreak}>
+                                <span className="material-icons-round">post_add</span> Add New Page
                             </button>
                         </div>
-                        <div className={styles.iframeContainer}>
-                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
-                        </div>
-                    </div>
-                </div>
-            )}
 
-            {/* RIGHT/CENTER: THE FORM (YOUR EXACT ORIGINAL STYLING) */}
-            <div className={pdfUrl && !isBatchMode ? styles.formPane : styles.fullWidthPane}>
-                <div className={pdfUrl && !isBatchMode ? styles.splitFormContainer : styles.container}>
-                    
-                    <div className={styles.pageHeaderGroup}>
-                        <h1 className={styles.pageTitle}>
-                            <span className={`material-icons-round ${styles.icon}`}>description</span> 
-                            {pdfUrl ? "Verify Dispatch Details" : "Load Dispatch Information"}
-                        </h1>
-                        
-                        <div className={styles.headerActionBtns}>
-                            {/* CLEAN SLIDER TOGGLE */}
-                            <div className={styles.sliderToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
-                                <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
-                                    <span className={styles.sliderLabel}>Single</span>
-                                    <span className={styles.sliderLabel}>Batch</span>
-                                    <div className={styles.sliderThumb}></div>
+                        <div className="settings-section">
+                            <div className="control-group">
+                                <label>Paper Size</label>
+                                <select className="select-box" value={paperSize} onChange={e => setPaperSize(e.target.value)}>
+                                    <option value="legal">US Legal (14" x 8.5")</option>
+                                    <option value="letter">US Letter (11" x 8.5")</option>
+                                </select>
+                            </div>
+
+                            <div className="control-group">
+                                <label>Orientation</label>
+                                <div className="toggle-group">
+                                    <button className={!isLandscape ? "active" : ""} onClick={() => setIsLandscape(false)}>Portrait</button>
+                                    <button className={isLandscape ? "active" : ""} onClick={() => setIsLandscape(true)}>Landscape</button>
                                 </div>
                             </div>
 
-                            <button className={styles.aiMagicBtn} onClick={() => setIsAiModalOpen(true)}>
-                                <span className="material-icons-round">{isBatchMode ? "library_books" : "auto_awesome"}</span>
-                                {isBatchMode ? "Batch Auto-Fill" : "Auto-Fill"}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className={styles.formRow}>
-                        {/* Pickup Col */}
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>place</span> Pickup Details</h2>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Date</label>
-                                <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={pickupDate} onChange={e => setPickupDate(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Time Window</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 8AM-2PM" value={pickupTime} onChange={e => setPickupTime(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Pickup Address</label>
-                                <textarea className={styles.input} rows={4} value={pickupAddress} onChange={e => setPickupAddress(e.target.value)}></textarea>
+                            <div className="control-group">
+                                <label>Page Margins</label>
+                                <select className="select-box" value={margin} onChange={e => setMargin(e.target.value)}>
+                                    <option value="0in">None (0")</option>
+                                    <option value="0.5in">Narrow (0.5")</option>
+                                    <option value="1in">Normal (1")</option>
+                                    <option value="1.5in">Wide (1.5")</option>
+                                </select>
                             </div>
                         </div>
 
-                        {/* Drop Col */}
-                        <div className={styles.formCol}>
-                            <div className={styles.headerWithBtn}>
-                                <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>flag</span> Drop Details</h2>
-                                <button className={styles.btnInlineAdd} onClick={addDrop} title="Add another drop">
-                                    <span className="material-icons-round">add</span>
-                                </button>
+                        <div className="settings-section">
+                            <div className="control-group">
+                                <label>Global Font Weight</label>
+                                <select className="select-box" value={globalFontWeight} onChange={e => setGlobalFontWeight(e.target.value)}>
+                                    <option value="100">Thin (100)</option>
+                                    <option value="300">Light (300)</option>
+                                    <option value="400">Normal (400)</option>
+                                    <option value="600">Semi-Bold (600)</option>
+                                    <option value="700">Bold (700)</option>
+                                    <option value="900">Black (900)</option>
+                                </select>
                             </div>
-                            
-                            <div>
-                                {drops.map((drop, index) => (
-                                    <div key={drop.id} className={styles.dropItem}>
-                                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                                            {drops.length > 1 && (
-                                                <button className={styles.removeDropBtn} onClick={() => removeDrop(drop.id)}>
-                                                    <span className={`material-icons-round ${styles.icon}`}>close</span> Remove
-                                                </button>
-                                            )}
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Date' : `Drop ${index + 1} Date`}</label>
-                                            <input type="text" className={styles.input} placeholder="MM/DD/YYYY" value={drop.date} onChange={e => updateDrop(drop.id, 'date', e.target.value)} />
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Time Window' : `Drop ${index + 1} Time Window`}</label>
-                                            <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 12AM-5AM" value={drop.time} onChange={e => updateDrop(drop.id, 'time', e.target.value)} />
-                                        </div>
-                                        <div className={styles.formGroup}>
-                                            <label className={`${styles.label} ${styles.required}`}>{drops.length === 1 ? 'Drop Address' : `Drop ${index + 1} Address`}</label>
-                                            <textarea className={styles.input} rows={3} value={drop.address} onChange={e => updateDrop(drop.id, 'address', e.target.value)}></textarea>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
 
-                    <div className={styles.formRow}>
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>inventory_2</span> Load Specs</h2>
-                            <div className={styles.formGroup}>
-                                <label className={styles.label}>Commodity</label>
-                                <input type="text" className={styles.input} value={commodity} onChange={e => setCommodity(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>PU#</label>
-                                <input type="text" className={styles.input} value={puNumber} onChange={e => setPuNumber(e.target.value)} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Temperature</label>
-                                <input type="text" className={`${styles.input} ${styles.uppercase}`} placeholder="e.g. 34F or DRY" value={temp} onChange={e => setTemp(e.target.value)} />
-                            </div>
-                        </div>
-
-                        <div className={styles.formCol}>
-                            <h2 className={styles.sectionTitle}><span className={`material-icons-round ${styles.icon}`}>info</span> Additional Info (Global)</h2>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Check In Location</label>
-                                <div className={styles.dropdownContainer}>
-                                    <select className={styles.input} value={selectedCheckIn} onChange={e => setSelectedCheckIn(e.target.value)}>
-                                        <option value="">Select Location</option>
-                                        {checkInLocs.map((loc, i) => <option key={i} value={loc}>{loc}</option>)}
-                                    </select>
-                                    <button className={styles.btnAddOption} onClick={handleAddLoc}><span className="material-icons-round">save</span></button>
-                                </div>
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label className={`${styles.label} ${styles.required}`}>Route</label>
-                                <div className={styles.dropdownContainer}>
-                                    <select className={styles.input} value={selectedRoute} onChange={e => setSelectedRoute(e.target.value)}>
-                                        <option value="">Select Route</option>
-                                        {routes.map((rt, i) => <option key={i} value={rt}>{rt}</option>)}
-                                    </select>
-                                    <button className={styles.btnAddOption} onClick={handleAddRoute}><span className="material-icons-round">save</span></button>
+                            <div className="control-group">
+                                <label>Vertical Alignment</label>
+                                <div className="toggle-group">
+                                    <button className={!isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(false)}>Top</button>
+                                    <button className={isVerticallyCentered ? "active" : ""} onClick={() => setIsVerticallyCentered(true)}>Dead Center</button>
                                 </div>
                             </div>
                         </div>
+
                     </div>
 
-                    <div className={styles.buttonGroup}>
-                        <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
-                        <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
-                        <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
-                        <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
-                        <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
-                        <input type="file" ref={fileInputRef} style={{ display: 'none' }} accept=".txt" onChange={handleFormatUpload} />
-                    </div>
-
-                    <div className={styles.savedFormatsSection}>
-                        <h3><span className="material-icons-round">bookmarks</span> Quick Access Formats</h3>
-                        <div className={styles.formatsContainer}>
-                            {savedFormats.length === 0 ? (
-                                <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No custom formats saved yet. Click 'Save Format' to create shortcuts.</span>
-                            ) : (
-                                savedFormats.map((format, index) => {
-                                    const dropsPreview = format.drops && format.drops.length > 1 
-                                        ? format.drops.map((d, idx) => `Drop ${idx+1}: ${d.dropAddress || 'N/A'}`).join('\n')
-                                        : `Drop: ${format.drops?.[0]?.dropAddress || format.dropAddress || 'N/A'}`;
-                                    
-                                    const tooltipText = `Pickup: ${format.pickupAddress || 'N/A'}\n${dropsPreview}\nCommodity: ${format.commodity || 'N/A'}\nCompany: ${format.checkIn || 'N/A'}\nRoute: ${format.route || 'N/A'}`;
-
-                                    return (
-                                        <div key={index} className={`${styles.formatChip} ${styles.tooltip}`} data-tooltip={tooltipText} onClick={() => applyFormat(format)}>
-                                            <span className="material-icons-round" style={{ fontSize: '16px', color: 'var(--primary)' }}>insert_drive_file</span>
-                                            <span>{format.name}</span>
-                                            <span className={`material-icons-round ${styles.deleteChipBtn}`} onClick={(e) => deleteFormat(e, index)}>cancel</span>
-                                        </div>
-                                    );
-                                })
-                            )}
+                    {/* RIGHT PANE: Workspace */}
+                    <div className={`workspace-pane ${isVerticallyCentered ? 'centered-vertically' : ''}`}>
+                        <div 
+                            className={`paper-container ${paperSize} ${isLandscape ? 'landscape' : 'portrait'}`}
+                            style={{ 
+                                width: `${paperDimensions.w}in`,
+                                minHeight: `${paperDimensions.h}in` 
+                            }}
+                        >
+                            <JoditEditor 
+                                value={content} 
+                                config={joditConfig} 
+                                onBlur={newContent => setContent(newContent)} 
+                                onChange={() => {}} 
+                            />
                         </div>
                     </div>
-
-                    {output && !isBatchMode && (
-                        <div ref={outputRef} className={styles.outputContainer}>
-                            <div className={styles.output}>{output}</div>
-                        </div>
-                    )}
                 </div>
             </div>
 
-            {/* ==========================================
-                NEW BATCH WORKSPACE 
-               ========================================== */}
-            {isBatchMode && (isBatchProcessing || batchResults.length > 0) && (
-                <div className={styles.batchWorkspaceContainer}>
-                    <div className={styles.batchWorkspaceHeader}>
-                        <h2><span className="material-icons-round">library_books</span> Batch Workspace</h2>
-                        {batchResults.length > 0 && (
-                            <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={copyBatchAll}>
-                                <span className="material-icons-round">content_copy</span> Copy All Dispatches
-                            </button>
-                        )}
-                    </div>
+            {/* SLEEK, MODERN UI STYLES */}
+            <style jsx>{`
+                .page-wrapper {
+                    min-height: 100vh;
+                    background: #f1f5f9; /* Soft cool gray for the app background */
+                    font-family: 'Inter', sans-serif;
+                    padding: 90px 30px 40px 30px; 
+                }
 
-                    {isBatchProcessing && (
-                        <div className={styles.batchLoadingState}>
-                            <div className={styles.scanSpinner}></div>
-                            <h3>AI is processing your batch payload...</h3>
-                        </div>
-                    )}
+                .studio-container {
+                    max-width: 1600px;
+                    margin: 0 auto;
+                    background: #ffffff;
+                    border-radius: 16px;
+                    border: 1px solid #e2e8f0;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+                    overflow: hidden;
+                    display: flex;
+                    flex-direction: column;
+                }
 
-                    {!isBatchProcessing && batchResults.length > 0 && (
-                        <div className={styles.batchResultsGrid}>
-                            {batchResults.map((res, i) => (
-                                <div key={i} className={styles.batchResultCard}>
-                                    <div className={styles.batchCardHeader}>
-                                        <strong>Load {i + 1}: {res.fileName}</strong>
-                                    </div>
-                                    <textarea 
-                                        className={styles.batchTextArea}
-                                        value={res.dispatchText}
-                                        onChange={(e) => {
-                                            const newResults = [...batchResults];
-                                            newResults[i].dispatchText = e.target.value;
-                                            setBatchResults(newResults);
-                                        }}
-                                    />
-                                    <button className={styles.batchCopyBtn} onClick={() => copyBatchSingle(res.dispatchText)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            )}
+                .studio-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 16px 24px;
+                    border-bottom: 1px solid #e2e8f0;
+                    background: #ffffff;
+                }
+
+                .header-left {
+                    display: flex;
+                    align-items: center;
+                    gap: 16px;
+                }
+
+                .header-left h1 {
+                    margin: 0;
+                    font-size: 1.2rem;
+                    font-weight: 800;
+                    display: flex;
+                    align-items: center;
+                    color: #0f172a;
+                    letter-spacing: -0.5px;
+                }
+
+                .back-btn {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    color: #64748b;
+                    text-decoration: none;
+                    font-weight: 700;
+                    font-size: 0.85rem;
+                    transition: 0.2s;
+                    padding: 8px 12px;
+                    border-radius: 8px;
+                    background: #f8fafc;
+                    border: 1px solid #e2e8f0;
+                }
+                .back-btn:hover {
+                    color: #0f172a;
+                    background: #f1f5f9;
+                }
+
+                .studio-layout {
+                    display: flex;
+                    min-height: 800px;
+                }
+
+                /* --- SIDEBAR SETTINGS --- */
+                .settings-sidebar {
+                    width: 320px;
+                    background: #f8fafc;
+                    border-right: 1px solid #e2e8f0;
+                    display: flex;
+                    flex-direction: column;
+                    padding: 24px;
+                    flex-shrink: 0;
+                    z-index: 50;
+                }
+
+                .action-buttons {
+                    margin-bottom: 30px;
+                }
+
+                .settings-section {
+                    background: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 12px;
+                    padding: 20px;
+                    margin-bottom: 20px;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+                }
+
+                .main-action {
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    padding: 14px;
+                    border-radius: 12px;
+                    font-weight: 700;
+                    font-size: 0.95rem;
+                    cursor: pointer;
+                    transition: 0.2s;
+                    border: none;
+                    margin-bottom: 12px;
+                }
+
+                .btn-primary {
+                    background: var(--primary, #007aff);
+                    color: white;
+                    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.25);
+                }
+                .btn-primary:hover {
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 16px rgba(0, 122, 255, 0.35);
+                }
+
+                .btn-secondary {
+                    background: #ffffff;
+                    color: #0f172a;
+                    border: 1px solid #e2e8f0;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+                }
+                .btn-secondary:hover {
+                    background: #f1f5f9;
+                }
+
+                .control-group { margin-bottom: 20px; }
+                .control-group:last-child { margin-bottom: 0; }
+                .control-group label {
+                    display: block; font-size: 0.75rem; text-transform: uppercase;
+                    letter-spacing: 0.5px; color: #64748b;
+                    font-weight: 800; margin-bottom: 8px;
+                }
+
+                .select-box {
+                    width: 100%; padding: 10px 14px; border-radius: 8px;
+                    border: 1px solid #cbd5e1; background: #ffffff;
+                    color: #0f172a; font-size: 0.9rem; font-weight: 600; font-family: inherit; outline: none;
+                    transition: border-color 0.2s;
+                }
+                .select-box:focus { border-color: var(--primary, #007aff); }
+
+                .toggle-group {
+                    display: flex; background: #f1f5f9; border-radius: 8px;
+                    border: 1px solid #cbd5e1; overflow: hidden; padding: 2px;
+                }
+                .toggle-group button {
+                    flex: 1; padding: 8px; border: none; background: transparent; border-radius: 6px;
+                    color: #64748b; font-weight: 700; font-size: 0.85rem;
+                    cursor: pointer; transition: 0.2s;
+                }
+                .toggle-group button.active { background: #ffffff; color: #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+                /* --- WORKSPACE & PAPER --- */
+                .workspace-pane {
+                    flex: 1;
+                    background: #e2e8f0; 
+                    overflow: auto;
+                    display: flex;
+                    justify-content: center;
+                    padding: 50px;
+                }
+
+                .paper-container {
+                    background: white;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+                    border-radius: 2px;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                /* ========================================= */
+                /* JODIT CSS OVERRIDES                       */
+                /* ========================================= */
+                
+                :global(.jodit-container) {
+                    border: none !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    flex: 1 !important;
+                }
+
+                :global(.jodit-toolbar__box) {
+                    border: none !important;
+                    border-bottom: 1px solid #e2e8f0 !important;
+                    background: #f8fafc !important;
+                    padding: 6px !important;
+                }
+
+                :global(.jodit-ui-button) { border-radius: 6px !important; }
+                :global(.jodit-workplace) { overflow: visible !important; }
+                :global(.jodit-status-bar) { display: none !important; }
+                
+                /* Ensure strict box sizing to prevent 1px overflow leading to blank pages */
+                :global(.jodit-wysiwyg) {
+                    box-sizing: border-box !important;
+                }
+
+                /* MAGIC VERTICAL ALIGNMENT FIX */
+                /* By placing this in CSS, we force the inner editable div to flex properly */
+                .centered-vertically :global(.jodit-wysiwyg) {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    justify-content: center !important;
+                }
+
+                /* --- VISUAL PAGE BREAK DESIGN --- */
+                :global(.html2pdf__page-break) {
+                    background-color: #f8fafc;
+                    border: 1px dashed #cbd5e1;
+                    padding: 12px;
+                    margin: 40px 0;
+                    text-align: center;
+                    border-radius: 8px;
+                }
+                
+                :global(.html2pdf__page-break span) {
+                    color: #64748b;
+                    font-size: 12px;
+                    font-weight: 800;
+                    letter-spacing: 2px;
+                }
+
+                /* WHEN PRINTING: Instantly turn the visual break invisible so it doesn't render on the PDF */
+                :global(.is-printing .html2pdf__page-break) {
+                    background: transparent !important;
+                    border: none !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    height: 0 !important;
+                }
+                :global(.is-printing .html2pdf__page-break span) {
+                    display: none !important;
+                }
+            `}</style>
         </div>
-        </>
     );
 }
