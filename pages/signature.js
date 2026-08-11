@@ -1,3 +1,4 @@
+// pages/signatures.js
 import React, { useState, useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
@@ -442,54 +443,64 @@ export default function Signatures() {
         <AnimatePresence>
             {aiModalOpen && (
                 <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
-                        <div className={styles.modalHeader}>
-                            <h2><span className="material-icons-round" style={{ verticalAlign: 'middle', color: '#a855f7', marginRight: '8px' }}>auto_awesome</span> AI Dispatcher Draft</h2>
-                            <button className={styles.btnIcon} onClick={() => setAiModalOpen(false)}><span className="material-icons-round">close</span></button>
-                        </div>
+                    <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} style={{ padding: '0', overflow: 'hidden' }} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
                         
-                        <div className={styles.scrollableContentLarge}>
-                            <div className={styles.inputGroup}>
-                                <label>Your Rough Draft</label>
-                                <textarea 
-                                    className={styles.textAreaStyles} 
-                                    rows={4} 
-                                    value={aiInput} 
-                                    onChange={(e) => setAiInput(e.target.value)} 
-                                    placeholder="Type your quick notes here... (e.g. driver empty at 0800, need load back to chicago by friday)"
-                                />
+                        <div style={{ padding: '32px' }}>
+                            <div className={styles.aiModalHeader}>
+                                <h2 className={styles.aiGradientText}>
+                                    <span className="material-icons-round" style={{ marginRight: '8px' }}>auto_awesome</span> 
+                                    AI Dispatcher Draft
+                                </h2>
+                                <button className={styles.btnIcon} onClick={() => setAiModalOpen(false)}><span className="material-icons-round">close</span></button>
                             </div>
-
-                            <button className={styles.btnPrimary} style={{ width: '100%', marginBottom: '20px', background: 'linear-gradient(135deg, #6366f1, #a855f7)', border: 'none' }} onClick={handleAiRephrase} disabled={isAiLoading}>
-                                {isAiLoading ? <span className="material-icons-round" style={{ animation: 'spin 1s linear infinite' }}>autorenew</span> : <span className="material-icons-round">magic_button</span>}
-                                {isAiLoading ? "Processing..." : "Rephrase Professionally"}
-                            </button>
-
-                            {aiOutput && (
-                                <div className={styles.inputGroup}>
-                                    <label>AI Professional Output</label>
+                            
+                            <div className={styles.scrollableContentLarge} style={{ paddingRight: '0' }}>
+                                <div className={styles.inputGroup} style={{ marginBottom: '24px' }}>
+                                    <label style={{ color: 'var(--text-main)', fontSize: '0.9rem', marginBottom: '10px' }}>Your Rough Draft</label>
                                     <textarea 
-                                        className={styles.textAreaStyles} 
-                                        rows={6} 
-                                        value={aiOutput} 
-                                        onChange={(e) => setAiOutput(e.target.value)} 
+                                        className={styles.aiTextArea} 
+                                        rows={4} 
+                                        value={aiInput} 
+                                        onChange={(e) => setAiInput(e.target.value)} 
+                                        placeholder="Type your quick notes here... (e.g. driver empty at 0800, need load back to chicago by friday)"
                                     />
                                 </div>
-                            )}
+
+                                <button className={styles.aiGenerateBtn} onClick={handleAiRephrase} disabled={isAiLoading || !aiInput.trim()}>
+                                    {isAiLoading ? <span className="material-icons-round" style={{ animation: 'spin 1s linear infinite' }}>autorenew</span> : <span className="material-icons-round">magic_button</span>}
+                                    {isAiLoading ? "Processing..." : "Rephrase Professionally"}
+                                </button>
+
+                                {aiOutput && (
+                                    <motion.div className={styles.inputGroup} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                                        <label style={{ color: 'var(--text-main)', fontSize: '0.9rem', marginBottom: '10px' }}>AI Professional Output</label>
+                                        <textarea 
+                                            className={styles.aiTextArea} 
+                                            rows={6} 
+                                            value={aiOutput} 
+                                            onChange={(e) => setAiOutput(e.target.value)} 
+                                        />
+                                    </motion.div>
+                                )}
+                            </div>
                         </div>
                         
-                        <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                            <button className={styles.btnSecondary} onClick={() => setAiModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
-                            <button className={styles.btnSecondary} onClick={() => {
-                                navigator.clipboard.writeText(aiOutput);
-                                toast.success("Text copied!");
-                            }} disabled={!aiOutput} style={{ flex: 1 }}>
+                        <div className={styles.aiActionRow}>
+                            <button className={`${styles.aiActionBtn} ${styles.aiBtnCancel}`} onClick={() => setAiModalOpen(false)}>
+                                Cancel
+                            </button>
+                            <button 
+                                className={`${styles.aiActionBtn} ${styles.aiBtnCopy}`} 
+                                onClick={() => { navigator.clipboard.writeText(aiOutput); toast.success("Text copied!"); }} 
+                                disabled={!aiOutput}
+                            >
                                 <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Text
                             </button>
-                            <button className={styles.btnPrimary} onClick={useAiOutputInCompose} disabled={!aiOutput} style={{ flex: 1.5 }}>
+                            <button className={`${styles.aiActionBtn} ${styles.aiBtnUse}`} onClick={useAiOutputInCompose} disabled={!aiOutput}>
                                 <span className="material-icons-round" style={{ fontSize: '18px' }}>email</span> Use in Template
                             </button>
                         </div>
+
                     </motion.div>
                 </motion.div>
             )}
@@ -500,9 +511,12 @@ export default function Signatures() {
                 <div className={styles.header}>
                     <h1>Email Signatures</h1>
                     <div className={styles.headerActions}>
-                        <button className={styles.btnSecondary} onClick={() => setAiModalOpen(true)} style={{ color: 'var(--primary)' }}>
+                        
+                        {/* --- NEW BEAUTIFUL AI BUTTON --- */}
+                        <button className={styles.btnAiMagic} onClick={() => setAiModalOpen(true)}>
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>auto_awesome</span> Generative AI
                         </button>
+                        
                         <button className={styles.btnPrimary} onClick={openGlobalComposeModal}>
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>add</span> Compose
                         </button>
