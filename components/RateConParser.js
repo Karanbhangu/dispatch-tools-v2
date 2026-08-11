@@ -43,7 +43,6 @@ class EnterpriseRateConEngine {
         }
 
         const combinedPayload = textResults.join("");
-        console.log(textResults)
         console.log(`[EnterpriseEngine] Transmitting concatenated payload (${(combinedPayload.length / 1024).toFixed(1)} KB) to secure Gemini batch endpoint...`);
 
         // 2. ONE request transmitting concatenated payload to secure backend BATCH API
