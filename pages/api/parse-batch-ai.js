@@ -17,7 +17,7 @@ export default async function handler(req, res) {
         let result = null;
 
         const addressRule = includeFullAddress
-            ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name, Full Street Address, and City, State, Zip.`
+            ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name /n Full Street Address /n City, State, Zip.`
             : `3. You MUST extract ONLY the City, State, and Zip Code (e.g. "Chicago, IL 60601") for pickup (fromLocation) and drops (address). Ignore warehouse names and street numbers.`;
         
         const prompt = `
