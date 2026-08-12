@@ -154,17 +154,20 @@ export default function NotesPage() {
         {/* Custom Glassmorphism Confirm Dialog */}
         <AnimatePresence>
             {confirmModal.show && (
-            <div className={styles.modalOverlay}>
+            <div className={styles.modalOverlay} onClick={() => setConfirmModal({ ...confirmModal, show: false })}>
                 <motion.div 
                     className={styles.confirmDialog}
-                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                    onClick={(e) => e.stopPropagation()}
+                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                    exit={{ opacity: 0, scale: 0.9, y: 20 }}
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 >
-                <span className={`material-icons-round ${styles.confirmIcon}`} style={{ color: confirmModal.isDanger ? 'var(--danger)' : 'var(--primary)' }}>
-                    {confirmModal.icon}
-                </span>
+                <div className={styles.confirmIconWrapper} style={{ background: confirmModal.isDanger ? 'rgba(239, 68, 68, 0.1)' : 'rgba(0, 122, 255, 0.1)' }}>
+                    <span className={`material-icons-round ${styles.confirmIcon}`} style={{ color: confirmModal.isDanger ? 'var(--danger)' : 'var(--primary)' }}>
+                        {confirmModal.icon}
+                    </span>
+                </div>
                 <h3>{confirmModal.title}</h3>
                 <p>{confirmModal.message}</p>
                 <div className={styles.confirmActions}>
@@ -185,44 +188,58 @@ export default function NotesPage() {
 
         {/* Main Content */}
         <div className={styles.container}>
-          <div className={styles.header}>
-            <h1>Notes</h1>
-            <div className={styles.headerActions}>
-              <button className={styles.btnSecondary} onClick={() => setIsShowingHidden(!isShowingHidden)}>
-                <span className="material-icons-round" style={{ fontSize: "18px" }}>
-                  {isShowingHidden ? "visibility_off" : "visibility"}
-                </span>
-                {isShowingHidden ? "Hide Hidden" : "Show Hidden"}
-              </button>
-              <button className={styles.btnPrimary} onClick={handleToggleCompose}>
-                <span className="material-icons-round" style={{ fontSize: "20px" }}>add</span>
-                New Note
-              </button>
-            </div>
+          
+          <div className={styles.stickyHeader}>
+              <div className={styles.headerTitle}>
+                <div className={styles.headerIconWrapper}>
+                    <span className="material-icons-round">edit_note</span>
+                </div>
+                <h1>Secure Notes</h1>
+              </div>
+              <div className={styles.headerActions}>
+                <button className={styles.btnToggleView} onClick={() => setIsShowingHidden(!isShowingHidden)}>
+                  <span className="material-icons-round">
+                    {isShowingHidden ? "visibility_off" : "visibility"}
+                  </span>
+                  {isShowingHidden ? "Hide Hidden" : "Show Hidden"}
+                </button>
+                <button className={styles.btnPrimary} onClick={handleToggleCompose}>
+                  <span className="material-icons-round">add</span>
+                  New Note
+                </button>
+              </div>
           </div>
 
           <AnimatePresence>
               {isComposing && (
                 <motion.div 
-                    className={styles.composeArea}
-                    initial={{ opacity: 0, height: 0, scale: 0.98, marginBottom: 0 }}
-                    animate={{ opacity: 1, height: "auto", scale: 1, marginBottom: 40 }}
-                    exit={{ opacity: 0, height: 0, scale: 0.98, marginBottom: 0 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    className={styles.composeAreaWrapper}
+                    initial={{ opacity: 0, height: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, height: "auto", scale: 1 }}
+                    exit={{ opacity: 0, height: 0, scale: 0.95 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 28 }}
                 >
-                  <textarea
-                    ref={noteInputRef}
-                    value={noteInput}
-                    onChange={(e) => setNoteInput(e.target.value)}
-                    placeholder="Type your note here..."
-                  ></textarea>
-                  <div className={styles.composeActions}>
-                    <button className={styles.btnSecondary} onClick={() => setIsComposing(false)}>
-                      Discard
-                    </button>
-                    <button className={styles.btnPrimary} onClick={saveNote}>
-                      {editingIndex > -1 ? "Update Note" : "Save Note"}
-                    </button>
+                  <div className={styles.composeArea}>
+                    <div className={styles.composeHeader}>
+                        <span className="material-icons-round">draw</span>
+                        <span>{editingIndex > -1 ? "Editing Note" : "Create New Note"}</span>
+                    </div>
+                    <textarea
+                      ref={noteInputRef}
+                      value={noteInput}
+                      onChange={(e) => setNoteInput(e.target.value)}
+                      placeholder="Start typing your note here..."
+                      autoFocus
+                    ></textarea>
+                    <div className={styles.composeActions}>
+                      <button className={styles.btnGhost} onClick={() => setIsComposing(false)}>
+                        Discard
+                      </button>
+                      <button className={styles.btnPrimary} onClick={saveNote} disabled={!noteInput.trim()}>
+                        <span className="material-icons-round">save</span>
+                        {editingIndex > -1 ? "Update Note" : "Save Note"}
+                      </button>
+                    </div>
                   </div>
                 </motion.div>
               )}
@@ -234,11 +251,16 @@ export default function NotesPage() {
                 <motion.div 
                     key="empty"
                     className={styles.emptyState}
-                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                 >
-                    <span className={`material-icons-round ${styles.emptyStateIcon}`}>edit_document</span>
-                    <h3>No notes available</h3>
-                    <p>Click "New Note" to create your first entry.</p>
+                    <div className={styles.emptyStateArt}>
+                        <span className="material-icons-round">post_add</span>
+                    </div>
+                    <h3>No notes captured yet</h3>
+                    <p>Keep track of important dispatch details, routing info, or quick reminders.</p>
+                    <button className={styles.btnPrimary} onClick={handleToggleCompose}>
+                        <span className="material-icons-round">add</span> Create Note
+                    </button>
                 </motion.div>
                 ) : (
                 notes.map((note, idx) => {
@@ -250,38 +272,48 @@ export default function NotesPage() {
                         key={note.id || idx}
                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
+                        exit={{ opacity: 0, scale: 0.9 }}
                         transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                        className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
+                        className={styles.noteCard}
                     >
-                        <div className={styles.noteArrow} onClick={() => toggleCollapse(idx)} title="Expand/Collapse">
-                            <span className="material-icons-round">expand_more</span>
-                        </div>
-
-                        <div className={styles.noteContent}>
+                        {/* Hidden Badge overlay */}
                         {note.hidden && (
                             <div className={styles.hiddenBadge}>
-                            <span className="material-icons-round" style={{ fontSize: "12px" }}>visibility_off</span> Hidden File
+                                <span className="material-icons-round">visibility_off</span> Hidden
                             </div>
                         )}
-                        <div className={styles.noteTextContainer}>
-                            <div className={styles.noteText}>{note.text}</div>
-                        </div>
+
+                        <div className={styles.noteContent}>
+                            <div className={`${styles.noteTextContainer} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}>
+                                <div className={styles.noteText}>{note.text}</div>
+                            </div>
+                            
+                            {/* Simple toggle if text is long. We assume it's collapsible if it has content */}
+                            {note.text.length > 150 && (
+                                <button className={styles.btnTextToggle} onClick={() => toggleCollapse(idx)}>
+                                    {note.collapsed ? "Show More" : "Show Less"}
+                                </button>
+                            )}
                         </div>
 
-                        <div className={styles.noteActions}>
-                            <button className={styles.btnIcon} onClick={() => editNote(idx)} title="Edit">
-                                <span className="material-icons-round">edit</span>
-                            </button>
-                            <button className={styles.btnIcon} onClick={(e) => toggleHideNote(idx, e)} title={note.hidden ? "Unhide Note" : "Hide Note"}>
-                                <span className="material-icons-round">{note.hidden ? "visibility" : "visibility_off"}</span>
-                            </button>
-                            <button className={styles.btnIcon} onClick={() => copyNote(idx)} title="Copy">
-                                <span className="material-icons-round">content_copy</span>
-                            </button>
-                            <button className={`${styles.btnIcon} ${styles.btnIconDanger}`} onClick={() => deleteNote(idx)} title="Delete">
-                                <span className="material-icons-round">delete_outline</span>
-                            </button>
+                        <div className={styles.noteFooter}>
+                            <div className={styles.actionGroup}>
+                                <button className={styles.btnAction} onClick={() => editNote(idx)} title="Edit">
+                                    <span className="material-icons-round">edit</span> Edit
+                                </button>
+                                <button className={styles.btnAction} onClick={() => copyNote(idx)} title="Copy">
+                                    <span className="material-icons-round">content_copy</span> Copy
+                                </button>
+                            </div>
+                            
+                            <div className={styles.actionGroup}>
+                                <button className={styles.btnActionIconOnly} onClick={(e) => toggleHideNote(idx, e)} title={note.hidden ? "Unhide" : "Hide"}>
+                                    <span className="material-icons-round">{note.hidden ? "visibility" : "visibility_off"}</span>
+                                </button>
+                                <button className={`${styles.btnActionIconOnly} ${styles.btnDangerHover}`} onClick={() => deleteNote(idx)} title="Delete">
+                                    <span className="material-icons-round">delete_outline</span>
+                                </button>
+                            </div>
                         </div>
                     </motion.div>
                     );
