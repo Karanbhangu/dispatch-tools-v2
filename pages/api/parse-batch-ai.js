@@ -16,8 +16,10 @@ export default async function handler(req, res) {
         const modelNames = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"];
         let result = null;
 
+        // UPDATED: If includeFullAddress is true, we force it to grab ALL possible pickup numbers.
         const addressRule = includeFullAddress
-            ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name /n Full Street Address /n City, State, Zip.`
+            ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name \n Full Street Address \n City, State, Zip.
+               4. You MUST ALSO extract ALL possible pickup numbers, PO numbers, order numbers, and reference numbers associated with the pickup, combining them into a comma-separated string in the "brokerLoad" field.`
             : `3. You MUST extract ONLY the City, State, and Zip Code (e.g. "Chicago, IL 60601") for pickup (fromLocation) and drops (address). Ignore warehouse names and street numbers.`;
         
         const prompt = `
