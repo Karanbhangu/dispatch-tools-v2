@@ -4,24 +4,23 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "../styles/Notes.module.css";
 
-// Completely revamped Warm Pastel Palette
+// Premium Pastel Palette
 const COLORS = [
-  "#FCE883", // Muted Warm Yellow
-  "#FFC8A2", // Soft Peach / Orange
-  "#FFAEBC", // Pastel Coral Pink
-  "#DAB8F3", // Soft Lilac / Purple
-  "#A0E8AF", // Muted Mint Green
-  "#9CB4F4"  // Soft Baby Blue
+  "#FDE047", // Creamy Yellow
+  "#FCA5A5", // Soft Salmon/Peach
+  "#A7F3D0", // Muted Mint
+  "#C4B5FD", // Soft Lilac
+  "#93C5FD", // Sky Blue
 ];
 
 export default function NotesPage() {
   const [notes, setNotes] = useState([]);
-  const [isShowingHidden, setIsShowingHidden] = useState(false);
   
   const [isComposing, setIsComposing] = useState(false);
   const [noteInput, setNoteInput] = useState("");
   const [editingIndex, setEditingIndex] = useState(-1);
   const [composerColor, setComposerColor] = useState(COLORS[0]);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const noteInputRef = useRef(null);
 
@@ -36,15 +35,13 @@ export default function NotesPage() {
         if (typeof note === "string") {
           return { 
             text: note, 
-            hidden: false, 
             collapsed: true,
             id: crypto.randomUUID(), 
-            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            color: COLORS[0],
           };
         }
         return { 
           ...note, 
-          hidden: note.hidden || false, 
           collapsed: note.collapsed !== undefined ? note.collapsed : true,
           id: note.id || crypto.randomUUID(),
           color: note.color || COLORS[0]
@@ -62,6 +59,7 @@ export default function NotesPage() {
     setNoteInput("");
     setEditingIndex(-1);
     setIsComposing(true);
+    setIsMenuOpen(false);
     setTimeout(() => noteInputRef.current?.focus(), 100);
   };
 
@@ -80,7 +78,6 @@ export default function NotesPage() {
     } else {
       updatedNotes.unshift({ 
         text, 
-        hidden: false, 
         collapsed: true,
         id: crypto.randomUUID(),
         color: composerColor
@@ -101,21 +98,6 @@ export default function NotesPage() {
     setComposerColor(notes[idx].color);
     setIsComposing(true);
     setTimeout(() => noteInputRef.current?.focus(), 100);
-  };
-
-  const changeNoteColor = (idx, newColor) => {
-    let updated = [...notes];
-    updated[idx].color = newColor;
-    localStorage.setItem("m_notes", JSON.stringify(updated));
-    setNotes(updated);
-  };
-
-  const toggleHideNote = (idx) => {
-    let updated = [...notes];
-    updated[idx].hidden = !updated[idx].hidden;
-    localStorage.setItem("m_notes", JSON.stringify(updated));
-    setNotes(updated);
-    toast.success(updated[idx].hidden ? "Note hidden" : "Note visible");
   };
 
   const deleteNote = (idx) => {
@@ -140,7 +122,15 @@ export default function NotesPage() {
       localStorage.setItem("m_notes", JSON.stringify(updated));
   };
 
-  const visibleNotes = notes.filter((n) => !n.hidden || isShowingHidden);
+  // Framer Motion variants for the dropping color palette
+  const menuVariants = {
+      hidden: { transition: { staggerChildren: 0.05, staggerDirection: -1 } },
+      visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } }
+  };
+  const dotVariants = {
+      hidden: { opacity: 0, y: -20, scale: 0.5 },
+      visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 400, damping: 20 } }
+  };
 
   return (
     <>
@@ -153,27 +143,42 @@ export default function NotesPage() {
         <aside className={styles.sidebar}>
           <div className={styles.sidebarBrand}>Docket</div>
           
-          <div className={styles.addMenuWrapper}>
+          <div 
+            className={styles.addMenuWrapper}
+            onMouseEnter={() => setIsMenuOpen(true)}
+            onMouseLeave={() => setIsMenuOpen(false)}
+          >
             <motion.button 
                 className={styles.fabAdd}
-                whileHover={{ rotate: 90, scale: 1.1 }}
-                whileTap={{ scale: 0.9 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
+                animate={{ rotate: isMenuOpen ? 45 : 0 }}
+                transition={{ type: "spring", stiffness: 300 }}
             >
                 <span className="material-icons-round">add</span>
             </motion.button>
             
-            <div className={styles.colorPalette}>
-                {COLORS.map((color, i) => (
-                    <button 
-                        key={i} 
-                        className={styles.colorDot} 
-                        style={{ backgroundColor: color, '--i': i }} 
-                        onClick={() => handleInitiateCompose(color)}
-                        title="Create Note"
-                    />
-                ))}
-            </div>
+            <AnimatePresence>
+                {isMenuOpen && (
+                    <motion.div 
+                        className={styles.colorPalette}
+                        variants={menuVariants}
+                        initial="hidden"
+                        animate="visible"
+                        exit="hidden"
+                    >
+                        {COLORS.map((color, i) => (
+                            <motion.button 
+                                key={i} 
+                                variants={dotVariants}
+                                whileHover={{ scale: 1.25 }}
+                                className={styles.colorDot} 
+                                style={{ backgroundColor: color }} 
+                                onClick={() => handleInitiateCompose(color)}
+                                title="Create Note"
+                            />
+                        ))}
+                    </motion.div>
+                )}
+            </AnimatePresence>
           </div>
         </aside>
 
@@ -182,21 +187,12 @@ export default function NotesPage() {
             <header className={styles.header}>
                 <div className={styles.headerContainer}>
                     <h1 className={styles.pageTitle}>Notes</h1>
-                    <button 
-                        className={styles.toggleHiddenBtn} 
-                        onClick={() => setIsShowingHidden(!isShowingHidden)}
-                    >
-                        <span className="material-icons-round" style={{ fontSize: '18px' }}>
-                            {isShowingHidden ? 'visibility_off' : 'visibility'}
-                        </span>
-                        {isShowingHidden ? "Hide Hidden" : "Show Hidden"}
-                    </button>
                 </div>
             </header>
 
             <motion.div layout transition={{ duration: 0.2, ease: "easeOut" }} className={styles.notesGrid}>
                 <AnimatePresence>
-                    {visibleNotes.map((note) => {
+                    {notes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
                         const isLongText = note.text.length > 150 || note.text.split('\n').length > 5;
 
@@ -211,10 +207,9 @@ export default function NotesPage() {
                                 className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
-                                <div className={styles.cardActionPill}>
-                                    {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
+                                {/* Clean Action Buttons (Hidden by default, appear on hover) */}
+                                <div className={styles.cardActions}>
                                     <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
-                                    <button onClick={() => toggleHideNote(originalIndex)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
                                     <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
                                 </div>
 
