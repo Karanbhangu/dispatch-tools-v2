@@ -5,20 +5,26 @@ import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
-// Consolidating items and introducing subItems for the dropdown
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/load', label: 'Load', icon: 'add_box' },
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping' },
     { path: '/delivery', label: 'Delivery', icon: 'route' },
-    { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
+    { 
+        path: '/notes', 
+        label: 'Notes & Sign', 
+        icon: 'edit_document',
+        subItems: [
+            { path: '/notes', label: 'Secure Notes', icon: 'edit_note', color: '#f59e0b' },
+            { path: '/signature', label: 'Signatures', icon: 'draw', color: '#3b82f6' }
+        ]
+    },
     { path: '/chat', label: 'Chat', icon: 'forum' },
     { 
         path: '/pdf', 
         label: 'PDF Suite', 
         icon: 'picture_as_pdf',
         subItems: [
-            { path: '/pdf/sign', label: 'Sign & Stamp', icon: 'draw', color: '#3b82f6' },
             { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
             { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
             { path: '/pdf/split', label: 'Split Pages', icon: 'call_split', color: '#f59e0b' },
@@ -119,7 +125,10 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <LayoutGroup>
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
-                            const isActive = router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/');
+                            // Smart Active State Check: Includes checking if we are on a subItem's route
+                            const isActive = (router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/')) ||
+                                             (item.subItems && item.subItems.some(sub => router.pathname.startsWith(sub.path)));
+                            
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
                             const hasDropdown = !!item.subItems;
