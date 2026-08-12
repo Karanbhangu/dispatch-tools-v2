@@ -5,6 +5,7 @@
     min-height: 100vh;
     background-color: #f8fafc; 
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    transition: background-color 0.3s ease;
 }
 
 /* ======== SIDEBAR ======== */
@@ -21,6 +22,7 @@
     padding-top: 100px; 
     background: #ffffff; 
     z-index: 20;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .sidebarBrand {
@@ -29,6 +31,7 @@
     color: #0f172a;
     margin-bottom: 50px;
     letter-spacing: -0.5px;
+    transition: color 0.3s ease;
 }
 
 .addMenuWrapper {
@@ -36,7 +39,7 @@
     flex-direction: column;
     align-items: center;
     position: relative;
-    padding-bottom: 250px; /* Space for the dropping menu */
+    padding-bottom: 250px; 
 }
 
 .fabAdd {
@@ -52,6 +55,7 @@
     cursor: pointer;
     box-shadow: 0 4px 10px rgba(0,0,0,0.15);
     z-index: 10;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .fabAdd .material-icons-round {
@@ -63,7 +67,8 @@
     top: 56px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
+    pointer-events: none;
 }
 
 .colorDot {
@@ -74,6 +79,21 @@
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     margin: 0 auto;
+    opacity: 0;
+    transform: translateY(-20px) scale(0.5);
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1);
+    transition-delay: calc(var(--i) * 0.05s); 
+}
+
+.addMenuWrapper:hover .colorDot {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.colorDot:hover {
+    transform: scale(1.3) !important;
+    transition-delay: 0s; 
 }
 
 /* ======== MAIN CONTENT ======== */
@@ -102,10 +122,23 @@
     letter-spacing: -1.5px;
     color: #0f172a;
     margin: 0;
+    transition: color 0.3s ease;
 }
 
-/* ======== NOTES CSS GRID ======== */
-/* Uses auto-fill and 1fr to stretch perfectly and leave NO empty space */
+.toggleHiddenBtn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+.toggleHiddenBtn:hover { color: #0f172a; }
+
+/* ======== NOTES FLEX LAYOUT ======== */
 .notesGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -119,12 +152,11 @@
     padding: 24px;
     display: flex;
     flex-direction: column;
-    color: #0f172a;
+    color: #0f172a; /* Card text stays dark even in dark mode because backgrounds are pastel */
     position: relative;
     transition: box-shadow 0.2s ease-out;
 }
 
-/* Strict fixed height for collapsed state */
 .isCollapsed {
     height: 320px;
 }
@@ -168,8 +200,8 @@
 
 /* ======== NOTE CONTENT ======== */
 .noteContentWrapper {
-    margin-top: 16px; /* Clears top actions */
-    margin-bottom: 50px; /* Clears bottom buttons */
+    margin-top: 16px; 
+    margin-bottom: 50px; 
     flex: 1;
 }
 
@@ -177,7 +209,7 @@
     font-size: 1.1rem;
     line-height: 1.6;
     font-weight: 600; 
-    color: rgba(0,0,0,0.85);
+    color: rgba(0,0,0,0.85); /* Stays dark for pastel contrast */
     letter-spacing: -0.3px;
     margin: 0;
     white-space: pre-wrap;
@@ -193,7 +225,6 @@
 }
 .textExpanded { display: block; }
 
-/* Bottom Elements (Absolute anchored) */
 .expandBtn {
     position: absolute;
     bottom: 24px;
@@ -240,6 +271,7 @@
     align-items: center;
     z-index: 9999;
     padding: 20px;
+    transition: background 0.3s ease;
 }
 
 .composeModal {
@@ -300,7 +332,7 @@
     font-size: 1.25rem;
     font-family: inherit;
     font-weight: 600;
-    color: rgba(0,0,0,0.85);
+    color: rgba(0,0,0,0.85); /* Stays dark for pastel contrast */
     line-height: 1.5;
 }
 .composeTextarea::placeholder { color: rgba(0,0,0,0.3); }
@@ -336,8 +368,50 @@
 }
 .btnSave:hover { transform: scale(1.05); }
 
+
+/* ========================================= */
+/* ======== DARK MODE OVERRIDES ======== */
+/* ========================================= */
+:global(.dark) .appLayout {
+    background-color: #0b1121; /* Deep slate background */
+}
+
+:global(.dark) .sidebar {
+    background-color: #0f172a;
+    border-right-color: #1e293b;
+}
+
+:global(.dark) .sidebarBrand {
+    color: #f8fafc;
+}
+
+:global(.dark) .fabAdd {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+:global(.dark) .pageTitle {
+    color: #f8fafc;
+}
+
+:global(.dark) .toggleHiddenBtn {
+    color: #94a3b8;
+}
+:global(.dark) .toggleHiddenBtn:hover {
+    color: #ffffff;
+}
+
+:global(.dark) .noteCard {
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+
+:global(.dark) .modalOverlay {
+    background: rgba(11, 17, 33, 0.75);
+}
+
 @media (max-width: 768px) {
     .sidebar { width: 100%; position: relative; height: auto; border-right: none; border-bottom: 1px solid #e2e8f0; flex-direction: row; justify-content: space-between; padding: 16px 24px; }
+    :global(.dark) .sidebar { border-bottom-color: #1e293b; }
     .sidebarBrand { margin: 0; }
     .addMenuWrapper { padding: 0; }
     .colorPalette { top: 0; right: 60px; flex-direction: row; transform: translateX(10px); }
