@@ -1,4 +1,3 @@
-// pages/newload.js
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -57,9 +56,6 @@ export default function NewLoad() {
     const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
 
-    // Custom Warning Modal State
-    const [warningModal, setWarningModal] = useState({ show: false, title: "", message: "" });
-
     // Batch State
     const [batchState, setBatchState] = useState({
         isProcessing: false, current: 0, total: 0, statusText: "", results: []
@@ -109,10 +105,12 @@ export default function NewLoad() {
         setBatchState({ isProcessing: true, current: 0, total: files.length, statusText: "Initializing...", results: [] });
 
         try {
+            // One call to rule them all
             const parsedArray = await NewLoadEngine.parseBatch(files, (curr, tot, text) => {
                 setBatchState(prev => ({ ...prev, current: curr, total: tot, statusText: text }));
             });
 
+            // Map results and pre-calculate tab strings
             const finalResults = parsedArray.map(item => ({
                 ...item,
                 rawString: generateLoadRowString(item)
@@ -141,21 +139,12 @@ export default function NewLoad() {
         navigator.clipboard.writeText(groupString).then(() => showToast(`Copied ${loads.length} loads for ${dateKey}!`));
     };
 
+    // ... Standard Form logic (handleGenerate, clear, format) ...
     const addDestination = () => setDestinations([...destinations, { id: Date.now(), value: "" }]);
     const removeDestination = (id) => setDestinations(destinations.filter(d => d.id !== id));
     const updateDestination = (id, val) => setDestinations(destinations.map(d => d.id === id ? { ...d, value: val } : d));
 
     const handleGenerate = () => {
-        // Validation: Block generation if From Location or First Destination is empty
-        if (!fromLocation.trim() || !destinations[0]?.value.trim()) {
-            setWarningModal({
-                show: true,
-                title: "Missing Route Details",
-                message: "Please ensure both the Origin (From) and at least one Destination (To) are filled out before generating."
-            });
-            return;
-        }
-
         const formData = { brokerLoad, broker, rate, temp, fromLocation, puDate, puTime, delDate, delDay, delTime, drops: destinations };
         const rawTab = generateLoadRowString(formData);
         let routeString = fromLocation.trim().toUpperCase();
@@ -164,7 +153,6 @@ export default function NewLoad() {
         setGeneratedData({ brokerLoad, broker: broker.toUpperCase(), rate, routeString, puDate, puTime: puTime.toUpperCase(), delDate, delDay: delDay.toUpperCase(), delTime: delTime.toUpperCase(), temp: temp.toUpperCase() });
         showToast("String generated successfully!");
     };
-
     const handleCopy = () => { if (!clipboardRawData) return showToast("Generate first!", "error"); navigator.clipboard.writeText(clipboardRawData).then(() => showToast("Copied!")); };
     const handleClear = () => { if (window.confirm("Clear form?")) { setBrokerLoad(""); setBroker(""); setRate(""); setTemp(""); setFromLocation(""); setPuDate(""); setPuTime(""); setDelDate(""); setDelDay(""); setDelTime(""); setDestinations([{ id: Date.now(), value: "" }]); setGeneratedData(null); setClipboardRawData(""); if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(null); } };
 
@@ -172,33 +160,8 @@ export default function NewLoad() {
         <>
         <Head>
             <title>New Load Entry</title>
-            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-rounded.svg?color=%23007aff" />
+        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-rounded.svg?color=%23007aff" />
         </Head>
-
-        {/* Custom Warning Modal */}
-        <AnimatePresence>
-            {warningModal.show && (
-                <div className={styles.modalOverlay} onClick={() => setWarningModal({ show: false, title: "", message: "" })}>
-                    <motion.div 
-                        className={styles.warningModal} 
-                        onClick={(e) => e.stopPropagation()} 
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }} 
-                        animate={{ opacity: 1, scale: 1, y: 0 }} 
-                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    >
-                        <div className={styles.warningIconWrapper}>
-                            <span className="material-icons-round">warning_amber</span>
-                        </div>
-                        <h2>{warningModal.title}</h2>
-                        <p>{warningModal.message}</p>
-                        <button className={`${styles.btn} ${styles.btnDangerSolid}`} onClick={() => setWarningModal({ show: false, title: "", message: "" })}>
-                            Got it
-                        </button>
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
 
         {/* AI Modal (Single) */}
         <AnimatePresence>
@@ -231,6 +194,7 @@ export default function NewLoad() {
                     Load Entry Pro
                 </h1>
                 
+                {/* Fixed Real Slider Toggle */}
                 <div className={styles.sliderToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
                     <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
                         <span className={styles.sliderLabel}>Single</span>
