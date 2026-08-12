@@ -45,7 +45,7 @@ export default function NotesPage() {
           hidden: note.hidden || false, 
           collapsed: note.collapsed !== undefined ? note.collapsed : true,
           id: note.id || crypto.randomUUID(),
-          color: note.color || COLORS[0],
+          color: note.color || COLORS[0]
         };
       });
       setNotes(standardized);
@@ -73,7 +73,7 @@ export default function NotesPage() {
     let updatedNotes = [...notes];
     if (editingIndex > -1) {
       updatedNotes[editingIndex].text = text;
-      updatedNotes[editingIndex].color = composerColor; // Updates color
+      updatedNotes[editingIndex].color = composerColor;
       toast.success("Note updated");
     } else {
       updatedNotes.unshift({ 
@@ -81,7 +81,7 @@ export default function NotesPage() {
         hidden: false, 
         collapsed: true,
         id: crypto.randomUUID(),
-        color: composerColor,
+        color: composerColor
       });
       toast.success("Note saved");
     }
@@ -145,19 +145,22 @@ export default function NotesPage() {
           <div className={styles.sidebarBrand}>Docket</div>
           
           <div className={styles.addMenuWrapper}>
+            {/* Animated Docket + Button */}
             <motion.button 
                 className={styles.fabAdd}
-                whileHover={{ rotate: 90 }}
+                whileHover={{ rotate: 90, scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 300 }}
             >
                 <span className="material-icons-round">add</span>
             </motion.button>
+            
             <div className={styles.colorPalette}>
                 {COLORS.map((color, i) => (
                     <button 
                         key={i} 
                         className={styles.colorDot} 
-                        style={{ backgroundColor: color, '--i': i }} // Passes index to CSS for staggered delay
+                        style={{ backgroundColor: color, '--i': i }} 
                         onClick={() => handleInitiateCompose(color)}
                         title="Create Note"
                     />
@@ -169,7 +172,7 @@ export default function NotesPage() {
         <main className={styles.mainContent}>
             
             <header className={styles.header}>
-                <div className={styles.headerBottom}>
+                <div className={styles.headerContainer}>
                     <h1 className={styles.pageTitle}>Notes</h1>
                     <button 
                         className={styles.toggleHiddenBtn} 
@@ -183,54 +186,50 @@ export default function NotesPage() {
                 </div>
             </header>
 
-            {/* Strict flex container to isolate height expansions */}
-            <motion.div layout transition={{ duration: 0.3, ease: "easeInOut" }} className={styles.notesGrid}>
+            <motion.div layout transition={{ duration: 0.3, ease: "easeOut" }} className={styles.notesGrid}>
                 <AnimatePresence>
                     {visibleNotes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
-                        const isLongText = note.text.length > 200 || note.text.split('\n').length > 6;
+                        const isLongText = note.text.length > 150 || note.text.split('\n').length > 5;
 
                         return (
                             <motion.div
                                 layout
                                 key={note.id}
-                                initial={{ opacity: 0, scale: 0.95 }}
+                                initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.95 }}
-                                transition={{ duration: 0.25, ease: "easeOut" }} /* No springs! */
+                                exit={{ opacity: 0, scale: 0.9 }}
+                                transition={{ duration: 0.2, ease: "easeOut" }} 
                                 className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
-                                {/* Action Buttons Top Right */}
-                                <div className={styles.cardTopBar}>
-                                    <div className={styles.cardActions}>
-                                        {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
-                                        <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
-                                        <button onClick={() => toggleHideNote(originalIndex)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
-                                        <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
-                                    </div>
+                                {/* Unified Sleek Action Pill */}
+                                <div className={styles.cardActionPill}>
+                                    {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
+                                    <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
+                                    <button onClick={() => toggleHideNote(originalIndex)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
+                                    <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
                                 </div>
 
                                 <div className={styles.noteContentWrapper}>
                                     <div className={`${styles.noteText} ${note.collapsed ? styles.textCollapsed : styles.textExpanded}`}>
                                         {note.text}
                                     </div>
-                                    
-                                    {isLongText && (
-                                        <button 
-                                            className={styles.expandBtn} 
-                                            onClick={() => toggleCollapse(note.id)}
-                                        >
-                                            {note.collapsed ? "Show more" : "Show less"}
-                                        </button>
-                                    )}
                                 </div>
                                 
-                                <div className={styles.cardFooter}>
-                                    <button className={styles.editFab} onClick={() => editNote(originalIndex)}>
-                                        <span className="material-icons-round">edit</span>
+                                {/* Bottom Floating Controls */}
+                                {isLongText && (
+                                    <button 
+                                        className={styles.expandBtn} 
+                                        onClick={() => toggleCollapse(note.id)}
+                                    >
+                                        {note.collapsed ? "Show more" : "Show less"}
                                     </button>
-                                </div>
+                                )}
+
+                                <button className={styles.editFab} onClick={() => editNote(originalIndex)}>
+                                    <span className="material-icons-round">edit</span>
+                                </button>
                             </motion.div>
                         );
                     })}
@@ -239,6 +238,7 @@ export default function NotesPage() {
 
         </main>
 
+        {/* Compose/Edit Modal with Color Picker */}
         <AnimatePresence>
             {isComposing && (
                 <div className={styles.modalOverlay} onClick={() => setIsComposing(false)}>
@@ -253,7 +253,6 @@ export default function NotesPage() {
                     >
                         <div className={styles.modalTopBar}>
                             <span className={styles.modalLabel}>{editingIndex > -1 ? 'Edit Note' : 'New Note'}</span>
-                            {/* Color changer only in Edit mode */}
                             <div className={styles.inlineColorPicker}>
                                 {COLORS.map(c => (
                                     <button 
