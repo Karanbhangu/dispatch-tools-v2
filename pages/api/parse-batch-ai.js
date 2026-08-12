@@ -32,7 +32,7 @@ export default async function handler(req, res) {
         Your job is to parse EACH document individually and return a single JSON array of objects.
 
         RULES:
-        1. Extract Broker Name, Broker Load #, Rate (include $), Origin (City, ST), Destinations (City, ST), Dates (MM/DD/YYYY), Times (12-hour AM/PM), and Temperature (or DRY), If reefer load and no temperature mentioned write . If broker name has any fillers like "Logistics", "Logistics LLC", "LLC" dont use that.
+        1. Extract Broker Name, Broker Load #, Rate (include $), Origin (City, ST), Destinations (City, ST), Dates (MM/DD/YYYY), Times (12-hour AM/PM), and Temperature (or DRY), If reefer load and no temperature mentioned write ${tempRule}. If broker name has any fillers like "Logistics", "Logistics LLC", "LLC" dont use that.
         2. You MUST include the "fileName" in each object exactly as it appears in the delimiter.
         ${addressRule}
     
