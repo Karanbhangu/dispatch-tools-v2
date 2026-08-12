@@ -10,8 +10,10 @@ import styles from '../styles/Home.module.css';
 const generateBatchText = (load, checkIn, route) => {
     let res = `Pickup: ${load.pickupDate || load.puDate || ""} @ ${(load.pickupTime || load.puTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || load.fromLocation || ""}\n\n\n`;
     if ((load.commodity || "").trim() !== "") res += `COMMODITY: ${load.commodity.trim().toUpperCase()}\n`;
-    // Aggressively fallback to brokerLoad if puNumber is missing
+    
+    // Aggressively fallback to brokerLoad since the AI maps all PO/Ref numbers there
     res += `PU# ${load.puNumber || load.brokerLoad || ""}\n`;
+    
     if ((load.temp || "").toUpperCase() !== "DRY" && load.temp) res += `TEMP: ${(load.temp || "").toUpperCase()}\n`;
     res += `\n\n`;
 
@@ -66,6 +68,17 @@ export default function LoadDispatchPro() {
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
 
+    // Additional state for tab-separated output string
+    const [brokerLoad, setBrokerLoad] = useState("");
+    const [broker, setBroker] = useState("");
+    const [rate, setRate] = useState("");
+    const [fromLocation, setFromLocation] = useState("");
+    const [delDate, setDelDate] = useState("");
+    const [delDay, setDelDay] = useState("");
+    const [delTime, setDelTime] = useState("");
+    const [clipboardRawData, setClipboardRawData] = useState("");
+    const [generatedData, setGeneratedData] = useState(null);
+
     useEffect(() => {
         try {
             setCheckInLocs(JSON.parse(localStorage.getItem('saved_locs')) || []);
@@ -76,11 +89,25 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
+    useEffect(() => { return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); }; }, [pdfUrl]);
+
+    const showToast = (message, type = "success") => {
+        setToast({ show: true, message, type });
+        setTimeout(() => setToast({ show: false, message, type }), 3000);
+    };
+
+    const getDayName = (dateString) => {
+        if (!dateString) return "";
+        const date = new Date(dateString);
+        if (isNaN(date)) return "";
+        return date.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    };
+
     // ==========================================
     // PDF UPLOAD HANDLERS
     // ==========================================
     const handlePdfUploadSingle = async (file) => {
-        if (!file || file.type !== "application/pdf") { toast.error("Please upload a valid PDF."); return; }
+        if (!file || file.type !== "application/pdf") { showToast("Please upload a valid PDF.", "error"); return; }
 
         setAiState("analyzing");
         try {
@@ -91,25 +118,47 @@ export default function LoadDispatchPro() {
             setPickupAddress(parsedData.pickupAddress || parsedData.fromLocation || "");
             if (parsedData.drops && parsedData.drops.length > 0) setDrops(parsedData.drops);
             setCommodity(parsedData.commodity || "");
-            // Aggressive fallback to catch all extracted numbers
-            setPuNumber(parsedData.puNumber || parsedData.brokerLoad || ""); 
+            setPuNumber(parsedData.puNumber || parsedData.brokerLoad || "");
             setTemp(parsedData.temp || "");
+
+            // Sync hidden variables for sheet generation
+            setBrokerLoad(parsedData.brokerLoad || "");
+            setBroker(parsedData.broker || "");
+            setRate(parsedData.rate || "");
+            setFromLocation(parsedData.fromLocation || parsedData.pickupAddress || "");
+            if (parsedData.drops && parsedData.drops.length > 0) {
+                setDelDate(parsedData.drops[0].date || "");
+                setDelTime(parsedData.drops[0].time || "");
+                setDelDay(getDayName(parsedData.drops[0].date));
+            }
 
             const fileUrl = URL.createObjectURL(file);
             setPdfUrl(fileUrl);
             setIsAiModalOpen(false);
             setAiState("idle");
-            toast.success("Rate Con Scanned! Verify details.");
+            showToast("Rate Con Scanned! Verify details.");
 
         } catch (error) {
-            toast.error("Failed to parse document. You can still fill it manually.");
-            setAiState("idle");
+            showToast("Failed to parse document.", "error");
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(URL.createObjectURL(file));
+            setIsAiModalOpen(false); setAiState("idle");
         }
     };
 
     const handlePdfUploadBatch = async (files) => {
         const fileArray = Array.from(files).filter(f => f.type === 'application/pdf');
-        if (fileArray.length < 1) { toast.error("Please provide valid PDFs."); return; }
+        if (fileArray.length < 1) { showToast("Please provide valid PDFs.", "error"); return; }
+
+        // STRICT SECURITY GATE: Prevent batch upload completely if Global Info is missing
+        if (!selectedCheckIn || !selectedRoute) {
+            setWarningModal({
+                show: true,
+                title: "Missing Global Info",
+                message: "Please select both a Global Check-In Location and a Global Route before extracting batch PDFs."
+            });
+            setIsAiModalOpen(false);
+            return;
+        }
 
         setIsAiModalOpen(false); 
         setIsBatchProcessing(true);
@@ -125,24 +174,14 @@ export default function LoadDispatchPro() {
             }));
 
             setBatchResults(finalResults);
-            toast.success(`Batch processed ${finalResults.length} loads successfully!`);
+            showToast(`Batch processed ${finalResults.length} loads successfully!`);
 
         } catch (err) {
-            toast.error("Batch processing failed.");
+            showToast("Batch processing failed.", "error");
         } finally {
             setIsBatchProcessing(false);
         }
     };
-
-    // Keep batch texts updated if user changes Global Route/CheckIn
-    useEffect(() => {
-        if (batchResults.length > 0) {
-            setBatchResults(prev => prev.map(res => ({
-                ...res,
-                dispatchText: generateBatchText(res.data, selectedCheckIn, selectedRoute)
-            })));
-        }
-    }, [selectedCheckIn, selectedRoute]);
 
     const closeSplitScreen = () => {
         if (pdfUrl) URL.revokeObjectURL(pdfUrl);
@@ -163,7 +202,7 @@ export default function LoadDispatchPro() {
             let items = [...checkInLocs];
             if (!items.includes(val)) items.push(val);
             localStorage.setItem('saved_locs', JSON.stringify(items));
-            setCheckInLocs(items); setSelectedCheckIn(val); toast.success("Location Saved!");
+            setCheckInLocs(items); setSelectedCheckIn(val); showToast("Location Saved!");
         }
     };
 
@@ -173,12 +212,12 @@ export default function LoadDispatchPro() {
             let items = [...routes];
             if (!items.includes(val)) items.push(val);
             localStorage.setItem('saved_rts', JSON.stringify(items));
-            setRoutes(items); setSelectedRoute(val); toast.success("Route Saved!");
+            setRoutes(items); setSelectedRoute(val); showToast("Route Saved!");
         }
     };
 
+    // Generates Drivers Dispatch Message
     const generateDispatch = () => {
-        // --- CUSTOM WARNING FOR MISSING GLOBAL INFO ---
         if (!selectedCheckIn || !selectedRoute) {
             setWarningModal({
                 show: true,
@@ -199,8 +238,8 @@ export default function LoadDispatchPro() {
             res += `${dropLabel}: ${drop.date} @ ${drop.time.toUpperCase()}\n\nAddress:\n${drop.address}\n\n`;
         });
 
-        if(selectedCheckIn) res += `*CHECK IN: ${selectedCheckIn.toUpperCase()}*\n\n`;
-        if(selectedRoute) res += `*ROUTE: USE ${selectedRoute.toUpperCase()}*\n\n`;
+        res += `*CHECK IN: ${selectedCheckIn.toUpperCase()}*\n\n`;
+        res += `*ROUTE: USE ${selectedRoute.toUpperCase()}*\n\n`;
         res += `*NOTE : USE LOAD LOCKS*\n\n`;
         res += `First Need trailer picture with open doors, then put seal on the trailer and send picture after pick up or there will be $1000 fine\n\n`;
         res += `NEED LOADING PPRS, SEAL PICTURE WHEN LOADED DO NOT MOVE WITHOUT SENDING THESE OR THERE WILL BE $500 FINE`;
@@ -209,19 +248,48 @@ export default function LoadDispatchPro() {
         setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     };
 
+    // Generates Tab-Separated string for Google Sheets
+    const handleGenerate = () => {
+        if (!fromLocation.trim() || !drops[0]?.address.trim()) {
+            setWarningModal({
+                show: true,
+                title: "Missing Route Details",
+                message: "Please ensure both the Origin (From) and at least one Destination (To) are filled out before generating the sheet string."
+            });
+            return;
+        }
+
+        const formData = { brokerLoad, broker, rate, temp, fromLocation, puDate: pickupDate, puTime: pickupTime, delDate, delDay, delTime, drops };
+        const rawTab = generateLoadRowString(formData);
+        let routeString = fromLocation.trim().toUpperCase();
+        drops.forEach((dest, index) => { if (dest.address.trim()) routeString += index === 0 ? ` -------->>>>>>>> ${dest.address.trim().toUpperCase()}` : ` ----->>> ${dest.address.trim().toUpperCase()}`; });
+        
+        setClipboardRawData(rawTab);
+        setGeneratedData({ brokerLoad, broker: broker.toUpperCase(), rate, routeString, puDate: pickupDate, puTime: pickupTime.toUpperCase(), delDate, delDay: delDay.toUpperCase(), delTime: delTime.toUpperCase(), temp: temp.toUpperCase() });
+        showToast("String generated successfully!");
+    };
+
     const copyOutput = () => {
         if (!output) return;
-        navigator.clipboard.writeText(output).then(() => toast.success("Dispatch copied to clipboard!"));
+        navigator.clipboard.writeText(output).then(() => showToast("Dispatch copied to clipboard!"));
     };
 
     const copyBatchAll = () => {
         if (batchResults.length === 0) return;
+        if (!selectedCheckIn || !selectedRoute) {
+            setWarningModal({ show: true, title: "Missing Global Info", message: "Please select both Check-In and Route before copying." });
+            return;
+        }
         const allText = batchResults.map((r, i) => `=== LOAD ${i+1} (${r.fileName}) ===\n${r.dispatchText}`).join("\n\n========================================\n\n");
-        navigator.clipboard.writeText(allText).then(() => toast.success(`Copied ${batchResults.length} dispatches!`));
+        navigator.clipboard.writeText(allText).then(() => showToast(`Copied ${batchResults.length} dispatches!`));
     };
 
     const copyBatchSingle = (text) => {
-        navigator.clipboard.writeText(text).then(() => toast.success("Dispatch copied!"));
+        if (!selectedCheckIn || !selectedRoute) {
+            setWarningModal({ show: true, title: "Missing Global Info", message: "Please select both Check-In and Route before copying." });
+            return;
+        }
+        navigator.clipboard.writeText(text).then(() => showToast("Dispatch copied!"));
     };
 
     const resetForm = () => {
@@ -232,6 +300,7 @@ export default function LoadDispatchPro() {
             setSelectedCheckIn(""); setSelectedRoute("");
             setOutput("");
             setBatchResults([]);
+            setBrokerLoad(""); setBroker(""); setRate(""); setFromLocation(""); setDelDate(""); setDelDay(""); setDelTime(""); setClipboardRawData(""); setGeneratedData(null);
             closeSplitScreen();
         }
     };
@@ -250,7 +319,7 @@ export default function LoadDispatchPro() {
         const url = URL.createObjectURL(blob);
         a.href = url; a.download = `${formatName.replace(/\s+/g, '_')}_format.txt`; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success("Format saved successfully!");
+        showToast("Format saved successfully!");
     };
 
     const applyFormat = (data) => {
@@ -260,7 +329,7 @@ export default function LoadDispatchPro() {
         else setDrops([{ id: Date.now(), date: "", time: "", address: "" }]);
         if (data.checkIn) { if (!checkInLocs.includes(data.checkIn)) { const newLocs = [...checkInLocs, data.checkIn]; setCheckInLocs(newLocs); localStorage.setItem('saved_locs', JSON.stringify(newLocs)); } setSelectedCheckIn(data.checkIn); }
         if (data.route) { if (!routes.includes(data.route)) { const newRoutes = [...routes, data.route]; setRoutes(newRoutes); localStorage.setItem('saved_rts', JSON.stringify(newRoutes)); } setSelectedRoute(data.route); }
-        toast.success(`Loaded format: ${data.name || 'File'}`);
+        showToast(`Loaded format: ${data.name || 'File'}`);
     };
 
     const deleteFormat = (e, index) => {
@@ -268,14 +337,14 @@ export default function LoadDispatchPro() {
         if (window.confirm(`Delete shortcut?`)) {
             const updated = [...savedFormats]; updated.splice(index, 1);
             setSavedFormats(updated); localStorage.setItem("saved_dispatch_formats", JSON.stringify(updated));
-            toast.success("Format deleted");
+            showToast("Format deleted");
         }
     };
 
     const handleFormatUpload = (e) => {
         const file = e.target.files[0]; if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { toast.error("Invalid format file"); } };
+        reader.onload = (ev) => { try { applyFormat(JSON.parse(ev.target.result)); } catch (err) { showToast("Invalid format file", "error"); } };
         reader.readAsText(file); e.target.value = null; 
     };
 
@@ -520,6 +589,8 @@ export default function LoadDispatchPro() {
                             <div className={styles.buttonGroup}>
                                 <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={generateDispatch}><span className="material-icons-round">bolt</span> Generate Dispatch</button>
                                 <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={copyOutput}><span className="material-icons-round">content_copy</span> Copy Output</button>
+                                <button className={`${styles.mainBtn} ${styles.generateBtn}`} onClick={handleGenerate} style={{ background: '#10b981' }}><span className="material-icons-round">table_view</span> Generate For Sheets</button>
+                                <button className={`${styles.mainBtn} ${styles.copyBtn}`} onClick={() => { if (!clipboardRawData) return showToast("Generate for Sheets first!", "error"); navigator.clipboard.writeText(clipboardRawData).then(() => showToast("Copied!")); }}><span className="material-icons-round">copy_all</span> Copy Sheet String</button>
                                 <button className={`${styles.mainBtn} ${styles.saveFormatBtn}`} onClick={saveFormat}><span className="material-icons-round">bookmark_add</span> Save Format</button>
                                 <button className={`${styles.mainBtn} ${styles.loadFormatBtn}`} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">upload_file</span> Load Format</button>
                                 <button className={`${styles.mainBtn} ${styles.resetBtn}`} onClick={resetForm}><span className="material-icons-round">refresh</span> Clear Form</button>
