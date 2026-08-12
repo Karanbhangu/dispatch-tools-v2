@@ -4,12 +4,14 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "../styles/Notes.module.css";
 
+// Completely revamped Warm Pastel Palette
 const COLORS = [
-  "#fde68a", // Yellow
-  "#fca5a5", // Coral Red
-  "#c4b5fd", // Purple
-  "#67e8f9", // Cyan
-  "#86efac", // Mint Green
+  "#FCE883", // Muted Warm Yellow
+  "#FFC8A2", // Soft Peach / Orange
+  "#FFAEBC", // Pastel Coral Pink
+  "#DAB8F3", // Soft Lilac / Purple
+  "#A0E8AF", // Muted Mint Green
+  "#9CB4F4"  // Soft Baby Blue
 ];
 
 export default function NotesPage() {
@@ -101,6 +103,13 @@ export default function NotesPage() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   };
 
+  const changeNoteColor = (idx, newColor) => {
+    let updated = [...notes];
+    updated[idx].color = newColor;
+    localStorage.setItem("m_notes", JSON.stringify(updated));
+    setNotes(updated);
+  };
+
   const toggleHideNote = (idx) => {
     let updated = [...notes];
     updated[idx].hidden = !updated[idx].hidden;
@@ -145,12 +154,11 @@ export default function NotesPage() {
           <div className={styles.sidebarBrand}>Docket</div>
           
           <div className={styles.addMenuWrapper}>
-            {/* Animated Docket + Button */}
             <motion.button 
                 className={styles.fabAdd}
                 whileHover={{ rotate: 90, scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 300 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
             >
                 <span className="material-icons-round">add</span>
             </motion.button>
@@ -186,7 +194,7 @@ export default function NotesPage() {
                 </div>
             </header>
 
-            <motion.div layout transition={{ duration: 0.3, ease: "easeOut" }} className={styles.notesGrid}>
+            <motion.div layout transition={{ duration: 0.2, ease: "easeOut" }} className={styles.notesGrid}>
                 <AnimatePresence>
                     {visibleNotes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
@@ -196,14 +204,13 @@ export default function NotesPage() {
                             <motion.div
                                 layout
                                 key={note.id}
-                                initial={{ opacity: 0, scale: 0.9 }}
+                                initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.9 }}
+                                exit={{ opacity: 0, scale: 0.95 }}
                                 transition={{ duration: 0.2, ease: "easeOut" }} 
                                 className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
-                                {/* Unified Sleek Action Pill */}
                                 <div className={styles.cardActionPill}>
                                     {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
                                     <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
@@ -217,7 +224,6 @@ export default function NotesPage() {
                                     </div>
                                 </div>
                                 
-                                {/* Bottom Floating Controls */}
                                 {isLongText && (
                                     <button 
                                         className={styles.expandBtn} 
@@ -238,7 +244,6 @@ export default function NotesPage() {
 
         </main>
 
-        {/* Compose/Edit Modal with Color Picker */}
         <AnimatePresence>
             {isComposing && (
                 <div className={styles.modalOverlay} onClick={() => setIsComposing(false)}>
