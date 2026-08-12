@@ -2,30 +2,32 @@
 
 .appLayout {
     display: flex;
-    height: 100vh;
-    background-color: transparent; 
+    min-height: 100vh;
+    background-color: #f8fafc; 
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding-top: 80px; /* Accounts for global navbar */
+    /* REMOVED padding-top so the sidebar touches the ceiling */
 }
 
 /* ======== SIDEBAR ======== */
 .sidebar {
     width: 100px;
-    height: calc(100vh - 80px); /* Fits perfectly below nav */
+    height: 100vh; /* Locks exactly to full screen height */
+    position: fixed;
+    top: 0;
+    left: 0;
     border-right: 1px solid #e2e8f0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 30px;
-    background: #ffffff; /* Explicitly solid white sidebar */
+    padding-top: 100px; /* Pushes content down under the global nav bar */
+    background: #ffffff; 
     z-index: 20;
-    position: fixed;
-    left: 0;
+    box-shadow: 2px 0 15px rgba(0,0,0,0.02);
 }
 
 .sidebarBrand {
     font-weight: 800;
-    font-size: 1.1rem;
+    font-size: 1rem;
     color: #0f172a;
     margin-bottom: 50px;
     letter-spacing: -0.5px;
@@ -36,7 +38,7 @@
     flex-direction: column;
     align-items: center;
     position: relative;
-    padding-bottom: 250px; /* Buffer space for drops */
+    padding-bottom: 250px; 
 }
 
 .fabAdd {
@@ -50,6 +52,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
     z-index: 10;
 }
 
@@ -77,8 +80,8 @@
     margin: 0 auto;
     opacity: 0;
     transform: translateY(-20px) scale(0.5);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    transition-delay: calc(var(--i) * 0.08s); /* Distinct dropping effect */
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1);
+    transition-delay: calc(var(--i) * 0.05s); 
 }
 
 .addMenuWrapper:hover .colorDot {
@@ -95,9 +98,9 @@
 /* ======== MAIN CONTENT ======== */
 .mainContent {
     flex: 1;
-    margin-left: 100px; /* Offset for fixed sidebar */
-    padding: 30px 60px;
-    overflow-y: auto;
+    margin-left: 100px; /* Accounts for fixed sidebar */
+    padding: 100px 50px 50px 50px; /* Top padding clears global nav */
+    width: calc(100% - 100px);
     background: transparent;
 }
 
@@ -108,8 +111,8 @@
 .headerContainer {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    max-width: 1400px;
+    align-items: flex-end;
+    width: 100%; /* Spans full width */
 }
 
 .pageTitle {
@@ -137,29 +140,35 @@
 .notesGrid {
     display: flex;
     flex-wrap: wrap;
-    gap: 30px;
-    align-items: flex-start; /* Stops boxes from stretching to match row height */
-    max-width: 1400px;
+    gap: 24px; /* Tighter gap like video */
+    align-items: flex-start;
+    width: 100%; /* Spans full width of ultra-wide screen */
     padding-bottom: 60px;
 }
 
 .noteCard {
-    width: 280px; /* Perfect square base */
-    border-radius: 24px;
+    width: 320px; /* Perfect square base */
+    flex-grow: 0; /* CRITICAL FIX: Stops them from stretching wide */
+    border-radius: 20px;
     padding: 24px;
     display: flex;
     flex-direction: column;
     color: #0f172a;
     position: relative;
+    transition: box-shadow 0.2s ease-out;
 }
 
 /* Strict height logic */
 .isCollapsed {
-    height: 280px;
+    height: 320px;
 }
 .isExpanded {
     height: auto;
-    min-height: 280px;
+    min-height: 320px;
+}
+
+.noteCard:hover {
+    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
 }
 
 /* Unified Action Pill (Top Right) */
@@ -168,7 +177,7 @@
     top: 16px;
     right: 16px;
     display: flex;
-    background: rgba(0, 0, 0, 0.06); /* Beautiful integrated background */
+    background: rgba(0, 0, 0, 0.05); 
     border-radius: 999px;
     padding: 4px;
     gap: 2px;
@@ -199,19 +208,20 @@
 
 /* ======== NOTE CONTENT ======== */
 .noteContentWrapper {
-    margin-top: 36px; /* Clears the top action pill */
-    margin-bottom: 50px; /* Clears the bottom buttons */
+    margin-top: 36px; /* Clears top pill */
+    margin-bottom: 50px; /* Clears bottom buttons */
+    flex: 1;
 }
 
 .noteText {
-    font-size: 1.15rem;
-    line-height: 1.5;
-    font-weight: 600; /* Bolder, punchier font like video */
+    font-size: 1.1rem;
+    line-height: 1.6;
+    font-weight: 600; 
     color: rgba(0,0,0,0.85);
     letter-spacing: -0.3px;
     margin: 0;
     white-space: pre-wrap;
-    overflow-wrap: anywhere; /* Hard break on long URLs */
+    overflow-wrap: anywhere; /* Hard break on long lines */
     word-break: break-word;
 }
 
@@ -223,7 +233,7 @@
 }
 .textExpanded { display: block; }
 
-/* Bottom Elements (Absolute positioned for perfect anchoring) */
+/* Bottom Elements (Absolute anchored) */
 .expandBtn {
     position: absolute;
     bottom: 24px;
@@ -373,5 +383,4 @@
     .colorPalette { top: 0; right: 60px; flex-direction: row; transform: translateX(10px); }
     .mainContent { margin-left: 0; padding: 24px; }
     .pageTitle { font-size: 2.5rem; }
-    .notesGrid { justify-content: center; }
 }
