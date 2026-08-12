@@ -15,7 +15,6 @@ const COLORS = [
 export default function NotesPage() {
   const [notes, setNotes] = useState([]);
   const [isShowingHidden, setIsShowingHidden] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   
   const [isComposing, setIsComposing] = useState(false);
   const [noteInput, setNoteInput] = useState("");
@@ -104,8 +103,14 @@ export default function NotesPage() {
     setTimeout(() => noteInputRef.current?.focus(), 100);
   };
 
-  const toggleHideNote = (idx, e) => {
-    e.stopPropagation();
+  const changeNoteColor = (idx, newColor) => {
+    let updated = [...notes];
+    updated[idx].color = newColor;
+    localStorage.setItem("m_notes", JSON.stringify(updated));
+    setNotes(updated);
+  };
+
+  const toggleHideNote = (idx) => {
     let updated = [...notes];
     updated[idx].hidden = !updated[idx].hidden;
     localStorage.setItem("m_notes", JSON.stringify(updated));
@@ -113,8 +118,7 @@ export default function NotesPage() {
     toast.success(updated[idx].hidden ? "Note hidden" : "Note visible");
   };
 
-  const deleteNote = (idx, e) => {
-    e.stopPropagation();
+  const deleteNote = (idx) => {
     if(window.confirm("Delete this note?")) {
         let updated = [...notes];
         updated.splice(idx, 1);
@@ -124,8 +128,7 @@ export default function NotesPage() {
     }
   };
 
-  const copyNote = (idx, e) => {
-    e.stopPropagation();
+  const copyNote = (idx) => {
     navigator.clipboard
       .writeText(notes[idx].text)
       .then(() => toast.success("Copied to clipboard"));
@@ -142,11 +145,7 @@ export default function NotesPage() {
       return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
   };
 
-  const filteredNotes = notes.filter((n) => {
-      const matchesSearch = n.text.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesVisibility = !n.hidden || isShowingHidden;
-      return matchesSearch && matchesVisibility;
-  });
+  const visibleNotes = notes.filter((n) => !n.hidden || isShowingHidden);
 
   return (
     <>
@@ -180,16 +179,6 @@ export default function NotesPage() {
         <main className={styles.mainContent}>
             
             <header className={styles.header}>
-                <div className={styles.searchBar}>
-                    <span className="material-icons-round">search</span>
-                    <input 
-                        type="text" 
-                        placeholder="Search" 
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
-                
                 <div className={styles.headerBottom}>
                     <h1 className={styles.pageTitle}>Notes</h1>
                     <button 
@@ -204,23 +193,44 @@ export default function NotesPage() {
                 </div>
             </header>
 
+            {/* Strict flex container to isolate height expansions */}
             <motion.div layout className={styles.notesGrid}>
-                <AnimatePresence mode="popLayout">
-                    {filteredNotes.map((note) => {
+                <AnimatePresence>
+                    {visibleNotes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
-                        const isLongText = note.text.length > 180 || note.text.split('\n').length > 5;
+                        const isLongText = note.text.length > 200 || note.text.split('\n').length > 6;
 
                         return (
                             <motion.div
                                 layout
                                 key={note.id}
-                                initial={{ opacity: 0, scale: 0.8 }}
+                                initial={{ opacity: 0, scale: 0.9 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.8 }}
-                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                                className={styles.noteCard}
+                                exit={{ opacity: 0, scale: 0.9 }}
+                                transition={{ duration: 0.25, ease: "easeOut" }}
+                                className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
+                                {/* Always Visible Top Bar */}
+                                <div className={styles.cardTopBar}>
+                                    <div className={styles.inlineColorPicker}>
+                                        {COLORS.map(c => (
+                                            <button 
+                                                key={c}
+                                                className={`${styles.miniColorDot} ${note.color === c ? styles.activeColor : ''}`}
+                                                style={{ backgroundColor: c }}
+                                                onClick={() => changeNoteColor(originalIndex, c)}
+                                            />
+                                        ))}
+                                    </div>
+                                    <div className={styles.cardActions}>
+                                        {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
+                                        <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
+                                        <button onClick={() => toggleHideNote(originalIndex)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
+                                        <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
+                                    </div>
+                                </div>
+
                                 <div className={styles.noteContentWrapper}>
                                     <div className={`${styles.noteText} ${note.collapsed ? styles.textCollapsed : styles.textExpanded}`}>
                                         {note.text}
@@ -242,13 +252,6 @@ export default function NotesPage() {
                                         <span className="material-icons-round">edit</span>
                                     </button>
                                 </div>
-
-                                <div className={styles.cardHoverActions}>
-                                    {note.hidden && <div className={styles.hiddenIndicator}><span className="material-icons-round">visibility_off</span></div>}
-                                    <button onClick={(e) => copyNote(originalIndex, e)} title="Copy"><span className="material-icons-round">content_copy</span></button>
-                                    <button onClick={(e) => toggleHideNote(originalIndex, e)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
-                                    <button onClick={(e) => deleteNote(originalIndex, e)} title="Delete"><span className="material-icons-round">delete</span></button>
-                                </div>
                             </motion.div>
                         );
                     })}
@@ -264,10 +267,10 @@ export default function NotesPage() {
                         className={styles.composeModal}
                         style={{ backgroundColor: composerColor }}
                         onClick={e => e.stopPropagation()}
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 20 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
                     >
                         <textarea 
                             ref={noteInputRef}
