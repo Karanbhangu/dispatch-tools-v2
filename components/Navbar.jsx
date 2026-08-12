@@ -5,29 +5,30 @@ import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
-// Added unique vibrant colors to every single Nav Item
+// Perfectly separated Signatures and Sign & Stamp, with unique colors
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home', color: '#007aff' }, 
     { path: '/load', label: 'Load', icon: 'add_box', color: '#10b981' }, 
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#f59e0b' }, 
     { path: '/delivery', label: 'Delivery', icon: 'route', color: '#8b5cf6' }, 
     { 
-        path: '/notes', 
+        path: '/notes-parent', // Parent route identifier
         label: 'Notes & Sign', 
-        icon: 'edit', // Clean pencil icon
+        icon: 'edit', 
         color: '#ec4899', 
         subItems: [
             { path: '/notes', label: 'Secure Notes', icon: 'edit_note', color: '#ec4899' },
-            { path: '/signature', label: 'Signatures', icon: 'draw', color: '#f59e0b' }
+            { path: '/signature', label: 'Signatures Presets', icon: 'history_edu', color: '#f59e0b' } 
         ]
     },
     { path: '/chat', label: 'Chat', icon: 'forum', color: '#06b6d4' }, 
     { 
-        path: '/pdf', 
+        path: '/pdf-parent', // Parent route identifier
         label: 'PDF Suite', 
         icon: 'picture_as_pdf',
         color: '#ef4444', 
         subItems: [
+            { path: '/pdf/sign', label: 'Sign & Stamp', icon: 'draw', color: '#3b82f6' },
             { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
             { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
             { path: '/pdf/split', label: 'Split Pages', icon: 'call_split', color: '#f59e0b' },
@@ -132,9 +133,11 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
                             const hasDropdown = !!item.subItems;
+                            
+                            // Link destination: If it has subitems, we make the parent non-navigable directly (or route to first subItem)
+                            const navPath = hasDropdown ? item.subItems[0].path : item.path;
 
                             return (
-                                /* THE FIX: Using a standard div here prevents the "ghost gap" layout bug */
                                 <div 
                                     key={item.path} 
                                     className={styles.navItemContainer}
@@ -147,38 +150,25 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         if (hasDropdown) setActiveDropdown(null);
                                     }}
                                 >
-                                    <Link href={item.path} passHref legacyBehavior>
+                                    <Link href={navPath} passHref legacyBehavior>
                                         <motion.a
-                                            layout /* Layout animation strictly kept on the active button */
                                             className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
-                                            whileTap={{ scale: 0.92 }}
+                                            style={{ 
+                                                // Beautiful Faded Active Background 
+                                                backgroundColor: isActive ? `${item.color}1A` : 'transparent',
+                                                color: isActive ? item.color : (isHovered ? item.color : undefined)
+                                            }}
+                                            whileTap={{ scale: 0.95 }}
+                                            transition={{ duration: 0.2 }}
                                         >
-                                            {/* Dynamic Colored Background Pill */}
-                                            {isActive && (
-                                                <motion.div 
-                                                    layoutId="active-blob" 
-                                                    className={styles.activeBlob} 
-                                                    style={{ backgroundColor: item.color, boxShadow: `0 4px 12px ${item.color}4D` }}
-                                                    transition={{ type: "spring", stiffness: 400, damping: 30 }} 
-                                                />
-                                            )}
-                                            
-                                            {/* Dynamic Colored Icon */}
-                                            <motion.span 
-                                                layout 
-                                                className={`material-icons-round ${styles.islandIcon}`} 
-                                                style={{ 
-                                                    position: 'relative', 
-                                                    color: isActive ? '#ffffff' : (isHovered ? item.color : undefined)
-                                                }}
-                                            >
+                                            <span className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                                 {item.icon}
                                                 {item.path === '/chat' && unreadCount > 0 && (
-                                                    <span style={{ position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)', color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                    <span className={styles.unreadBadge}>
                                                         {unreadCount > 9 ? '9+' : unreadCount}
                                                     </span>
                                                 )}
-                                            </motion.span>
+                                            </span>
 
                                             <motion.div className={styles.labelWrapper} animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
                                                 <span className={styles.islandLabel}>
@@ -269,15 +259,17 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                         {NAV_ITEMS.map((item) => {
                             const isActive = (router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/')) ||
                                              (item.subItems && item.subItems.some(sub => router.pathname.startsWith(sub.path)));
+                            
+                            const navPath = item.subItems ? item.subItems[0].path : item.path;
 
                             return (
                                 <div key={item.path} className={styles.mobileMenuBlock}>
-                                    <Link href={item.path} passHref legacyBehavior>
+                                    <Link href={navPath} passHref legacyBehavior>
                                         <a 
                                             className={`${styles.mobileMenuItem} ${isActive ? styles.mobileMenuActive : ''}`}
                                             style={ isActive ? { backgroundColor: `${item.color}1A`, color: item.color } : {} }
                                         >
-                                            <span className="material-icons-round" style={{ color: item.color }}>{item.icon}</span>
+                                            <span className="material-icons-round" style={{ color: isActive ? item.color : undefined }}>{item.icon}</span>
                                             {item.label}
                                             {item.subItems && (
                                                 <button className={styles.mobileExpandBtn} onClick={(e) => toggleMobileExpand(item.path, e)}>
@@ -285,7 +277,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                                 </button>
                                             )}
                                             {item.path === '/chat' && unreadCount > 0 && (
-                                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', background: '#ef4444', color: 'white', borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold' }}>
+                                                <span className={styles.unreadBadgeMobile}>
                                                     {unreadCount > 9 ? '9+' : unreadCount}
                                                 </span>
                                             )}
