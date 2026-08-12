@@ -1,6 +1,12 @@
 /* =========================================
    1. REAL FROSTED GLASS ISLAND 
    ========================================= */
+.navbarWrapper {
+    position: fixed; top: 0; left: 0; width: 100%;
+    display: flex; flex-direction: column; align-items: center; /* This guarantees perfect centering */
+    padding: 24px; z-index: 50; pointer-events: none;
+}
+
 .dynamicIsland {
     pointer-events: auto;
     background: rgba(255, 255, 255, 0.75);
@@ -41,7 +47,7 @@
 /* --- ISLAND TABS (Desktop) --- */
 .islandTabs { display: flex; gap: 4px; align-items: center; }
 
-/* THE FIX for the "weird bug" layout gap */
+/* Fixed Container (No layout animations attached here to prevent gaps) */
 .navItemContainer {
     position: relative;
     display: flex;
