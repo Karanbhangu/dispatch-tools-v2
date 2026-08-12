@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "../styles/Notes.module.css";
 
-// The exact pastel palette from the design
 const COLORS = [
   "#fde68a", // Yellow
   "#fca5a5", // Coral Red
@@ -14,12 +13,10 @@ const COLORS = [
 ];
 
 export default function NotesPage() {
-  // App State
   const [notes, setNotes] = useState([]);
   const [isShowingHidden, setIsShowingHidden] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   
-  // Composer State
   const [isComposing, setIsComposing] = useState(false);
   const [noteInput, setNoteInput] = useState("");
   const [editingIndex, setEditingIndex] = useState(-1);
@@ -27,7 +24,6 @@ export default function NotesPage() {
 
   const noteInputRef = useRef(null);
 
-  // Initialization
   useEffect(() => {
     loadNotes();
   }, []);
@@ -40,6 +36,7 @@ export default function NotesPage() {
           return { 
             text: note, 
             hidden: false, 
+            collapsed: true,
             id: crypto.randomUUID(), 
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
             date: Date.now() 
@@ -48,6 +45,7 @@ export default function NotesPage() {
         return { 
           ...note, 
           hidden: note.hidden || false, 
+          collapsed: note.collapsed !== undefined ? note.collapsed : true,
           id: note.id || crypto.randomUUID(),
           color: note.color || COLORS[0],
           date: note.date || Date.now()
@@ -60,7 +58,6 @@ export default function NotesPage() {
     }
   };
 
-  // Actions
   const handleInitiateCompose = (color) => {
     setComposerColor(color);
     setNoteInput("");
@@ -79,12 +76,12 @@ export default function NotesPage() {
     let updatedNotes = [...notes];
     if (editingIndex > -1) {
       updatedNotes[editingIndex].text = text;
-      // Keep original date and color when editing
       toast.success("Note updated");
     } else {
       updatedNotes.unshift({ 
         text, 
         hidden: false, 
+        collapsed: true,
         id: crypto.randomUUID(),
         color: composerColor,
         date: Date.now()
@@ -134,7 +131,12 @@ export default function NotesPage() {
       .then(() => toast.success("Copied to clipboard"));
   };
 
-  // Formatting Date like the video: "May 21, 2020"
+  const toggleCollapse = (id) => {
+      const updated = notes.map(n => n.id === id ? { ...n, collapsed: !n.collapsed } : n);
+      setNotes(updated);
+      localStorage.setItem("m_notes", JSON.stringify(updated));
+  };
+
   const formatDate = (timestamp) => {
       const date = new Date(timestamp);
       return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
@@ -154,7 +156,6 @@ export default function NotesPage() {
       
       <div className={styles.appLayout}>
         
-        {/* SIDEBAR (Mirrors the video) */}
         <aside className={styles.sidebar}>
           <div className={styles.sidebarBrand}>Docket</div>
           
@@ -176,7 +177,6 @@ export default function NotesPage() {
           </div>
         </aside>
 
-        {/* MAIN CONTENT */}
         <main className={styles.mainContent}>
             
             <header className={styles.header}>
@@ -206,8 +206,10 @@ export default function NotesPage() {
 
             <motion.div layout className={styles.notesGrid}>
                 <AnimatePresence mode="popLayout">
-                    {filteredNotes.map((note, idx) => {
+                    {filteredNotes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
+                        const isLongText = note.text.length > 180 || note.text.split('\n').length > 5;
+
                         return (
                             <motion.div
                                 layout
@@ -219,7 +221,20 @@ export default function NotesPage() {
                                 className={styles.noteCard}
                                 style={{ backgroundColor: note.color }}
                             >
-                                <p className={styles.noteText}>{note.text}</p>
+                                <div className={styles.noteContentWrapper}>
+                                    <div className={`${styles.noteText} ${note.collapsed ? styles.textCollapsed : styles.textExpanded}`}>
+                                        {note.text}
+                                    </div>
+                                    
+                                    {isLongText && (
+                                        <button 
+                                            className={styles.expandBtn} 
+                                            onClick={() => toggleCollapse(note.id)}
+                                        >
+                                            {note.collapsed ? "Show more" : "Show less"}
+                                        </button>
+                                    )}
+                                </div>
                                 
                                 <div className={styles.cardFooter}>
                                     <span className={styles.dateStamp}>{formatDate(note.date)}</span>
@@ -228,7 +243,6 @@ export default function NotesPage() {
                                     </button>
                                 </div>
 
-                                {/* Hover Actions */}
                                 <div className={styles.cardHoverActions}>
                                     {note.hidden && <div className={styles.hiddenIndicator}><span className="material-icons-round">visibility_off</span></div>}
                                     <button onClick={(e) => copyNote(originalIndex, e)} title="Copy"><span className="material-icons-round">content_copy</span></button>
@@ -243,7 +257,6 @@ export default function NotesPage() {
 
         </main>
 
-        {/* COMPOSE MODAL */}
         <AnimatePresence>
             {isComposing && (
                 <div className={styles.modalOverlay} onClick={() => setIsComposing(false)}>
