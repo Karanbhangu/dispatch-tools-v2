@@ -8,9 +8,10 @@ import styles from '../styles/Home.module.css';
 
 // Helper to generate text for batch loads dynamically
 const generateBatchText = (load, checkIn, route) => {
-    let res = `Pickup: ${load.pickupDate || ""} @ ${(load.pickupTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || ""}\n\n\n`;
+    let res = `Pickup: ${load.pickupDate || load.puDate || ""} @ ${(load.pickupTime || load.puTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || load.fromLocation || ""}\n\n\n`;
     if ((load.commodity || "").trim() !== "") res += `COMMODITY: ${load.commodity.trim().toUpperCase()}\n`;
-    res += `PU# ${load.puNumber || ""}\n`;
+    // Aggressively fallback to brokerLoad if puNumber is missing
+    res += `PU# ${load.puNumber || load.brokerLoad || ""}\n`;
     if ((load.temp || "").toUpperCase() !== "DRY" && load.temp) res += `TEMP: ${(load.temp || "").toUpperCase()}\n`;
     res += `\n\n`;
 
@@ -55,6 +56,9 @@ export default function LoadDispatchPro() {
     const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
 
+    // --- WARNING MODAL STATE ---
+    const [warningModal, setWarningModal] = useState({ show: false, title: "", message: "" });
+
     // --- BATCH RESULTS STATE ---
     const [batchResults, setBatchResults] = useState([]);
     const [isBatchProcessing, setIsBatchProcessing] = useState(false);
@@ -82,12 +86,13 @@ export default function LoadDispatchPro() {
         try {
             const parsedData = await EnterpriseRateConEngine.parse(file, { includeFullAddress: true });
 
-            setPickupDate(parsedData.pickupDate || "");
-            setPickupTime(parsedData.pickupTime || "");
-            setPickupAddress(parsedData.pickupAddress || "");
+            setPickupDate(parsedData.pickupDate || parsedData.puDate || "");
+            setPickupTime(parsedData.pickupTime || parsedData.puTime || "");
+            setPickupAddress(parsedData.pickupAddress || parsedData.fromLocation || "");
             if (parsedData.drops && parsedData.drops.length > 0) setDrops(parsedData.drops);
             setCommodity(parsedData.commodity || "");
-            setPuNumber(parsedData.puNumber || "");
+            // Aggressive fallback to catch all extracted numbers
+            setPuNumber(parsedData.puNumber || parsedData.brokerLoad || ""); 
             setTemp(parsedData.temp || "");
 
             const fileUrl = URL.createObjectURL(file);
@@ -173,6 +178,16 @@ export default function LoadDispatchPro() {
     };
 
     const generateDispatch = () => {
+        // --- CUSTOM WARNING FOR MISSING GLOBAL INFO ---
+        if (!selectedCheckIn || !selectedRoute) {
+            setWarningModal({
+                show: true,
+                title: "Missing Global Info",
+                message: "Please select both a Check-In Location and a Route before generating the dispatch."
+            });
+            return;
+        }
+
         let res = `Pickup: ${pickupDate} @ ${pickupTime.toUpperCase()}\n\nAddress:\n${pickupAddress}\n\n\n`;
         if (commodity.trim() !== "") res += `COMMODITY: ${commodity.trim().toUpperCase()}\n`;
         res += `PU# ${puNumber}\n`;
@@ -270,6 +285,31 @@ export default function LoadDispatchPro() {
             <title>Load Dispatch | Dispatch Pro</title>
             <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/home-rounded.svg?color=%23007aff" />
         </Head>
+
+        {/* --- CUSTOM WARNING MODAL --- */}
+        <AnimatePresence>
+            {warningModal.show && (
+                <div className={styles.modalOverlay} onClick={() => setWarningModal({ show: false, title: "", message: "" })}>
+                    <motion.div 
+                        className={styles.warningModal} 
+                        onClick={(e) => e.stopPropagation()} 
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }} 
+                        animate={{ opacity: 1, scale: 1, y: 0 }} 
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    >
+                        <div className={styles.warningIconWrapper}>
+                            <span className="material-icons-round">warning_amber</span>
+                        </div>
+                        <h2>{warningModal.title}</h2>
+                        <p>{warningModal.message}</p>
+                        <button className={`${styles.mainBtn} ${styles.btnDangerSolid}`} onClick={() => setWarningModal({ show: false, title: "", message: "" })}>
+                            Got it
+                        </button>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
 
         {/* AI UPLOAD MODAL */}
         <AnimatePresence>
