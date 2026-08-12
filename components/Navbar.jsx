@@ -5,15 +5,27 @@ import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
+// Consolidating items and introducing subItems for the dropdown
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' },
     { path: '/load', label: 'Load', icon: 'add_box' },
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping' },
     { path: '/delivery', label: 'Delivery', icon: 'route' },
     { path: '/notes', label: 'Notes', icon: 'edit_note' }, 
-    { path: '/signature', label: 'Signatures', icon: 'draw' },
-    { path: '/pdf', label: 'PDF Suite', icon: 'picture_as_pdf' },
-    { path: '/chat', label: 'Chat', icon: 'forum' }
+    { path: '/chat', label: 'Chat', icon: 'forum' },
+    { 
+        path: '/pdf', 
+        label: 'PDF Suite', 
+        icon: 'picture_as_pdf',
+        subItems: [
+            { path: '/pdf/sign', label: 'Sign & Stamp', icon: 'draw', color: '#3b82f6' },
+            { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
+            { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
+            { path: '/pdf/split', label: 'Split Pages', icon: 'call_split', color: '#f59e0b' },
+            { path: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: 'photo_library', color: '#ec4899' },
+            { path: '/pdf/pdf-to-jpg', label: 'PDF to JPG', icon: 'image', color: '#06b6d4' }
+        ]
+    }
 ];
 
 const AnimatedTruckLogo = () => {
@@ -42,10 +54,14 @@ const AnimatedTruckLogo = () => {
 export default function Navbar({ userName, terminalId, onLogout }) {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [hoveredPath, setHoveredPath] = useState(null);
+    const [activeDropdown, setActiveDropdown] = useState(null);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    
+    // Track expanded dropdowns in mobile menu
+    const [expandedMobileMenu, setExpandedMobileMenu] = useState({});
+    
     const router = useRouter();
-
     const chatCtx = useContext(ChatContext);
     const unreadCount = chatCtx?.unreadCount || 0;
 
@@ -84,6 +100,12 @@ export default function Navbar({ userName, terminalId, onLogout }) {
         setIsMobileMenuOpen(false);
     }, [router.pathname]);
 
+    const toggleMobileExpand = (path, e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setExpandedMobileMenu(prev => ({ ...prev, [path]: !prev[path] }));
+    };
+
     return (
         <div className={styles.navbarWrapper}>
             <motion.nav layout className={styles.dynamicIsland} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
@@ -100,31 +122,72 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             const isActive = router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/');
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
+                            const hasDropdown = !!item.subItems;
 
                             return (
-                                <Link href={item.path} key={item.path} passHref legacyBehavior>
-                                    <motion.a
-                                        className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
-                                        onMouseEnter={() => setHoveredPath(item.path)}
-                                        onMouseLeave={() => setHoveredPath(null)}
-                                        whileTap={{ scale: 0.92 }}
-                                    >
-                                        {isActive && <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
-                                        
-                                        <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
-                                            {item.icon}
-                                            {item.path === '/chat' && unreadCount > 0 && (
-                                                <span style={{ position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)', color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                                    {unreadCount > 9 ? '9+' : unreadCount}
-                                                </span>
-                                            )}
-                                        </motion.span>
+                                <div 
+                                    key={item.path} 
+                                    className={styles.navItemContainer}
+                                    onMouseEnter={() => {
+                                        setHoveredPath(item.path);
+                                        if (hasDropdown) setActiveDropdown(item.path);
+                                    }}
+                                    onMouseLeave={() => {
+                                        setHoveredPath(null);
+                                        if (hasDropdown) setActiveDropdown(null);
+                                    }}
+                                >
+                                    <Link href={item.path} passHref legacyBehavior>
+                                        <motion.a
+                                            className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
+                                            whileTap={{ scale: 0.92 }}
+                                        >
+                                            {isActive && <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
+                                            
+                                            <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
+                                                {item.icon}
+                                                {item.path === '/chat' && unreadCount > 0 && (
+                                                    <span style={{ position: 'absolute', top: '-6px', right: '-8px', width: '16px', height: '16px', backgroundColor: '#ef4444', borderRadius: '50%', border: '2px solid var(--card-bg)', color: 'white', fontSize: '9px', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        {unreadCount > 9 ? '9+' : unreadCount}
+                                                    </span>
+                                                )}
+                                            </motion.span>
 
-                                        <motion.div className={styles.labelWrapper} animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
-                                            <span className={styles.islandLabel}>{item.label}</span>
-                                        </motion.div>
-                                    </motion.a>
-                                </Link>
+                                            <motion.div className={styles.labelWrapper} animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
+                                                <span className={styles.islandLabel}>
+                                                    {item.label}
+                                                    {hasDropdown && <span className="material-icons-round" style={{ fontSize: '14px', marginLeft: '4px', verticalAlign: 'middle' }}>expand_more</span>}
+                                                </span>
+                                            </motion.div>
+                                        </motion.a>
+                                    </Link>
+
+                                    {/* DROPDOWN MENU */}
+                                    {hasDropdown && (
+                                        <AnimatePresence>
+                                            {activeDropdown === item.path && (
+                                                <motion.div 
+                                                    className={styles.navDropdown}
+                                                    initial={{ opacity: 0, y: 15, scale: 0.95 }}
+                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                                    transition={{ duration: 0.2, ease: "easeOut" }}
+                                                >
+                                                    {item.subItems.map((sub, idx) => (
+                                                        <Link href={sub.path} key={idx} passHref legacyBehavior>
+                                                            <a className={styles.navDropdownItem} onClick={() => setActiveDropdown(null)}>
+                                                                <div className={styles.navDropdownIconWrapper} style={{ backgroundColor: `${sub.color}15`, color: sub.color }}>
+                                                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>{sub.icon}</span>
+                                                                </div>
+                                                                <span className={styles.navDropdownLabel}>{sub.label}</span>
+                                                            </a>
+                                                        </Link>
+                                                    ))}
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+                                    )}
+                                </div>
                             );
                         })}
                     </div>
@@ -172,21 +235,48 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 </div>
             </motion.nav>
 
+            {/* MOBILE MENU */}
             <AnimatePresence>
                 {isMobileMenuOpen && (
                     <motion.div className={styles.mobileMenu} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
                         {NAV_ITEMS.map((item) => (
-                            <Link href={item.path} key={item.path} passHref legacyBehavior>
-                                <a className={`${styles.mobileMenuItem} ${router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/') ? styles.mobileMenuActive : ''}`}>
-                                    <span className="material-icons-round">{item.icon}</span>
-                                    {item.label}
-                                    {item.path === '/chat' && unreadCount > 0 && (
-                                        <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', background: '#ef4444', color: 'white', borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold' }}>
-                                            {unreadCount > 9 ? '9+' : unreadCount}
-                                        </span>
-                                    )}
-                                </a>
-                            </Link>
+                            <div key={item.path} className={styles.mobileMenuBlock}>
+                                <Link href={item.path} passHref legacyBehavior>
+                                    <a className={`${styles.mobileMenuItem} ${router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/') ? styles.mobileMenuActive : ''}`}>
+                                        <span className="material-icons-round">{item.icon}</span>
+                                        {item.label}
+                                        {item.subItems && (
+                                            <button className={styles.mobileExpandBtn} onClick={(e) => toggleMobileExpand(item.path, e)}>
+                                                <span className="material-icons-round">{expandedMobileMenu[item.path] ? 'expand_less' : 'expand_more'}</span>
+                                            </button>
+                                        )}
+                                        {item.path === '/chat' && unreadCount > 0 && (
+                                            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '20px', height: '20px', background: '#ef4444', color: 'white', borderRadius: '50%', marginLeft: '8px', fontSize: '11px', fontWeight: 'bold' }}>
+                                                {unreadCount > 9 ? '9+' : unreadCount}
+                                            </span>
+                                        )}
+                                    </a>
+                                </Link>
+                                
+                                {/* Mobile Nested Items */}
+                                {item.subItems && expandedMobileMenu[item.path] && (
+                                    <motion.div 
+                                        className={styles.mobileSubMenu}
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: 'auto' }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                    >
+                                        {item.subItems.map((sub, idx) => (
+                                            <Link href={sub.path} key={idx} passHref legacyBehavior>
+                                                <a className={styles.mobileSubMenuItem}>
+                                                    <span className="material-icons-round" style={{ color: sub.color }}>{sub.icon}</span>
+                                                    {sub.label}
+                                                </a>
+                                            </Link>
+                                        ))}
+                                    </motion.div>
+                                )}
+                            </div>
                         ))}
                         <div className={styles.mobileDivider}></div>
                         <Link href="/profile" passHref legacyBehavior><a className={styles.mobileMenuItem}><span className="material-icons-round">settings</span> Profile Settings</a></Link>
