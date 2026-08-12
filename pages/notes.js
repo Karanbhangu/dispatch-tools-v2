@@ -4,27 +4,30 @@ import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "../styles/Notes.module.css";
 
+// The exact pastel palette from the design
+const COLORS = [
+  "#fde68a", // Yellow
+  "#fca5a5", // Coral Red
+  "#c4b5fd", // Purple
+  "#67e8f9", // Cyan
+  "#86efac", // Mint Green
+];
+
 export default function NotesPage() {
   // App State
   const [notes, setNotes] = useState([]);
   const [isShowingHidden, setIsShowingHidden] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  
+  // Composer State
   const [isComposing, setIsComposing] = useState(false);
   const [noteInput, setNoteInput] = useState("");
   const [editingIndex, setEditingIndex] = useState(-1);
-
-  // UI State
-  const [confirmModal, setConfirmModal] = useState({
-    show: false,
-    title: "",
-    message: "",
-    icon: "",
-    isDanger: false,
-    onConfirm: null,
-  });
+  const [composerColor, setComposerColor] = useState(COLORS[0]);
 
   const noteInputRef = useRef(null);
 
-  // Initialization (Load Notes)
+  // Initialization
   useEffect(() => {
     loadNotes();
   }, []);
@@ -33,9 +36,22 @@ export default function NotesPage() {
     try {
       let rawNotes = JSON.parse(localStorage.getItem("m_notes") || "[]");
       const standardized = rawNotes.map((note) => {
-        if (typeof note === "string")
-          return { text: note, collapsed: true, hidden: false, id: crypto.randomUUID() };
-        return { ...note, hidden: note.hidden || false, id: note.id || crypto.randomUUID() };
+        if (typeof note === "string") {
+          return { 
+            text: note, 
+            hidden: false, 
+            id: crypto.randomUUID(), 
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            date: Date.now() 
+          };
+        }
+        return { 
+          ...note, 
+          hidden: note.hidden || false, 
+          id: note.id || crypto.randomUUID(),
+          color: note.color || COLORS[0],
+          date: note.date || Date.now()
+        };
       });
       setNotes(standardized);
     } catch (error) {
@@ -44,28 +60,35 @@ export default function NotesPage() {
     }
   };
 
-  // Notes Actions
-  const handleToggleCompose = () => {
-    if (!isComposing) {
-      setIsComposing(true);
-      setNoteInput("");
-      setEditingIndex(-1);
-      setTimeout(() => noteInputRef.current?.focus(), 100);
-    } else {
-      setIsComposing(false);
-    }
+  // Actions
+  const handleInitiateCompose = (color) => {
+    setComposerColor(color);
+    setNoteInput("");
+    setEditingIndex(-1);
+    setIsComposing(true);
+    setTimeout(() => noteInputRef.current?.focus(), 100);
   };
 
   const saveNote = () => {
     const text = noteInput.trim();
-    if (!text) return;
+    if (!text) {
+      setIsComposing(false);
+      return;
+    }
 
     let updatedNotes = [...notes];
     if (editingIndex > -1) {
       updatedNotes[editingIndex].text = text;
-      toast.success("Note updated securely");
+      // Keep original date and color when editing
+      toast.success("Note updated");
     } else {
-      updatedNotes.unshift({ text, collapsed: true, hidden: false, id: crypto.randomUUID() });
+      updatedNotes.unshift({ 
+        text, 
+        hidden: false, 
+        id: crypto.randomUUID(),
+        color: composerColor,
+        date: Date.now()
+      });
       toast.success("Note saved");
     }
 
@@ -79,249 +102,176 @@ export default function NotesPage() {
   const editNote = (idx) => {
     setEditingIndex(idx);
     setNoteInput(notes[idx].text);
+    setComposerColor(notes[idx].color);
     setIsComposing(true);
-    setTimeout(() => {
-      noteInputRef.current?.focus();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 100);
-  };
-
-  const toggleCollapse = (idx) => {
-    let updated = [...notes];
-    updated[idx].collapsed = !updated[idx].collapsed;
-    localStorage.setItem("m_notes", JSON.stringify(updated));
-    setNotes(updated);
+    setTimeout(() => noteInputRef.current?.focus(), 100);
   };
 
   const toggleHideNote = (idx, e) => {
     e.stopPropagation();
-    const currentlyHidden = notes[idx].hidden;
-    const action = currentlyHidden ? "unhide" : "hide";
-
-    setConfirmModal({
-      show: true,
-      title: currentlyHidden ? "Unhide Note" : "Hide Note",
-      message: `Are you sure you want to ${action} this note?`,
-      icon: currentlyHidden ? "visibility" : "visibility_off",
-      isDanger: false,
-      onConfirm: () => {
-        let updated = [...notes];
-        updated[idx].hidden = !currentlyHidden;
-        localStorage.setItem("m_notes", JSON.stringify(updated));
-        setNotes(updated);
-        setConfirmModal((prev) => ({ ...prev, show: false }));
-        toast.success(`Note ${currentlyHidden ? "unhidden" : "hidden"} successfully`);
-      },
-    });
+    let updated = [...notes];
+    updated[idx].hidden = !updated[idx].hidden;
+    localStorage.setItem("m_notes", JSON.stringify(updated));
+    setNotes(updated);
+    toast.success(updated[idx].hidden ? "Note hidden" : "Note visible");
   };
 
-  const deleteNote = (idx) => {
-    setConfirmModal({
-      show: true,
-      title: "Delete Note",
-      message: "Are you sure you want to delete this note? This action cannot be undone.",
-      icon: "delete_outline",
-      isDanger: true,
-      onConfirm: () => {
+  const deleteNote = (idx, e) => {
+    e.stopPropagation();
+    if(window.confirm("Delete this note?")) {
         let updated = [...notes];
         updated.splice(idx, 1);
         localStorage.setItem("m_notes", JSON.stringify(updated));
         setNotes(updated);
-        setConfirmModal((prev) => ({ ...prev, show: false }));
         toast.success("Note deleted");
-      },
-    });
+    }
   };
 
-  const copyNote = (idx) => {
+  const copyNote = (idx, e) => {
+    e.stopPropagation();
     navigator.clipboard
       .writeText(notes[idx].text)
-      .then(() => toast.success("Copied to clipboard"))
-      .catch(() => toast.error("Failed to copy to clipboard"));
+      .then(() => toast.success("Copied to clipboard"));
   };
 
-  const visibleNotes = notes.filter((n) => !n.hidden || isShowingHidden);
+  // Formatting Date like the video: "May 21, 2020"
+  const formatDate = (timestamp) => {
+      const date = new Date(timestamp);
+      return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+  };
+
+  const filteredNotes = notes.filter((n) => {
+      const matchesSearch = n.text.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesVisibility = !n.hidden || isShowingHidden;
+      return matchesSearch && matchesVisibility;
+  });
 
   return (
     <>
       <Head>
-        <title>Dispatch Notes | Dispatch Pro</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/edit-note-rounded.svg?color=%23007aff" />
+        <title>Notes | Dispatch Pro</title>
       </Head>
       
-      <div className={styles.pageWrapper}>
-
-        {/* Custom Glassmorphism Confirm Dialog */}
-        <AnimatePresence>
-            {confirmModal.show && (
-            <div className={styles.modalOverlay} onClick={() => setConfirmModal({ ...confirmModal, show: false })}>
-                <motion.div 
-                    className={styles.confirmDialog}
-                    onClick={(e) => e.stopPropagation()}
-                    initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                >
-                <div className={styles.confirmIconWrapper} style={{ background: confirmModal.isDanger ? 'rgba(239, 68, 68, 0.1)' : 'rgba(0, 122, 255, 0.1)' }}>
-                    <span className={`material-icons-round ${styles.confirmIcon}`} style={{ color: confirmModal.isDanger ? 'var(--danger)' : 'var(--primary)' }}>
-                        {confirmModal.icon}
-                    </span>
-                </div>
-                <h3>{confirmModal.title}</h3>
-                <p>{confirmModal.message}</p>
-                <div className={styles.confirmActions}>
-                    <button className={styles.btnSecondary} onClick={() => setConfirmModal({ ...confirmModal, show: false })}>
-                        Cancel
-                    </button>
+      <div className={styles.appLayout}>
+        
+        {/* SIDEBAR (Mirrors the video) */}
+        <aside className={styles.sidebar}>
+          <div className={styles.sidebarBrand}>Docket</div>
+          
+          <div className={styles.addMenuWrapper}>
+            <button className={styles.fabAdd}>
+                <span className="material-icons-round">add</span>
+            </button>
+            <div className={styles.colorPalette}>
+                {COLORS.map((color, i) => (
                     <button 
-                        className={confirmModal.isDanger ? styles.btnDangerSolid : styles.btnPrimary}
-                        onClick={confirmModal.onConfirm}
+                        key={i} 
+                        className={styles.colorDot} 
+                        style={{ backgroundColor: color }}
+                        onClick={() => handleInitiateCompose(color)}
+                        title="Create Note"
+                    />
+                ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* MAIN CONTENT */}
+        <main className={styles.mainContent}>
+            
+            <header className={styles.header}>
+                <div className={styles.searchBar}>
+                    <span className="material-icons-round">search</span>
+                    <input 
+                        type="text" 
+                        placeholder="Search" 
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+                
+                <div className={styles.headerBottom}>
+                    <h1 className={styles.pageTitle}>Notes</h1>
+                    <button 
+                        className={styles.toggleHiddenBtn} 
+                        onClick={() => setIsShowingHidden(!isShowingHidden)}
                     >
-                        Confirm
+                        <span className="material-icons-round" style={{ fontSize: '18px' }}>
+                            {isShowingHidden ? 'visibility_off' : 'visibility'}
+                        </span>
+                        {isShowingHidden ? "Hide Hidden" : "Show Hidden"}
                     </button>
                 </div>
-                </motion.div>
-            </div>
+            </header>
+
+            <motion.div layout className={styles.notesGrid}>
+                <AnimatePresence mode="popLayout">
+                    {filteredNotes.map((note, idx) => {
+                        const originalIndex = notes.findIndex(n => n.id === note.id);
+                        return (
+                            <motion.div
+                                layout
+                                key={note.id}
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                transition={{ type: "spring", stiffness: 350, damping: 25 }}
+                                className={styles.noteCard}
+                                style={{ backgroundColor: note.color }}
+                            >
+                                <p className={styles.noteText}>{note.text}</p>
+                                
+                                <div className={styles.cardFooter}>
+                                    <span className={styles.dateStamp}>{formatDate(note.date)}</span>
+                                    <button className={styles.editFab} onClick={() => editNote(originalIndex)}>
+                                        <span className="material-icons-round">edit</span>
+                                    </button>
+                                </div>
+
+                                {/* Hover Actions */}
+                                <div className={styles.cardHoverActions}>
+                                    {note.hidden && <div className={styles.hiddenIndicator}><span className="material-icons-round">visibility_off</span></div>}
+                                    <button onClick={(e) => copyNote(originalIndex, e)} title="Copy"><span className="material-icons-round">content_copy</span></button>
+                                    <button onClick={(e) => toggleHideNote(originalIndex, e)} title={note.hidden ? "Unhide" : "Hide"}><span className="material-icons-round">{note.hidden ? 'visibility' : 'visibility_off'}</span></button>
+                                    <button onClick={(e) => deleteNote(originalIndex, e)} title="Delete"><span className="material-icons-round">delete</span></button>
+                                </div>
+                            </motion.div>
+                        );
+                    })}
+                </AnimatePresence>
+            </motion.div>
+
+        </main>
+
+        {/* COMPOSE MODAL */}
+        <AnimatePresence>
+            {isComposing && (
+                <div className={styles.modalOverlay} onClick={() => setIsComposing(false)}>
+                    <motion.div 
+                        className={styles.composeModal}
+                        style={{ backgroundColor: composerColor }}
+                        onClick={e => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    >
+                        <textarea 
+                            ref={noteInputRef}
+                            className={styles.composeTextarea}
+                            value={noteInput}
+                            onChange={(e) => setNoteInput(e.target.value)}
+                            placeholder="Type your note here..."
+                        />
+                        <div className={styles.composeActions}>
+                            <button className={styles.btnCancel} onClick={() => setIsComposing(false)}>Cancel</button>
+                            <button className={styles.btnSave} onClick={saveNote}>Save</button>
+                        </div>
+                    </motion.div>
+                </div>
             )}
         </AnimatePresence>
 
-        {/* Main Content */}
-        <div className={styles.container}>
-          
-          <div className={styles.stickyHeader}>
-              <div className={styles.headerTitle}>
-                <div className={styles.headerIconWrapper}>
-                    <span className="material-icons-round">edit_note</span>
-                </div>
-                <h1>Secure Notes</h1>
-              </div>
-              <div className={styles.headerActions}>
-                <button className={styles.btnToggleView} onClick={() => setIsShowingHidden(!isShowingHidden)}>
-                  <span className="material-icons-round">
-                    {isShowingHidden ? "visibility_off" : "visibility"}
-                  </span>
-                  {isShowingHidden ? "Hide Hidden" : "Show Hidden"}
-                </button>
-                <button className={styles.btnPrimary} onClick={handleToggleCompose}>
-                  <span className="material-icons-round">add</span>
-                  New Note
-                </button>
-              </div>
-          </div>
-
-          <AnimatePresence>
-              {isComposing && (
-                <motion.div 
-                    className={styles.composeAreaWrapper}
-                    initial={{ opacity: 0, height: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, height: "auto", scale: 1 }}
-                    exit={{ opacity: 0, height: 0, scale: 0.95 }}
-                    transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                >
-                  <div className={styles.composeArea}>
-                    <div className={styles.composeHeader}>
-                        <span className="material-icons-round">draw</span>
-                        <span>{editingIndex > -1 ? "Editing Note" : "Create New Note"}</span>
-                    </div>
-                    <textarea
-                      ref={noteInputRef}
-                      value={noteInput}
-                      onChange={(e) => setNoteInput(e.target.value)}
-                      placeholder="Start typing your note here..."
-                      autoFocus
-                    ></textarea>
-                    <div className={styles.composeActions}>
-                      <button className={styles.btnGhost} onClick={() => setIsComposing(false)}>
-                        Discard
-                      </button>
-                      <button className={styles.btnPrimary} onClick={saveNote} disabled={!noteInput.trim()}>
-                        <span className="material-icons-round">save</span>
-                        {editingIndex > -1 ? "Update Note" : "Save Note"}
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-          </AnimatePresence>
-
-          <motion.div layout className={styles.notesGrid}>
-            <AnimatePresence mode="popLayout">
-                {visibleNotes.length === 0 ? (
-                <motion.div 
-                    key="empty"
-                    className={styles.emptyState}
-                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                >
-                    <div className={styles.emptyStateArt}>
-                        <span className="material-icons-round">post_add</span>
-                    </div>
-                    <h3>No notes captured yet</h3>
-                    <p>Keep track of important dispatch details, routing info, or quick reminders.</p>
-                    <button className={styles.btnPrimary} onClick={handleToggleCompose}>
-                        <span className="material-icons-round">add</span> Create Note
-                    </button>
-                </motion.div>
-                ) : (
-                notes.map((note, idx) => {
-                    if (note.hidden && !isShowingHidden) return null;
-
-                    return (
-                    <motion.div
-                        layout
-                        key={note.id || idx}
-                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                        className={styles.noteCard}
-                    >
-                        {/* Hidden Badge overlay */}
-                        {note.hidden && (
-                            <div className={styles.hiddenBadge}>
-                                <span className="material-icons-round">visibility_off</span> Hidden
-                            </div>
-                        )}
-
-                        <div className={styles.noteContent}>
-                            <div className={`${styles.noteTextContainer} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}>
-                                <div className={styles.noteText}>{note.text}</div>
-                            </div>
-                            
-                            {/* Simple toggle if text is long. We assume it's collapsible if it has content */}
-                            {note.text.length > 150 && (
-                                <button className={styles.btnTextToggle} onClick={() => toggleCollapse(idx)}>
-                                    {note.collapsed ? "Show More" : "Show Less"}
-                                </button>
-                            )}
-                        </div>
-
-                        <div className={styles.noteFooter}>
-                            <div className={styles.actionGroup}>
-                                <button className={styles.btnAction} onClick={() => editNote(idx)} title="Edit">
-                                    <span className="material-icons-round">edit</span> Edit
-                                </button>
-                                <button className={styles.btnAction} onClick={() => copyNote(idx)} title="Copy">
-                                    <span className="material-icons-round">content_copy</span> Copy
-                                </button>
-                            </div>
-                            
-                            <div className={styles.actionGroup}>
-                                <button className={styles.btnActionIconOnly} onClick={(e) => toggleHideNote(idx, e)} title={note.hidden ? "Unhide" : "Hide"}>
-                                    <span className="material-icons-round">{note.hidden ? "visibility" : "visibility_off"}</span>
-                                </button>
-                                <button className={`${styles.btnActionIconOnly} ${styles.btnDangerHover}`} onClick={() => deleteNote(idx)} title="Delete">
-                                    <span className="material-icons-round">delete_outline</span>
-                                </button>
-                            </div>
-                        </div>
-                    </motion.div>
-                    );
-                })
-                )}
-            </AnimatePresence>
-          </motion.div>
-        </div>
       </div>
     </>
   );
