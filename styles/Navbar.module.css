@@ -3,11 +3,12 @@
    ========================================= */
 .navbarWrapper {
     position: fixed; top: 0; left: 0; width: 100%;
-    display: flex; flex-direction: column; align-items: center; /* This guarantees perfect centering */
+    display: flex; justify-content: center; align-items: flex-start;
     padding: 24px; z-index: 50; pointer-events: none;
 }
 
 .dynamicIsland {
+    margin: 0 auto;
     pointer-events: auto;
     background: rgba(255, 255, 255, 0.75);
     backdrop-filter: blur(24px) saturate(180%);
@@ -47,7 +48,6 @@
 /* --- ISLAND TABS (Desktop) --- */
 .islandTabs { display: flex; gap: 4px; align-items: center; }
 
-/* Fixed Container (No layout animations attached here to prevent gaps) */
 .navItemContainer {
     position: relative;
     display: flex;
@@ -57,7 +57,7 @@
 .islandItem {
     position: relative; display: flex; align-items: center; justify-content: center;
     color: #86868b; text-decoration: none; padding: 10px 14px; border-radius: 999px;
-    cursor: pointer; z-index: 1; -webkit-tap-highlight-color: transparent; transition: color 0.3s ease;
+    cursor: pointer; z-index: 1; -webkit-tap-highlight-color: transparent; transition: background 0.3s ease, color 0.3s ease;
 }
 .islandIcon { font-size: 20px !important; z-index: 2; position: relative; transition: color 0.3s ease; }
 
@@ -67,14 +67,12 @@
 .islandItem:hover:not(.activeItem) { color: #1d1d1f; background: rgba(0, 0, 0, 0.05); }
 :global(.dark) .islandItem:hover:not(.activeItem) { color: #f8fafc; background: rgba(255, 255, 255, 0.1); }
 
-.activeItem { color: #ffffff !important; }
+.activeItem { font-weight: 700; }
 
-/* BACKGROUND IS NOW INJECTED BY REACT */
-.activeBlob { 
-    position: absolute; 
-    inset: 0; 
-    z-index: 0; 
-    border-radius: 999px; 
+.unreadBadge {
+    position: absolute; top: -6px; right: -8px; width: 16px; height: 16px;
+    background-color: #ef4444; border-radius: 50%; border: 2px solid var(--card-bg, #fff);
+    color: white; font-size: 9px; font-weight: bold; display: flex; align-items: center; justify-content: center;
 }
 
 .divider { width: 1px; height: 24px; background: rgba(0, 0, 0, 0.1); margin: 0 16px; }
@@ -89,7 +87,7 @@
     top: calc(100% + 16px);
     left: 50%;
     transform: translateX(-50%);
-    width: 220px;
+    width: 230px;
     background: rgba(255,255,255,0.95);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
@@ -259,11 +257,17 @@
 .mobileMenuItem .material-icons-round { font-size: 22px; }
 :global(.dark) .mobileMenuItem { color: #cbd5e1; }
 
-.mobileMenuActive { font-weight: 700; } /* Background dynamically applied via React inline styles */
+.mobileMenuActive { font-weight: 700; } 
 
 .mobileExpandBtn {
     margin-left: auto; background: transparent; border: none; color: inherit; padding: 4px;
     display: flex; align-items: center; justify-content: center;
+}
+
+.unreadBadgeMobile {
+    display: inline-flex; align-items: center; justify-content: center; 
+    width: 20px; height: 20px; background: #ef4444; color: white; 
+    border-radius: 50%; margin-left: 8px; font-size: 11px; font-weight: bold;
 }
 
 .mobileSubMenu {
