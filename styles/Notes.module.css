@@ -3,7 +3,7 @@
 .appLayout {
     display: flex;
     height: 100vh;
-    background-color: #f8fafc;
+    background-color: #f8fafc; /* Strict off-white for the main app */
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     padding-top: 60px; 
 }
@@ -16,9 +16,8 @@
     flex-direction: column;
     align-items: center;
     padding-top: 30px;
-    background: #ffffff;
+    background: #ffffff; /* Solid white */
     z-index: 20;
-    box-shadow: 2px 0 15px rgba(0,0,0,0.02);
 }
 
 .sidebarBrand {
@@ -34,7 +33,7 @@
     flex-direction: column;
     align-items: center;
     position: relative;
-    padding-bottom: 200px;
+    padding-bottom: 250px; /* Buffer space for drops */
 }
 
 .fabAdd {
@@ -49,7 +48,6 @@
     justify-content: center;
     cursor: pointer;
     box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    transition: transform 0.2s ease-out;
     z-index: 10;
 }
 
@@ -57,26 +55,14 @@
     font-size: 24px;
 }
 
+/* Staggered Dropping Palette */
 .colorPalette {
     position: absolute;
     top: 56px;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    opacity: 0;
-    transform: translateY(-10px);
     pointer-events: none;
-    transition: all 0.2s ease-out;
-}
-
-.addMenuWrapper:hover .colorPalette {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-}
-
-.addMenuWrapper:hover .fabAdd {
-    transform: scale(1.1);
 }
 
 .colorDot {
@@ -86,11 +72,22 @@
     border: none;
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-    transition: transform 0.2s;
     margin: 0 auto;
+    opacity: 0;
+    transform: translateY(-20px) scale(0.5);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition-delay: calc(var(--i) * 0.05s); /* Dynamic staggered drop */
 }
+
+.addMenuWrapper:hover .colorDot {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
 .colorDot:hover {
-    transform: scale(1.3);
+    transform: scale(1.3) !important;
+    transition-delay: 0s; /* Override delay instantly on hover */
 }
 
 /* ======== MAIN CONTENT ======== */
@@ -134,12 +131,11 @@
 .toggleHiddenBtn:hover { color: #0f172a; }
 
 /* ======== NOTES FLEX LAYOUT ======== */
-/* Uses strict flexbox to lock unexpanded heights perfectly */
 .notesGrid {
     display: flex;
     flex-wrap: wrap;
     gap: 30px;
-    align-items: flex-start;
+    align-items: flex-start; /* Ensures cards only push their own height */
     padding-bottom: 60px;
 }
 
@@ -151,12 +147,13 @@
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     color: #0f172a;
-    transition: box-shadow 0.2s, transform 0.2s;
+    transition: box-shadow 0.2s ease-out; /* Removed spring transform entirely */
     overflow: hidden;
 }
 
-/* Strict height rules */
+/* Strict height boundaries */
 .isCollapsed {
     height: 320px;
 }
@@ -167,56 +164,36 @@
 
 .noteCard:hover {
     box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-    transform: translateY(-2px);
 }
 
-/* ======== TOP ACTION BAR & COLOR PICKER ======== */
+/* ======== ACTION BAR ======== */
 .cardTopBar {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
+    justify-content: flex-end; /* Always pushes actions to the right */
+    margin-bottom: 12px;
 }
 
-.inlineColorPicker {
+.cardActions {
     display: flex;
     gap: 6px;
     align-items: center;
 }
 
-.miniColorDot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    cursor: pointer;
-    padding: 0;
-    transition: transform 0.2s;
-}
-.miniColorDot:hover { transform: scale(1.2); }
-.activeColor { border-color: rgba(0,0,0,0.4); transform: scale(1.1); }
-
-.cardActions {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-}
-
 .cardActions button {
-    background: transparent;
+    background: rgba(255,255,255,0.4);
     border: none;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(15, 23, 42, 0.5);
+    color: rgba(15, 23, 42, 0.6);
     cursor: pointer;
     transition: 0.2s ease;
 }
-.cardActions button:hover { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
-.cardActions button .material-icons-round { font-size: 16px; }
+.cardActions button:hover { background: #ffffff; color: #0f172a; }
+.cardActions button .material-icons-round { font-size: 15px; }
 
 .hiddenIndicator {
     display: flex; align-items: center; justify-content: center;
@@ -229,23 +206,24 @@
     flex: 1;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     margin-bottom: 20px;
-    overflow: hidden; /* Prevents overflow pushing the layout */
+    overflow: hidden; 
 }
 
-/* Strict overflow breaks to prevent bleeding */
+/* Overflow wraps everything */
 .noteText {
     font-size: 1.05rem;
     line-height: 1.6;
     font-weight: 500;
     margin: 0;
     white-space: pre-wrap;
-    overflow-wrap: anywhere; /* Hard break on long strings like URLs */
+    overflow-wrap: anywhere; 
     word-break: break-word;
     color: #1e293b;
+    width: 100%;
 }
 
-/* Strict line clamp for exactly matching fixed height */
 .textCollapsed {
     display: -webkit-box;
     -webkit-line-clamp: 6; 
@@ -268,7 +246,6 @@
     border-radius: 999px;
     cursor: pointer;
     transition: background 0.2s;
-    align-self: flex-start;
 }
 .expandBtn:hover {
     background: rgba(0,0,0,0.15);
@@ -277,15 +254,9 @@
 /* ======== FOOTER ======== */
 .cardFooter {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end; /* Edit button to the right */
     align-items: flex-end;
     margin-top: auto;
-}
-
-.dateStamp {
-    font-size: 0.85rem;
-    font-weight: 600;
-    opacity: 0.6;
 }
 
 .editFab {
@@ -299,11 +270,10 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.2s;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease-out;
 }
 .editFab .material-icons-round { font-size: 20px; }
-.noteCard:hover .editFab { transform: scale(1.1); }
+.editFab:hover { transform: scale(1.1); }
 
 /* ======== COMPOSE MODAL ======== */
 .modalOverlay {
@@ -328,6 +298,39 @@
     flex-direction: column;
     box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
 }
+
+.modalTopBar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.modalLabel {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(15, 23, 42, 0.6);
+}
+
+.inlineColorPicker {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.miniColorDot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.2s ease-out;
+}
+.miniColorDot:hover { transform: scale(1.2); }
+.activeColor { border-color: rgba(0,0,0,0.4); transform: scale(1.1); }
 
 .composeTextarea {
     flex: 1;
@@ -371,7 +374,7 @@
     padding: 10px 24px;
     border-radius: 999px;
     cursor: pointer;
-    transition: 0.2s;
+    transition: transform 0.2s ease-out;
 }
 .btnSave:hover { transform: scale(1.05); }
 
