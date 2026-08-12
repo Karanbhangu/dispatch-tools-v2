@@ -190,3 +190,145 @@
     .mobileMenu { display: flex; }
     .dynamicIsland { width: 100%; justify-content: space-between; padding: 12px 20px; border-radius: 24px;}
 }
+
+
+/* =========================================
+   NEW DROPDOWN STYLES (PDF SUITE)
+   ========================================= */
+
+.navItemContainer {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.navDropdown {
+    position: absolute;
+    top: calc(100% + 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-radius: 16px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(0,0,0,0.08);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 100;
+}
+
+/* Invisible hover bridge to prevent menu from closing when moving mouse down */
+.navDropdown::before {
+    content: '';
+    position: absolute;
+    top: -16px;
+    left: 0;
+    width: 100%;
+    height: 16px;
+}
+
+:global(.dark) .navDropdown {
+    background: rgba(28,28,30,0.95);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+}
+
+.navDropdownItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: background 0.2s ease, transform 0.1s;
+    cursor: pointer;
+}
+
+.navDropdownItem:hover {
+    background: var(--input-bg, #f1f5f9);
+    transform: translateX(2px);
+}
+
+:global(.dark) .navDropdownItem:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.navDropdownIconWrapper {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.navDropdownLabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main, #1d1d1f);
+}
+
+:global(.dark) .navDropdownLabel {
+    color: #f8fafc;
+}
+
+/* --- MOBILE NESTED MENU UPDATES --- */
+.mobileMenuBlock {
+    display: flex;
+    flex-direction: column;
+}
+
+.mobileExpandBtn {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: inherit;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobileSubMenu {
+    display: flex;
+    flex-direction: column;
+    padding-left: 20px;
+    margin-top: 4px;
+    gap: 4px;
+    overflow: hidden;
+}
+
+.mobileSubMenuItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    color: #64748b;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 10px;
+    transition: 0.2s ease;
+}
+
+.mobileSubMenuItem:hover {
+    background: rgba(0, 0, 0, 0.03);
+    color: #1d1d1f;
+}
+
+.mobileSubMenuItem .material-icons-round {
+    font-size: 20px;
+}
+
+:global(.dark) .mobileSubMenuItem {
+    color: #94a3b8;
+}
+
+:global(.dark) .mobileSubMenuItem:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}
