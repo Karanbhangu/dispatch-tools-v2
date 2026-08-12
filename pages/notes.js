@@ -136,6 +136,7 @@ export default function NotesPage() {
     <>
       <Head>
         <title>Notes | Dispatch Pro</title>
+    <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/edit-note-rounded.svg?color=%23007aff" />
       </Head>
       
       <div className={styles.appLayout}>
