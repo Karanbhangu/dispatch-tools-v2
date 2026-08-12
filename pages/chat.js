@@ -1,4 +1,3 @@
-// pages/chat.js
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
@@ -10,7 +9,11 @@ const ANIMATED_EMOJIS = [
     { name: 'thumbs_up', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
     { name: 'heart', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
     { name: 'laughing', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp' },
-    { name: 'fire', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' }
+    { name: 'fire', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' },
+    { name: 'party', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp' },
+    { name: 'hundred', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4af/512.webp' },
+    { name: 'rocket', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.webp' },
+    { name: 'mind_blown', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.webp' }
 ];
 
 const getInitials = (name) => {
@@ -50,7 +53,7 @@ export default function Chat() {
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
     
     const [mentionQuery, setMentionQuery] = useState(null);
-    const [unreadMap, setUnreadMap] = useState({}); // Tracks unread msgs per channel/user
+    const [unreadMap, setUnreadMap] = useState({}); 
 
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
@@ -59,20 +62,16 @@ export default function Chat() {
     const inputRef = useRef(null);
     const activeChatRef = useRef(activeChat);
 
-    // Keep active chat ref synced for the unread listener
     useEffect(() => {
         activeChatRef.current = activeChat;
-        // Clear unreads for the chat we just opened
         setUnreadMap(prev => ({ ...prev, [activeChat]: 0 }));
         inputRef.current?.focus();
     }, [activeChat]);
 
-    // Unread Badge Listener
     useEffect(() => {
         if (messages.length === 0) return;
         const lastMsg = messages[messages.length - 1];
-        
-        if (lastMsg.username === username) return; // Don't flag our own messages
+        if (lastMsg.username === username) return; 
 
         const chatOrigin = lastMsg.recipient ? lastMsg.username : 'Team';
 
@@ -112,10 +111,20 @@ export default function Chat() {
         typingTimeoutRef.current = setTimeout(() => { sendTypingEvent(false); }, 2000);
     };
 
+    const handleMentionSelect = (targetUser) => {
+        const words = inputText.split(" ");
+        words.pop();
+        setInputText([...words, `@${targetUser} `].join(" "));
+        setMentionQuery(null);
+        setTimeout(() => inputRef.current?.focus(), 10);
+    };
+
     const handleAction = (action, msg) => {
         setActiveMenuId(null);
         if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); inputRef.current?.focus(); }
+        if (action === 'note') saveToNotes(msg.text);
         if (action === 'delete') deleteMessage(msg.id);
+        if (action === 'favorite') toggleFavorite(msg.id);
     };
 
     const handleFileSelect = (e) => {
@@ -123,6 +132,7 @@ export default function Chat() {
         if (!file) return;
         setSelectedImage(file);
         setImagePreviewUrl(URL.createObjectURL(file));
+        setShowEmojiPicker(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
@@ -143,17 +153,22 @@ export default function Chat() {
         const textToSend = inputText;
         const imageToSend = selectedImage;
         const replyData = replyingTo;
-        
-        // Route message to individual if not in Team chat
         const targetRecipient = activeChat === 'Team' ? null : activeChat;
         
         setInputText(""); 
         clearAttachment();
         setReplyingTo(null);
+        setShowEmojiPicker(false);
 
         let uploadedUrl = null;
         if (imageToSend) {
-            uploadedUrl = URL.createObjectURL(imageToSend); 
+            const formData = new FormData();
+            formData.append("image", imageToSend);
+            try {
+                const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, { method: "POST", body: formData });
+                const imgData = await imgbbRes.json();
+                if (imgData.success) uploadedUrl = imgData.data.url;
+            } catch (error) { console.error("ImgBB Upload Failed"); }
         }
 
         try {
@@ -166,7 +181,7 @@ export default function Chat() {
                     text: textToSend, 
                     imageUrl: uploadedUrl, 
                     replyTo: replyData,
-                    recipient: targetRecipient // Includes routing property
+                    recipient: targetRecipient 
                 })
             });
         } catch (error) {}
@@ -175,203 +190,323 @@ export default function Chat() {
         setTimeout(() => inputRef.current?.focus(), 20);
     };
 
-    // Filter UI to only display messages for the currently selected chat room
     const displayMessages = messages.filter(msg => {
-        if (activeChat === 'Team') return !msg.recipient; // Show global team messages
+        if (activeChat === 'Team') return !msg.recipient; 
         return msg.recipient === activeChat || (msg.username === activeChat && msg.recipient === username);
     });
 
-    // Generate online user list (excluding ourselves)
     const otherUsers = Array.from(new Set(onlineUsers.map(u => typeof u === 'string' ? u : (u.username || u.name))))
                              .filter(u => u && u !== username);
 
+    const renderMessageText = (text) => {
+        const regex = /(@\w[\w\s]*)/gi;
+        return text.split(regex).map((part, i) => {
+            if (part.toLowerCase() === '@urgent') return <strong key={i} className={styles.urgentText}>{part}</strong>;
+            if (part.startsWith('@')) return <span key={i} className={styles.mentionText}>{part}</span>;
+            return part;
+        });
+    };
+
+    const renderOptions = (msg, isMe, isFav) => (
+        <div className={`${styles.msgOptions} ${activeMenuId === msg.id ? styles.menuOpen : ''}`}>
+            <button className={styles.dotsBtn} onClick={() => setActiveMenuId(activeMenuId === msg.id ? null : msg.id)}>
+                <span className="material-icons-round">more_vert</span>
+            </button>
+            {activeMenuId === msg.id && (
+                <div className={`${styles.dropdownMenu} ${isMe ? styles.dropdownLeft : styles.dropdownRight}`}>
+                    <button onClick={() => handleAction('reply', msg)}><span className="material-icons-round">reply</span> Reply</button>
+                    <button onClick={() => handleAction('favorite', msg)}><span className="material-icons-round" style={{color: isFav ? '#fbbf24' : 'inherit'}}>{isFav ? 'star' : 'star_border'}</span> {isFav ? 'Unfavorite' : 'Favorite'}</button>
+                    {msg.text && <button onClick={() => handleAction('note', msg)}><span className="material-icons-round">note_add</span> Save to Notes</button>}
+                    <div className={styles.dropdownDivider}></div>
+                    <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}><span className="material-icons-round">delete</span> Delete</button>
+                </div>
+            )}
+        </div>
+    );
+
     return (
-        <div className={styles.appContainer}>
+        <div className={styles.pageWrapper}>
             <Head>
                 <title>Messages | Dispatch Pro</title>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
             </Head>
             
-            {/* --- SIDEBAR --- */}
-            <div className={styles.sidebar}>
-                <div className={styles.sidebarHeader}>
-                    <h2>Messages</h2>
-                    <div className={styles.sidebarHeaderIcons}>
-                        <button><span className="material-icons-round">edit</span></button>
-                        <button><span className="material-icons-round">search</span></button>
-                    </div>
-                </div>
-
-                <div className={styles.chatList}>
-                    <div className={styles.sectionLabel}>Pinned Message</div>
-                    
-                    {/* Team Chat Item */}
-                    <div 
-                        className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`}
-                        onClick={() => setActiveChat('Team')}
-                    >
-                        <div className={styles.chatAvatar} style={{ background: getGradient('Team') }}>T</div>
-                        <div className={styles.chatInfo}>
-                            <div className={styles.chatNameRow}>
-                                <h4>Team Chat</h4>
-                                <span className={styles.chatTime}>Just now</span>
-                            </div>
-                            <div className={styles.chatSnippetRow}>
-                                <div className={styles.chatSnippet}>
-                                    {typingUsers.size > 0 ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
-                                </div>
-                                {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
-                            </div>
+            {/* FLOATING CHAT WINDOW CONTAINER */}
+            <div className={styles.chatWindow}>
+                
+                {/* --- SIDEBAR --- */}
+                <div className={styles.sidebar}>
+                    <div className={styles.sidebarHeader}>
+                        <h2>Messages</h2>
+                        <div className={styles.sidebarHeaderIcons}>
+                            <button><span className="material-icons-round">edit</span></button>
+                            <button><span className="material-icons-round">search</span></button>
                         </div>
                     </div>
 
-                    <div className={styles.sectionLabel} style={{ marginTop: '20px' }}>All Message</div>
-                    
-                    {/* Direct Messages List */}
-                    {otherUsers.map(user => (
+                    <div className={styles.chatList}>
+                        <div className={styles.sectionLabel}>Pinned Message</div>
+                        
                         <div 
-                            key={user}
-                            className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`}
-                            onClick={() => setActiveChat(user)}
+                            className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`}
+                            onClick={() => setActiveChat('Team')}
                         >
-                            <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>
-                                {getInitials(user)}
-                                <div className={styles.onlineIndicator}></div>
-                            </div>
+                            <div className={styles.chatAvatar} style={{ background: getGradient('Team') }}>T</div>
                             <div className={styles.chatInfo}>
                                 <div className={styles.chatNameRow}>
-                                    <h4>{user}</h4>
-                                    <span className={styles.chatTime}>Online</span>
+                                    <h4>Team Chat</h4>
+                                    <span className={styles.chatTime}>Just now</span>
                                 </div>
                                 <div className={styles.chatSnippetRow}>
                                     <div className={styles.chatSnippet}>
-                                        {typingUsers.has(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                        {typingUsers.size > 0 ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
                                     </div>
-                                    {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
+                                    {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
                                 </div>
                             </div>
                         </div>
-                    ))}
+
+                        <div className={styles.sectionLabel} style={{ marginTop: '20px' }}>All Message</div>
+                        
+                        {otherUsers.map(user => (
+                            <div 
+                                key={user}
+                                className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`}
+                                onClick={() => setActiveChat(user)}
+                            >
+                                <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>
+                                    {getInitials(user)}
+                                    <div className={styles.onlineIndicator}></div>
+                                </div>
+                                <div className={styles.chatInfo}>
+                                    <div className={styles.chatNameRow}>
+                                        <h4>{user}</h4>
+                                        <span className={styles.chatTime}>Online</span>
+                                    </div>
+                                    <div className={styles.chatSnippetRow}>
+                                        <div className={styles.chatSnippet}>
+                                            {typingUsers.has(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                        </div>
+                                        {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                        
+                        {otherUsers.length === 0 && (
+                            <div className={styles.noUsers}>No other users online</div>
+                        )}
+                    </div>
+                </div>
+
+                {/* --- MAIN CHAT AREA --- */}
+                <div className={styles.mainChat}>
                     
-                    {otherUsers.length === 0 && (
-                        <div className={styles.noUsers}>No other users online</div>
-                    )}
-                </div>
-            </div>
-
-            {/* --- MAIN CHAT AREA --- */}
-            <div className={styles.mainChat}>
-                
-                <div className={styles.chatTopBar}>
-                    <div className={styles.topBarLeft}>
-                        <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>
-                            {activeChat === 'Team' ? 'T' : getInitials(activeChat)}
-                        </div>
-                        <div>
-                            <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
-                            <p className={styles.topBarStatus}>
-                                {typingUsers.size > 0 && activeChat === 'Team' 
-                                    ? `${Array.from(typingUsers).join(', ')} typing...` 
-                                    : typingUsers.has(activeChat) 
-                                        ? "Typing..." 
-                                        : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}
-                            </p>
-                        </div>
-                    </div>
-                    <div className={styles.topBarRight}>
-                        {activeChat === 'Team' && (
-                            <div className={styles.memberAvatars}>
-                                {otherUsers.slice(0, 3).map((u, i) => (
-                                    <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>
-                                ))}
-                                {otherUsers.length > 3 && <div className={styles.miniAvatarCount}>+{otherUsers.length - 3}</div>}
+                    <div className={styles.chatTopBar}>
+                        <div className={styles.topBarLeft}>
+                            <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>
+                                {activeChat === 'Team' ? 'T' : getInitials(activeChat)}
                             </div>
-                        )}
-                        <button className={styles.iconBtn}><span className="material-icons-round">videocam</span></button>
-                        <button className={styles.iconBtn}><span className="material-icons-round">call</span></button>
-                        <button className={styles.iconBtn}><span className="material-icons-round">more_horiz</span></button>
-                    </div>
-                </div>
-
-                <div className={styles.messagesArea}>
-                    <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
-
-                    {displayMessages.length === 0 ? (
-                        <div className={styles.emptyState}>Start a secure conversation with {activeChat}</div>
-                    ) : (
-                        displayMessages.map((msg, index) => {
-                            const isMe = msg.username === username;
-                            const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username;
-
-                            return (
-                                <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
-                                    
-                                    {!isMe && !isConsecutive && (
-                                        <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>
-                                            {getInitials(msg.username)}
-                                        </div>
-                                    )}
-                                    {!isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
-
-                                    <div className={styles.messageContent}>
-                                        {!isMe && !isConsecutive && (
-                                            <span className={styles.senderName}>{msg.username} <span className={styles.msgTime}>{msg.timestamp}</span></span>
-                                        )}
-                                        {isMe && !isConsecutive && (
-                                            <span className={styles.senderNameMe}><span className={styles.msgTime}>{msg.timestamp}</span> You</span>
-                                        )}
-
-                                        <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble}`}>
-                                            {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />}
-                                            {msg.text && <span>{msg.text}</span>}
-                                        </div>
-                                    </div>
-                                    
-                                    {isMe && !isConsecutive && (
-                                        <div className={styles.msgAvatar} style={{ background: '#0f172a' }}>
-                                            {getInitials(username)}
-                                        </div>
-                                    )}
-                                    {isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
+                            <div>
+                                <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
+                                <p className={styles.topBarStatus}>
+                                    {typingUsers.size > 0 && activeChat === 'Team' 
+                                        ? `${Array.from(typingUsers).join(', ')} typing...` 
+                                        : typingUsers.has(activeChat) 
+                                            ? "Typing..." 
+                                            : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}
+                                </p>
+                            </div>
+                        </div>
+                        <div className={styles.topBarRight}>
+                            {activeChat === 'Team' && (
+                                <div className={styles.memberAvatars}>
+                                    {otherUsers.slice(0, 3).map((u, i) => (
+                                        <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>
+                                    ))}
+                                    {otherUsers.length > 3 && <div className={styles.miniAvatarCount}>+{otherUsers.length - 3}</div>}
                                 </div>
-                            );
-                        })
-                    )}
-                    <div ref={messagesEndRef} />
-                </div>
-
-                {/* --- INPUT AREA --- */}
-                <div className={styles.inputAreaWrapper}>
-                    <form className={styles.inputForm} onSubmit={sendMessage}>
-                        <button type="button" className={styles.iconBtnText}><span className="material-icons-round">mic</span></button>
-                        
-                        <input 
-                            id="chatInput" ref={inputRef} type="text" 
-                            placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
-                            value={inputText}
-                            onChange={handleInputChange}
-                            className={styles.textInput} autoComplete="off"
-                        />
-                        
-                        <div className={styles.inputRightActions}>
-                            <button type="button" className={styles.iconBtnText} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">image</span></button>
-                            <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
-                            
-                            <button type="button" className={styles.iconBtnText} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
-                                <span className="material-icons-round">sentiment_satisfied</span>
+                            )}
+                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History">
+                                <span className="material-icons-round">delete_sweep</span>
                             </button>
-                            
-                            <button type="submit" disabled={!inputText.trim() && !selectedImage} className={styles.iconBtnTextActive}>
-                                <span className="material-icons-round">near_me</span>
-                            </button>
-                            <button type="button" className={styles.iconBtnText}><span className="material-icons-round">location_on</span></button>
                         </div>
+                    </div>
 
-                        {showEmojiPicker && (
-                            <div className={styles.emojiPickerContainer}>
-                                <EmojiPicker onEmojiClick={(e) => { setInputText(p => p + e.emoji); }} theme="light" />
+                    <div className={styles.messagesArea}>
+                        <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
+
+                        {displayMessages.length === 0 ? (
+                            <div className={styles.emptyState}>Start a secure conversation with {activeChat}</div>
+                        ) : (
+                            displayMessages.map((msg, index) => {
+                                const isMe = msg.username === username;
+                                const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
+                                const isFav = favorites.includes(msg.id);
+                                const msgReactionsMap = globalReactions[msg.id] || {};
+                                const finalReactions = Object.values(msgReactionsMap);
+
+                                return (
+                                    <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
+                                        
+                                        {isMe && renderOptions(msg, isMe, isFav)}
+
+                                        {!isMe && !isConsecutive && (
+                                            <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>
+                                                {getInitials(msg.username)}
+                                            </div>
+                                        )}
+                                        {!isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
+
+                                        <div className={styles.messageContent}>
+                                            {!isMe && !isConsecutive && (
+                                                <span className={styles.senderName}>{msg.username} <span className={styles.msgTime}>{msg.timestamp}</span></span>
+                                            )}
+                                            {isMe && !isConsecutive && (
+                                                <span className={styles.senderNameMe}><span className={styles.msgTime}>{msg.timestamp}</span> You</span>
+                                            )}
+
+                                            <div className={styles.bubbleWrapper}>
+                                                <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
+                                                    {ANIMATED_EMOJIS.map(item => {
+                                                        const hasReacted = msgReactionsMap[item.name]?.users.includes(username);
+                                                        return (
+                                                            <motion.button 
+                                                                key={item.name} className={`${styles.reactionBtn} ${hasReacted ? styles.reactionBtnActive : ''}`}
+                                                                whileHover={{ scale: 1.3 }}
+                                                                onClick={() => sendReaction(msg.id, item, username, hasReacted)}
+                                                                type="button"
+                                                            >
+                                                                <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
+                                                            </motion.button>
+                                                        )
+                                                    })}
+                                                </div>
+
+                                                <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
+                                                    {msg.replyTo && (
+                                                        <div className={styles.quoteBlock}>
+                                                            <span className={styles.quoteAuthor}>{msg.replyTo.username}</span>
+                                                            <p>{msg.replyTo.text}</p>
+                                                        </div>
+                                                    )}
+                                                    {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />}
+                                                    {msg.text && <span>{renderMessageText(msg.text)}</span>}
+                                                </div>
+
+                                                {finalReactions.length > 0 && (
+                                                    <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
+                                                        {finalReactions.map((r, i) => {
+                                                            const iHaveReacted = r.users.includes(username);
+                                                            const tooltipText = r.users.join(', ');
+                                                            return (
+                                                                <button 
+                                                                    key={i} type="button" 
+                                                                    className={`${styles.reactionBadge} ${styles.tooltip} ${iHaveReacted ? styles.reactionBadgeActive : ''}`} 
+                                                                    data-tooltip={tooltipText}
+                                                                    onClick={() => sendReaction(msg.id, r.emoji, username, iHaveReacted)}
+                                                                >
+                                                                    <img src={r.emoji.url} alt={r.emoji.name} className={styles.animatedEmojiBadge} />
+                                                                    {r.users.length > 1 && <span className={styles.reactionCount}>{r.users.length}</span>}
+                                                                </button>
+                                                            )
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        
+                                        {!isMe && renderOptions(msg, isMe, isFav)}
+
+                                    </div>
+                                );
+                            })
+                        )}
+
+                        {typingUsers.size > 0 && (
+                            <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
+                                <div className={styles.msgAvatar} style={{ background: '#cbd5e1' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
+                                <div className={styles.messageContent}>
+                                    <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
+                                        <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
+                                    </div>
+                                </div>
                             </div>
                         )}
-                    </form>
+                        <div ref={messagesEndRef} />
+                    </div>
+
+                    {/* --- INPUT AREA --- */}
+                    <div className={styles.inputAreaWrapper}>
+                        
+                        <AnimatePresence>
+                            {mentionQuery !== null && (
+                                <motion.div 
+                                    className={styles.mentionPopup}
+                                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
+                                >
+                                    {onlineUsers
+                                        .map(u => (typeof u === 'string' ? u : (u.username || u.name)))
+                                        .filter(Boolean)
+                                        .filter(u => u.toLowerCase().includes(mentionQuery))
+                                        .map((user, i) => (
+                                            <button key={i} type="button" className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
+                                                <div className={styles.avatarSmall} style={{ background: getGradient(user) }}>{getInitials(user)}</div>
+                                                <span>{user}</span>
+                                            </button>
+                                        ))
+                                    }
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        {(imagePreviewUrl || replyingTo) && (
+                            <div className={styles.draftZone}>
+                                {replyingTo && (
+                                    <div className={styles.replyingToBar}>
+                                        <div><span className="material-icons-round">reply</span> Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}</div>
+                                        <button onClick={() => setReplyingTo(null)} type="button"><span className="material-icons-round">close</span></button>
+                                    </div>
+                                )}
+                                {imagePreviewUrl && (
+                                    <div className={styles.imagePreviewContainer}>
+                                        <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
+                                        <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button"><span className="material-icons-round">close</span></button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <form className={styles.inputForm} onSubmit={sendMessage}>
+                            <input 
+                                id="chatInput" ref={inputRef} type="text" 
+                                placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
+                                value={inputText}
+                                onChange={handleInputChange}
+                                className={styles.textInput} autoComplete="off"
+                            />
+                            
+                            <div className={styles.inputRightActions}>
+                                <button type="button" className={styles.iconBtnText} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">image</span></button>
+                                <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
+                                
+                                <div className={styles.emojiWrapper} ref={emojiPickerRef}>
+                                    <button type="button" className={`${styles.iconBtnText} ${showEmojiPicker ? styles.iconBtnTextActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
+                                        <span className="material-icons-round">sentiment_satisfied</span>
+                                    </button>
+                                    {showEmojiPicker && (
+                                        <div className={styles.emojiPickerContainer}>
+                                            <EmojiPicker onEmojiClick={(e) => { setInputText(p => p + e.emoji); inputRef.current?.focus(); }} theme="light" />
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.iconBtnTextActive}>
+                                    <span className="material-icons-round">near_me</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
