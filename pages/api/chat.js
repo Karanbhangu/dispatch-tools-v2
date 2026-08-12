@@ -11,7 +11,9 @@ const pusher = new Pusher({
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).end();
-    const { action, username, text, imageUrl, replyTo, messageId, emoji, isRemoving } = req.body;
+    
+    // We now extract "recipient" from the incoming request
+    const { action, username, text, imageUrl, replyTo, messageId, emoji, isRemoving, recipient } = req.body;
 
     try {
         if (action === 'reaction') {
@@ -22,12 +24,14 @@ export default async function handler(req, res) {
         }
 
         const isUrgent = text && text.toLowerCase().includes('@urgent');
+        
         await pusher.trigger('presence-dispatch-tunnel', 'new-message', {
             id: Date.now(),
             username: username || "Unknown Dispatcher",
             text: text || "",
             imageUrl: imageUrl || null,
             replyTo: replyTo || null, 
+            recipient: recipient || null, // Broadcast the intended recipient
             isUrgent: isUrgent,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
