@@ -250,3 +250,65 @@
 .sliderBackground.batchActive .sliderThumb { transform: translateX(87px); }
 .sliderBackground:not(.batchActive) .sliderLabel:first-child { color: var(--primary); }
 .sliderBackground.batchActive .sliderLabel:last-child { color: var(--primary); }
+
+/* --- CUSTOM WARNING MODAL --- */
+.warningModal {
+    background: var(--card-bg);
+    padding: 32px;
+    border-radius: 24px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: var(--shadow-float);
+    border: 1px solid var(--border-hard);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Inter', sans-serif;
+}
+
+.warningIconWrapper {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(239, 68, 68, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.warningIconWrapper .material-icons-round {
+    font-size: 32px;
+    color: var(--danger, #ef4444);
+}
+
+.warningModal h2 {
+    margin: 0 0 12px 0;
+    font-size: 1.4rem;
+    color: var(--text-main);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.warningModal p {
+    color: var(--text-muted);
+    margin: 0 0 24px 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.btnDangerSolid {
+    background: var(--danger, #ef4444);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+}
+
+.btnDangerSolid:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(239, 68, 68, 0.4);
+    background: #dc2626; /* slightly darker shade on hover */
+}
