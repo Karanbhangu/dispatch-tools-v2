@@ -21,6 +21,8 @@ export default async function handler(req, res) {
             ? `3. You MUST extract the FULL exact address for both pickup (fromLocation) and drops (address), including Facility/Warehouse Name \n Full Street Address \n City, State, Zip.
                4. You MUST ALSO extract ALL possible pickup numbers, PO numbers, order numbers, and reference numbers associated with the pickup, combining them into a comma-separated string in the "brokerLoad" field.`
             : `3. You MUST extract ONLY the City, State (e.g. "Chicago, IL) for pickup (fromLocation) and drops (address). Ignore warehouse names and street numbers.`;
+
+        const tempRule = includeFullAddress ? `AS PER BOL` : `XXF`
         
         const prompt = `
         You are an enterprise logistics AI. 
@@ -30,7 +32,7 @@ export default async function handler(req, res) {
         Your job is to parse EACH document individually and return a single JSON array of objects.
 
         RULES:
-        1. Extract Broker Name, Broker Load #, Rate (include $), Origin (City, ST), Destinations (City, ST), Dates (MM/DD/YYYY), Times (12-hour AM/PM), and Temperature (or DRY). If broker name has any fillers like "Logistics", "Logistics LLC", "LLC" dont use that.
+        1. Extract Broker Name, Broker Load #, Rate (include $), Origin (City, ST), Destinations (City, ST), Dates (MM/DD/YYYY), Times (12-hour AM/PM), and Temperature (or DRY), If reefer load and no temperature mentioned write . If broker name has any fillers like "Logistics", "Logistics LLC", "LLC" dont use that.
         2. You MUST include the "fileName" in each object exactly as it appears in the delimiter.
         ${addressRule}
     
