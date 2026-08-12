@@ -7,26 +7,26 @@ import styles from '../styles/Navbar.module.css';
 
 // Added unique vibrant colors to every single Nav Item
 const NAV_ITEMS = [
-    { path: '/', label: 'Home', icon: 'home', color: '#007aff' }, // Blue
-    { path: '/load', label: 'Load', icon: 'add_box', color: '#10b981' }, // Green
-    { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#f59e0b' }, // Orange
-    { path: '/delivery', label: 'Delivery', icon: 'route', color: '#8b5cf6' }, // Purple
+    { path: '/', label: 'Home', icon: 'home', color: '#007aff' }, 
+    { path: '/load', label: 'Load', icon: 'add_box', color: '#10b981' }, 
+    { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#f59e0b' }, 
+    { path: '/delivery', label: 'Delivery', icon: 'route', color: '#8b5cf6' }, 
     { 
         path: '/notes', 
         label: 'Notes & Sign', 
-        icon: 'edit_document',
-        color: '#ec4899', // Pink
+        icon: 'edit', // Clean pencil icon
+        color: '#ec4899', 
         subItems: [
             { path: '/notes', label: 'Secure Notes', icon: 'edit_note', color: '#ec4899' },
             { path: '/signature', label: 'Signatures', icon: 'draw', color: '#f59e0b' }
         ]
     },
-    { path: '/chat', label: 'Chat', icon: 'forum', color: '#06b6d4' }, // Cyan
+    { path: '/chat', label: 'Chat', icon: 'forum', color: '#06b6d4' }, 
     { 
         path: '/pdf', 
         label: 'PDF Suite', 
         icon: 'picture_as_pdf',
-        color: '#ef4444', // Red
+        color: '#ef4444', 
         subItems: [
             { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
             { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
@@ -134,9 +134,8 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             const hasDropdown = !!item.subItems;
 
                             return (
-                                /* THE FIX: Added 'layout' prop here so the container animates fluidly without leaving gaps */
-                                <motion.div 
-                                    layout
+                                /* THE FIX: Using a standard div here prevents the "ghost gap" layout bug */
+                                <div 
                                     key={item.path} 
                                     className={styles.navItemContainer}
                                     onMouseEnter={() => {
@@ -150,6 +149,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                 >
                                     <Link href={item.path} passHref legacyBehavior>
                                         <motion.a
+                                            layout /* Layout animation strictly kept on the active button */
                                             className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
                                             whileTap={{ scale: 0.92 }}
                                         >
@@ -214,7 +214,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             )}
                                         </AnimatePresence>
                                     )}
-                                </motion.div>
+                                </div>
                             );
                         })}
                     </div>
