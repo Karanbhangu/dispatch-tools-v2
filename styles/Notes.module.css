@@ -3,26 +3,29 @@
 .appLayout {
     display: flex;
     height: 100vh;
-    background-color: #f8fafc; /* Strict off-white for the main app */
+    background-color: transparent; 
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding-top: 60px; 
+    padding-top: 80px; /* Accounts for global navbar */
 }
 
 /* ======== SIDEBAR ======== */
 .sidebar {
     width: 100px;
+    height: calc(100vh - 80px); /* Fits perfectly below nav */
     border-right: 1px solid #e2e8f0;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding-top: 30px;
-    background: #ffffff; /* Solid white */
+    background: #ffffff; /* Explicitly solid white sidebar */
     z-index: 20;
+    position: fixed;
+    left: 0;
 }
 
 .sidebarBrand {
     font-weight: 800;
-    font-size: 1rem;
+    font-size: 1.1rem;
     color: #0f172a;
     margin-bottom: 50px;
     letter-spacing: -0.5px;
@@ -47,7 +50,6 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     z-index: 10;
 }
 
@@ -55,13 +57,13 @@
     font-size: 24px;
 }
 
-/* Staggered Dropping Palette */
+/* Cascading Color Drops */
 .colorPalette {
     position: absolute;
     top: 56px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     pointer-events: none;
 }
 
@@ -71,12 +73,12 @@
     border-radius: 50%;
     border: none;
     cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     margin: 0 auto;
     opacity: 0;
     transform: translateY(-20px) scale(0.5);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    transition-delay: calc(var(--i) * 0.05s); /* Dynamic staggered drop */
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    transition-delay: calc(var(--i) * 0.08s); /* Distinct dropping effect */
 }
 
 .addMenuWrapper:hover .colorDot {
@@ -87,12 +89,13 @@
 
 .colorDot:hover {
     transform: scale(1.3) !important;
-    transition-delay: 0s; /* Override delay instantly on hover */
+    transition-delay: 0s; 
 }
 
 /* ======== MAIN CONTENT ======== */
 .mainContent {
     flex: 1;
+    margin-left: 100px; /* Offset for fixed sidebar */
     padding: 30px 60px;
     overflow-y: auto;
     background: transparent;
@@ -100,13 +103,13 @@
 
 .header {
     margin-bottom: 40px;
-    margin-top: 20px;
 }
 
-.headerBottom {
+.headerContainer {
     display: flex;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
+    max-width: 1400px;
 }
 
 .pageTitle {
@@ -135,133 +138,114 @@
     display: flex;
     flex-wrap: wrap;
     gap: 30px;
-    align-items: flex-start; /* Ensures cards only push their own height */
+    align-items: flex-start; /* Stops boxes from stretching to match row height */
+    max-width: 1400px;
     padding-bottom: 60px;
 }
 
 .noteCard {
-    width: 320px;
-    flex-grow: 1;
-    max-width: 420px;
-    border-radius: 20px;
-    padding: 20px 24px;
+    width: 280px; /* Perfect square base */
+    border-radius: 24px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     color: #0f172a;
-    transition: box-shadow 0.2s ease-out; /* Removed spring transform entirely */
-    overflow: hidden;
+    position: relative;
 }
 
-/* Strict height boundaries */
+/* Strict height logic */
 .isCollapsed {
-    height: 320px;
+    height: 280px;
 }
 .isExpanded {
     height: auto;
-    min-height: 320px;
+    min-height: 280px;
 }
 
-.noteCard:hover {
-    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-}
-
-/* ======== ACTION BAR ======== */
-.cardTopBar {
+/* Unified Action Pill (Top Right) */
+.cardActionPill {
+    position: absolute;
+    top: 16px;
+    right: 16px;
     display: flex;
-    justify-content: flex-end; /* Always pushes actions to the right */
-    margin-bottom: 12px;
+    background: rgba(0, 0, 0, 0.06); /* Beautiful integrated background */
+    border-radius: 999px;
+    padding: 4px;
+    gap: 2px;
+    z-index: 5;
 }
 
-.cardActions {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.cardActions button {
-    background: rgba(255,255,255,0.4);
+.cardActionPill button {
+    background: transparent;
     border: none;
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(15, 23, 42, 0.6);
+    color: rgba(0,0,0,0.6);
     cursor: pointer;
     transition: 0.2s ease;
 }
-.cardActions button:hover { background: #ffffff; color: #0f172a; }
-.cardActions button .material-icons-round { font-size: 15px; }
+.cardActionPill button:hover { background: #ffffff; color: #000000; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.cardActionPill button .material-icons-round { font-size: 15px; }
 
 .hiddenIndicator {
     display: flex; align-items: center; justify-content: center;
-    color: rgba(15, 23, 42, 0.5); margin-right: 4px;
+    color: rgba(0,0,0,0.5); padding-left: 8px; padding-right: 4px;
 }
 .hiddenIndicator .material-icons-round { font-size: 16px; }
 
 /* ======== NOTE CONTENT ======== */
 .noteContentWrapper {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    margin-bottom: 20px;
-    overflow: hidden; 
+    margin-top: 36px; /* Clears the top action pill */
+    margin-bottom: 50px; /* Clears the bottom buttons */
 }
 
-/* Overflow wraps everything */
 .noteText {
-    font-size: 1.05rem;
-    line-height: 1.6;
-    font-weight: 500;
+    font-size: 1.15rem;
+    line-height: 1.5;
+    font-weight: 600; /* Bolder, punchier font like video */
+    color: rgba(0,0,0,0.85);
+    letter-spacing: -0.3px;
     margin: 0;
     white-space: pre-wrap;
-    overflow-wrap: anywhere; 
+    overflow-wrap: anywhere; /* Hard break on long URLs */
     word-break: break-word;
-    color: #1e293b;
-    width: 100%;
 }
 
 .textCollapsed {
     display: -webkit-box;
-    -webkit-line-clamp: 6; 
+    -webkit-line-clamp: 5; 
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+.textExpanded { display: block; }
 
-.textExpanded {
-    display: block;
-}
-
+/* Bottom Elements (Absolute positioned for perfect anchoring) */
 .expandBtn {
-    margin-top: 12px;
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
     background: rgba(0,0,0,0.08);
     border: none;
-    color: #0f172a;
+    color: rgba(0,0,0,0.8);
     font-weight: 700;
     font-size: 0.8rem;
-    padding: 6px 14px;
+    padding: 8px 16px;
     border-radius: 999px;
     cursor: pointer;
     transition: background 0.2s;
 }
-.expandBtn:hover {
-    background: rgba(0,0,0,0.15);
-}
-
-/* ======== FOOTER ======== */
-.cardFooter {
-    display: flex;
-    justify-content: flex-end; /* Edit button to the right */
-    align-items: flex-end;
-    margin-top: auto;
-}
+.expandBtn:hover { background: rgba(0,0,0,0.15); }
 
 .editFab {
-    width: 44px;
-    height: 44px;
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     background: #0f172a;
     color: #ffffff;
@@ -273,9 +257,9 @@
     transition: transform 0.2s ease-out;
 }
 .editFab .material-icons-round { font-size: 20px; }
-.editFab:hover { transform: scale(1.1); }
+.noteCard:hover .editFab { transform: scale(1.05); }
 
-/* ======== COMPOSE MODAL ======== */
+/* ======== COMPOSE/EDIT MODAL ======== */
 .modalOverlay {
     position: fixed;
     inset: 0;
@@ -308,29 +292,33 @@
 
 .modalLabel {
     font-size: 0.9rem;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: rgba(15, 23, 42, 0.6);
+    color: rgba(0,0,0,0.6);
 }
 
 .inlineColorPicker {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
+    background: rgba(255,255,255,0.3);
+    padding: 6px;
+    border-radius: 999px;
 }
 
 .miniColorDot {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     border: 2px solid transparent;
     cursor: pointer;
     padding: 0;
     transition: transform 0.2s ease-out;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 .miniColorDot:hover { transform: scale(1.2); }
-.activeColor { border-color: rgba(0,0,0,0.4); transform: scale(1.1); }
+.activeColor { border-color: rgba(0,0,0,0.6); transform: scale(1.1); }
 
 .composeTextarea {
     flex: 1;
@@ -339,13 +327,13 @@
     border: none;
     outline: none;
     resize: none;
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-family: inherit;
-    font-weight: 500;
-    color: #0f172a;
-    line-height: 1.6;
+    font-weight: 600;
+    color: rgba(0,0,0,0.85);
+    line-height: 1.5;
 }
-.composeTextarea::placeholder { color: rgba(15, 23, 42, 0.4); }
+.composeTextarea::placeholder { color: rgba(0,0,0,0.3); }
 
 .composeActions {
     display: flex;
@@ -359,11 +347,11 @@
     border: none;
     font-weight: 700;
     font-size: 1rem;
-    color: rgba(15, 23, 42, 0.6);
+    color: rgba(0,0,0,0.6);
     cursor: pointer;
     padding: 10px 20px;
 }
-.btnCancel:hover { color: #0f172a; }
+.btnCancel:hover { color: #000000; }
 
 .btnSave {
     background: #0f172a;
@@ -374,18 +362,16 @@
     padding: 10px 24px;
     border-radius: 999px;
     cursor: pointer;
-    transition: transform 0.2s ease-out;
+    transition: 0.2s ease-out;
 }
 .btnSave:hover { transform: scale(1.05); }
 
 @media (max-width: 768px) {
-    .appLayout { flex-direction: column; }
-    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; flex-direction: row; justify-content: space-between; padding: 16px 24px; height: auto; }
+    .sidebar { width: 100%; position: relative; height: auto; border-right: none; border-bottom: 1px solid #e2e8f0; flex-direction: row; justify-content: space-between; padding: 16px 24px; }
     .sidebarBrand { margin: 0; }
     .addMenuWrapper { padding: 0; }
     .colorPalette { top: 0; right: 60px; flex-direction: row; transform: translateX(10px); }
-    .addMenuWrapper:hover .colorPalette { transform: translateX(0); }
-    .mainContent { padding: 24px; }
+    .mainContent { margin-left: 0; padding: 24px; }
     .pageTitle { font-size: 2.5rem; }
     .notesGrid { justify-content: center; }
 }
