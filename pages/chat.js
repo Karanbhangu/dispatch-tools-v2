@@ -22,10 +22,10 @@ const getInitials = (name) => {
 
 const getGradient = (name) => {
     const colors = [
-        'linear-gradient(135deg, #f97316 0%, #fb923c 100%)', // Orange (like Odama)
-        'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)', // Blue
-        'linear-gradient(135deg, #10b981 0%, #34d399 100%)', // Green
-        'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)', // Purple
+        'linear-gradient(135deg, #f97316 0%, #fb923c 100%)', 
+        'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)', 
+        'linear-gradient(135deg, #10b981 0%, #34d399 100%)', 
+        'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)', 
     ];
     let hash = 0;
     for (let i = 0; i < (name || "").length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -39,7 +39,7 @@ export default function Chat() {
         globalReactions, sendReaction 
     } = useContext(ChatContext);
     
-    const [activeChat, setActiveChat] = useState('Team'); // 'Team' or username
+    const [activeChat, setActiveChat] = useState('Team');
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -48,19 +48,41 @@ export default function Chat() {
     const [replyingTo, setReplyingTo] = useState(null);
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
-
-    const [retention, setRetention] = useState('refresh');
+    
     const [mentionQuery, setMentionQuery] = useState(null);
+    const [unreadMap, setUnreadMap] = useState({}); // Tracks unread msgs per channel/user
 
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
     const fileInputRef = useRef(null);
     const typingTimeoutRef = useRef(null);
     const inputRef = useRef(null);
+    const activeChatRef = useRef(activeChat);
 
+    // Keep active chat ref synced for the unread listener
     useEffect(() => {
+        activeChatRef.current = activeChat;
+        // Clear unreads for the chat we just opened
+        setUnreadMap(prev => ({ ...prev, [activeChat]: 0 }));
         inputRef.current?.focus();
     }, [activeChat]);
+
+    // Unread Badge Listener
+    useEffect(() => {
+        if (messages.length === 0) return;
+        const lastMsg = messages[messages.length - 1];
+        
+        if (lastMsg.username === username) return; // Don't flag our own messages
+
+        const chatOrigin = lastMsg.recipient ? lastMsg.username : 'Team';
+
+        if (activeChatRef.current !== chatOrigin) {
+            setUnreadMap(prev => ({
+                ...prev,
+                [chatOrigin]: (prev[chatOrigin] || 0) + 1
+            }));
+        }
+    }, [messages, username]);
 
     useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
     useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers, globalReactions]);
@@ -121,6 +143,8 @@ export default function Chat() {
         const textToSend = inputText;
         const imageToSend = selectedImage;
         const replyData = replyingTo;
+        
+        // Route message to individual if not in Team chat
         const targetRecipient = activeChat === 'Team' ? null : activeChat;
         
         setInputText(""); 
@@ -129,7 +153,6 @@ export default function Chat() {
 
         let uploadedUrl = null;
         if (imageToSend) {
-            // Simplified for layout focus. In production, re-enable your ImgBB upload.
             uploadedUrl = URL.createObjectURL(imageToSend); 
         }
 
@@ -143,7 +166,7 @@ export default function Chat() {
                     text: textToSend, 
                     imageUrl: uploadedUrl, 
                     replyTo: replyData,
-                    recipient: targetRecipient 
+                    recipient: targetRecipient // Includes routing property
                 })
             });
         } catch (error) {}
@@ -152,12 +175,13 @@ export default function Chat() {
         setTimeout(() => inputRef.current?.focus(), 20);
     };
 
-    // Filter active messages based on the selected chat
+    // Filter UI to only display messages for the currently selected chat room
     const displayMessages = messages.filter(msg => {
-        if (activeChat === 'Team') return !msg.recipient;
+        if (activeChat === 'Team') return !msg.recipient; // Show global team messages
         return msg.recipient === activeChat || (msg.username === activeChat && msg.recipient === username);
     });
 
+    // Generate online user list (excluding ourselves)
     const otherUsers = Array.from(new Set(onlineUsers.map(u => typeof u === 'string' ? u : (u.username || u.name))))
                              .filter(u => u && u !== username);
 
@@ -191,8 +215,11 @@ export default function Chat() {
                                 <h4>Team Chat</h4>
                                 <span className={styles.chatTime}>Just now</span>
                             </div>
-                            <div className={styles.chatSnippet}>
-                                {typingUsers.size > 0 ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
+                            <div className={styles.chatSnippetRow}>
+                                <div className={styles.chatSnippet}>
+                                    {typingUsers.size > 0 ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
+                                </div>
+                                {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
                             </div>
                         </div>
                     </div>
@@ -215,8 +242,11 @@ export default function Chat() {
                                     <h4>{user}</h4>
                                     <span className={styles.chatTime}>Online</span>
                                 </div>
-                                <div className={styles.chatSnippet}>
-                                    {typingUsers.has(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                <div className={styles.chatSnippetRow}>
+                                    <div className={styles.chatSnippet}>
+                                        {typingUsers.has(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                    </div>
+                                    {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
                                 </div>
                             </div>
                         </div>
@@ -251,7 +281,7 @@ export default function Chat() {
                         {activeChat === 'Team' && (
                             <div className={styles.memberAvatars}>
                                 {otherUsers.slice(0, 3).map((u, i) => (
-                                    <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }}>{getInitials(u)}</div>
+                                    <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>
                                 ))}
                                 {otherUsers.length > 3 && <div className={styles.miniAvatarCount}>+{otherUsers.length - 3}</div>}
                             </div>
@@ -266,7 +296,7 @@ export default function Chat() {
                     <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
 
                     {displayMessages.length === 0 ? (
-                        <div className={styles.emptyState}>Start a conversation with {activeChat}</div>
+                        <div className={styles.emptyState}>Start a secure conversation with {activeChat}</div>
                     ) : (
                         displayMessages.map((msg, index) => {
                             const isMe = msg.username === username;
@@ -297,7 +327,7 @@ export default function Chat() {
                                     </div>
                                     
                                     {isMe && !isConsecutive && (
-                                        <div className={styles.msgAvatar} style={{ background: '#000' }}>
+                                        <div className={styles.msgAvatar} style={{ background: '#0f172a' }}>
                                             {getInitials(username)}
                                         </div>
                                     )}
@@ -316,7 +346,7 @@ export default function Chat() {
                         
                         <input 
                             id="chatInput" ref={inputRef} type="text" 
-                            placeholder="Type a message" 
+                            placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
                             value={inputText}
                             onChange={handleInputChange}
                             className={styles.textInput} autoComplete="off"
