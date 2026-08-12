@@ -11,17 +11,13 @@ export function ChatProvider({ children }) {
     const [unreadCount, setUnreadCount] = useState(0);
     const [username, setUsername] = useState("Dispatcher");
     
-    // New features state
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [typingUsers, setTypingUsers] = useState(new Set());
-    
-    // Structure: { msgId: { 'fire': { emoji: {...}, users: ['Luke', 'John'] } } }
     const [globalReactions, setGlobalReactions] = useState({}); 
     
     const originalTitle = useRef("Dispatch Pro");
     const channelRef = useRef(null);
 
-    // Universal helper to update reaction state (used both optimistically and from Pusher)
     const handleReactionUpdate = (messageId, emoji, reactionUsername, isRemoving) => {
         setGlobalReactions(prev => {
             const msgReactions = prev[messageId] ? { ...prev[messageId] } : {};
@@ -87,6 +83,11 @@ export function ChatProvider({ children }) {
         });
 
         channel.bind('new-message', (data) => {
+            // SECURITY FILTER: If this is a DM, and I am neither the sender nor the recipient, ignore it.
+            if (data.recipient && data.recipient !== username && data.username !== username) {
+                return; 
+            }
+
             setMessages((prev) => [...prev, data].slice(-150));
             setTypingUsers(prev => {
                 const newSet = new Set(prev);
@@ -98,9 +99,7 @@ export function ChatProvider({ children }) {
             }
         });
 
-        // Reaction Event from other users
         channel.bind('new-reaction', (data) => {
-            // Ignore our own broadcasted events since we apply them optimistically
             if (data.username !== username) {
                 handleReactionUpdate(data.messageId, data.emoji, data.username, data.isRemoving);
             }
@@ -132,12 +131,8 @@ export function ChatProvider({ children }) {
         }
     };
 
-    // Public method to trigger a reaction
     const sendReaction = async (messageId, emoji, reactionUsername, isRemoving) => {
-        // 1. Optimistically update local UI instantly
         handleReactionUpdate(messageId, emoji, reactionUsername, isRemoving);
-        
-        // 2. Transmit to backend
         try {
             await fetch('/api/chat', {
                 method: 'POST',
