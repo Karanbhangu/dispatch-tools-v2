@@ -38,7 +38,6 @@ export default function NotesPage() {
             collapsed: true,
             id: crypto.randomUUID(), 
             color: COLORS[Math.floor(Math.random() * COLORS.length)],
-            date: Date.now() 
           };
         }
         return { 
@@ -47,7 +46,6 @@ export default function NotesPage() {
           collapsed: note.collapsed !== undefined ? note.collapsed : true,
           id: note.id || crypto.randomUUID(),
           color: note.color || COLORS[0],
-          date: note.date || Date.now()
         };
       });
       setNotes(standardized);
@@ -75,6 +73,7 @@ export default function NotesPage() {
     let updatedNotes = [...notes];
     if (editingIndex > -1) {
       updatedNotes[editingIndex].text = text;
+      updatedNotes[editingIndex].color = composerColor; // Updates color
       toast.success("Note updated");
     } else {
       updatedNotes.unshift({ 
@@ -83,7 +82,6 @@ export default function NotesPage() {
         collapsed: true,
         id: crypto.randomUUID(),
         color: composerColor,
-        date: Date.now()
       });
       toast.success("Note saved");
     }
@@ -101,13 +99,6 @@ export default function NotesPage() {
     setComposerColor(notes[idx].color);
     setIsComposing(true);
     setTimeout(() => noteInputRef.current?.focus(), 100);
-  };
-
-  const changeNoteColor = (idx, newColor) => {
-    let updated = [...notes];
-    updated[idx].color = newColor;
-    localStorage.setItem("m_notes", JSON.stringify(updated));
-    setNotes(updated);
   };
 
   const toggleHideNote = (idx) => {
@@ -140,11 +131,6 @@ export default function NotesPage() {
       localStorage.setItem("m_notes", JSON.stringify(updated));
   };
 
-  const formatDate = (timestamp) => {
-      const date = new Date(timestamp);
-      return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(date);
-  };
-
   const visibleNotes = notes.filter((n) => !n.hidden || isShowingHidden);
 
   return (
@@ -159,15 +145,19 @@ export default function NotesPage() {
           <div className={styles.sidebarBrand}>Docket</div>
           
           <div className={styles.addMenuWrapper}>
-            <button className={styles.fabAdd}>
+            <motion.button 
+                className={styles.fabAdd}
+                whileHover={{ rotate: 90 }}
+                whileTap={{ scale: 0.9 }}
+            >
                 <span className="material-icons-round">add</span>
-            </button>
+            </motion.button>
             <div className={styles.colorPalette}>
                 {COLORS.map((color, i) => (
                     <button 
                         key={i} 
                         className={styles.colorDot} 
-                        style={{ backgroundColor: color }}
+                        style={{ backgroundColor: color, '--i': i }} // Passes index to CSS for staggered delay
                         onClick={() => handleInitiateCompose(color)}
                         title="Create Note"
                     />
@@ -194,7 +184,7 @@ export default function NotesPage() {
             </header>
 
             {/* Strict flex container to isolate height expansions */}
-            <motion.div layout className={styles.notesGrid}>
+            <motion.div layout transition={{ duration: 0.3, ease: "easeInOut" }} className={styles.notesGrid}>
                 <AnimatePresence>
                     {visibleNotes.map((note) => {
                         const originalIndex = notes.findIndex(n => n.id === note.id);
@@ -204,25 +194,15 @@ export default function NotesPage() {
                             <motion.div
                                 layout
                                 key={note.id}
-                                initial={{ opacity: 0, scale: 0.9 }}
+                                initial={{ opacity: 0, scale: 0.95 }}
                                 animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.9 }}
-                                transition={{ duration: 0.25, ease: "easeOut" }}
+                                exit={{ opacity: 0, scale: 0.95 }}
+                                transition={{ duration: 0.25, ease: "easeOut" }} /* No springs! */
                                 className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
-                                {/* Always Visible Top Bar */}
+                                {/* Action Buttons Top Right */}
                                 <div className={styles.cardTopBar}>
-                                    <div className={styles.inlineColorPicker}>
-                                        {COLORS.map(c => (
-                                            <button 
-                                                key={c}
-                                                className={`${styles.miniColorDot} ${note.color === c ? styles.activeColor : ''}`}
-                                                style={{ backgroundColor: c }}
-                                                onClick={() => changeNoteColor(originalIndex, c)}
-                                            />
-                                        ))}
-                                    </div>
                                     <div className={styles.cardActions}>
                                         {note.hidden && <span className={styles.hiddenIndicator} title="Hidden Note"><span className="material-icons-round">visibility_off</span></span>}
                                         <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
@@ -247,7 +227,6 @@ export default function NotesPage() {
                                 </div>
                                 
                                 <div className={styles.cardFooter}>
-                                    <span className={styles.dateStamp}>{formatDate(note.date)}</span>
                                     <button className={styles.editFab} onClick={() => editNote(originalIndex)}>
                                         <span className="material-icons-round">edit</span>
                                     </button>
@@ -267,11 +246,27 @@ export default function NotesPage() {
                         className={styles.composeModal}
                         style={{ backgroundColor: composerColor }}
                         onClick={e => e.stopPropagation()}
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0, y: 15 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
+                        exit={{ opacity: 0, y: 15 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
                     >
+                        <div className={styles.modalTopBar}>
+                            <span className={styles.modalLabel}>{editingIndex > -1 ? 'Edit Note' : 'New Note'}</span>
+                            {/* Color changer only in Edit mode */}
+                            <div className={styles.inlineColorPicker}>
+                                {COLORS.map(c => (
+                                    <button 
+                                        key={c}
+                                        className={`${styles.miniColorDot} ${composerColor === c ? styles.activeColor : ''}`}
+                                        style={{ backgroundColor: c }}
+                                        onClick={() => setComposerColor(c)}
+                                        type="button"
+                                    />
+                                ))}
+                            </div>
+                        </div>
+
                         <textarea 
                             ref={noteInputRef}
                             className={styles.composeTextarea}
