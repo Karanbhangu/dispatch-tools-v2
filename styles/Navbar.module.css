@@ -149,7 +149,6 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
-/* Restored clean gray icons for dropdown items */
 .navDropdownIconWrapper {
     width: 32px;
     height: 32px;
@@ -157,16 +156,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--input-bg, #f1f5f9);
-    color: #64748b;
-}
-:global(.dark) .navDropdownIconWrapper {
-    background: rgba(255,255,255,0.1);
-    color: #94a3b8;
-}
-
-.navDropdownItem:hover .navDropdownIconWrapper {
-    color: #007aff;
 }
 
 .navDropdownLabel {
