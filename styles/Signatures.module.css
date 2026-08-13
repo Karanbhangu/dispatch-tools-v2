@@ -1,37 +1,49 @@
 /* styles/Signatures.module.css */
 
 .pageWrapper { 
-    background: #f8fafc; 
+    background-color: #fafafa;
+    /* Subtle dot mesh background for premium feel */
+    background-image: radial-gradient(#cbd5e1 1px, transparent 0);
+    background-size: 20px 20px;
     min-height: 100vh; 
-    padding: 100px 20px 80px; 
+    padding: 120px 20px 80px; 
     font-family: 'Inter', sans-serif;
 }
 
 .mainContainer { 
-    background: #ffffff; 
     max-width: 1200px; 
     margin: 0 auto; 
-    border-radius: 24px; 
-    padding: 40px; 
-    box-shadow: 0 10px 30px rgba(0,0,0,0.03); 
-    border: 1px solid #e2e8f0; 
+    position: relative;
+    z-index: 10;
 }
 
-/* --- HEADER --- */
-.header { 
+/* --- SLEEK FLOATING HEADER --- */
+.floatingHeader { 
     display: flex; 
     justify-content: space-between; 
     align-items: center; 
-    margin-bottom: 32px; 
+    margin-bottom: 40px; 
+    background: rgba(255,255,255,0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid #e2e8f0;
+    padding: 20px 30px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.03);
     flex-wrap: wrap; 
-    gap: 16px; 
+    gap: 20px; 
 }
-.header h1 { 
-    font-size: 2.2rem; 
+.sleekTitle { 
+    font-size: 1.8rem; 
     font-weight: 800; 
     letter-spacing: -0.5px; 
     color: #0f172a; 
-    margin: 0; 
+    margin: 0 0 4px 0; 
+}
+.sleekSubtitle {
+    font-size: 0.9rem;
+    color: #64748b;
+    margin: 0;
+    font-weight: 500;
 }
 .headerActions { 
     display: flex; 
@@ -40,119 +52,195 @@
     flex-wrap: wrap; 
 }
 
-/* --- BUTTONS (Matching Reference UI) --- */
-.btnPrimary, .btnSecondary, .btnDark { 
+.profileControlGroup {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    padding: 2px;
+}
+
+/* --- BUTTONS --- */
+.btnPrimarySleek { 
     display: inline-flex; 
     align-items: center; 
     justify-content: center; 
     gap: 8px; 
-    padding: 10px 24px; 
-    font-size: 0.95rem; 
-    font-weight: 700; 
+    padding: 10px 20px; 
+    font-size: 0.9rem; 
+    font-weight: 600; 
     border-radius: 999px; 
     cursor: pointer; 
     transition: 0.15s ease; 
     outline: none; 
     border: none; 
-}
-
-.btnPrimary { 
-    background: #007aff; 
+    background: #0f172a; 
     color: #ffffff; 
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
 }
-.btnPrimary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); }
+.btnPrimarySleek:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25); }
 
-.btnDark { 
-    background: #1f2937; 
-    color: #ffffff; 
-}
-.btnDark:hover { background: #111827; transform: translateY(-2px); }
-
-.btnSecondary { 
-    background: #f1f5f9; 
-    color: #0f172a; 
-    border: 1px solid #e2e8f0; 
-}
-.btnSecondary:hover { background: #e2e8f0; }
-
-.btnAiMagic { 
-    display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; 
-    border-radius: 999px; background: linear-gradient(135deg, #a855f7, #6366f1); 
-    color: white; font-weight: 700; border: none; cursor: pointer; 
-    transition: 0.2s ease; 
-}
-.btnAiMagic:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3); }
-
-.btnDanger { color: #ef4444; border-color: #fca5a5; background: transparent; }
-.btnDanger:hover { background: #ef4444; color: #ffffff; }
-
-.btnIcon { 
+.btnIconSleek { 
     background: transparent; border: none; color: #64748b; 
-    width: 32px; height: 32px; border-radius: 50%; cursor: pointer; 
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer; 
     transition: 0.15s ease; display: flex; align-items: center; justify-content: center; 
 }
-.btnIcon:hover { background: #f1f5f9; color: #0f172a; }
-
-.btnIconSmall { 
-    background: transparent; border: none; color: #94a3b8; width: 28px; height: 28px; 
-    border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
-}
-.btnIconSmall:hover { background: #fee2e2; color: #ef4444; }
-
-.textBtn { background: none; border: none; color: #007aff; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
-.textBtn:hover { text-decoration: underline; }
-
-/* --- INPUTS & SELECTS --- */
-.inputGroup { margin-bottom: 20px; text-align: left; }
-.inputGroup label { 
-    display: block; font-size: 11px; font-weight: 700; color: #64748b; 
-    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-left: 4px; 
-}
-.inputGroup label span { text-transform: none; font-weight: 500; opacity: 0.7; }
-
-.inputField, .selectField, .textArea { 
-    width: 100%; padding: 12px; border-radius: 8px; background: #ffffff; 
-    border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.95rem; outline: none; transition: 0.15s ease; 
-}
-.inputField:focus, .selectField:focus, .textArea:focus { border-color: #007aff; box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1); }
-.textArea { resize: vertical; font-family: inherit; }
+.btnIconSleek:hover { background: #e2e8f0; color: #0f172a; }
 
 .selectFieldHeader {
-    padding: 10px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 600;
-    border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a; cursor: pointer; outline: none;
+    padding: 8px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    border: none; background: transparent; color: #0f172a; cursor: pointer; outline: none;
 }
 
-.gridCols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-
-/* --- TEMPLATE CARDS --- */
-.templatesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; padding-bottom: 20px; }
-
-.templateCard { 
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; 
-    padding: 24px; display: flex; flex-direction: column; position: relative; 
+/* --- ANIMATED GLOW AI BUTTON --- */
+.glowingWrapper {
+    position: relative;
+    border-radius: 999px;
+    overflow: hidden;
+    padding: 2px;
 }
-.cardTitle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.cardTitleLeft { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; color: #0f172a; }
-
-.previewPane { 
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; 
-    padding: 16px; height: 130px; overflow: hidden; position: relative; margin-bottom: 20px; flex-grow: 1; 
+.glowBorder {
+    position: absolute;
+    inset: -50%;
+    background: conic-gradient(from 0deg, transparent 0%, transparent 40%, #a855f7 50%, #3b82f6 60%, transparent 100%);
+    animation: rotateGlow 3s linear infinite;
+    z-index: 0;
 }
+@keyframes rotateGlow {
+    100% { transform: rotate(360deg); }
+}
+.btnAiMagicLinear {
+    position: relative;
+    background: #ffffff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    z-index: 1;
+    padding: 0;
+    display: flex;
+}
+.btnInner {
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #6b21a8;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: inherit;
+    transition: background 0.2s;
+}
+.btnAiMagicLinear:hover .btnInner { background: #faf5ff; }
+
+
+/* --- MAC OS STYLE CARDS (LINEAR AESTHETIC) --- */
+.templatesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; }
+
+.macTemplateCard { 
+    background: #ffffff; 
+    border: 1px solid #e2e8f0; 
+    border-radius: 12px; 
+    display: flex; 
+    flex-direction: column; 
+    position: relative; 
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.macTemplateCard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.06);
+    border-color: #cbd5e1;
+}
+
+.macTopBar {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.macDots { display: flex; gap: 6px; width: 42px; }
+.macDotRed { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+.macDotYellow { width: 10px; height: 10px; border-radius: 50%; background: #ffbd2e; }
+.macDotGreen { width: 10px; height: 10px; border-radius: 50%; background: #27c93f; }
+
+.macTitle {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+}
+
+.macDeleteBtn {
+    background: transparent; border: none; color: #94a3b8; width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; transition: 0.2s;
+}
+.macDeleteBtn:hover { background: #fee2e2; color: #ef4444; }
+.macDeleteBtn .material-icons-round { font-size: 14px; }
+
+.macBody {
+    padding: 20px;
+    height: 160px;
+    overflow: hidden;
+    position: relative;
+    background: #ffffff;
+}
+
 .ellipsisFade { 
-    position: absolute; bottom: 0; left: 0; width: 100%; height: 50px; 
-    background: linear-gradient(to bottom, transparent, #f8fafc); 
-    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; color: #cbd5e1; font-size: 24px; letter-spacing: 4px; pointer-events: none; 
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 60px; 
+    background: linear-gradient(to bottom, transparent, #ffffff); 
+    pointer-events: none; 
 }
 
-.actionRowBottom { display: flex; gap: 10px; margin-top: auto; }
-.actionRowTop { display: flex; gap: 10px; margin-top: 24px; width: 100%; justify-content: flex-end;}
-.actionRowTop button { flex: 1; }
+/* FLOATING HOVER ACTION DOCK */
+.hoverActionDock {
+    position: absolute;
+    bottom: -60px; /* Hidden by default */
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 6px;
+    display: flex;
+    gap: 4px;
+    transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 10;
+}
+.macTemplateCard:hover .hoverActionDock {
+    bottom: 16px; /* Slides up on hover */
+}
 
-/* --- MODALS --- */
+.dockBtnPrimary {
+    background: #ffffff; color: #0f172a; border: none; border-radius: 999px;
+    padding: 6px 16px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; transition: 0.2s;
+}
+.dockBtnPrimary:hover { background: #f1f5f9; transform: scale(1.05); }
+
+.dockBtnSecondary {
+    background: transparent; color: #f8fafc; border: none; border-radius: 50%;
+    width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+}
+.dockBtnSecondary:hover { background: rgba(255,255,255,0.1); transform: scale(1.1); }
+.dockBtnSecondary .material-icons-round { font-size: 16px; }
+
+
+/* --- STANDARD MODALS & INPUTS (Kept Clean & Flat) --- */
 .modalOverlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px; }
 
 .modalCard { 
-    background: #ffffff; padding: 32px; border-radius: 20px; width: 100%; max-width: 450px; 
+    background: #ffffff; padding: 32px; border-radius: 24px; width: 100%; max-width: 450px; 
     box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; max-height: 90vh; 
 }
 .modalCardLarge { max-width: 800px; }
@@ -163,13 +251,38 @@
 .scrollableContent, .scrollableContentLarge { overflow-y: auto; padding-right: 8px; flex-grow: 1; }
 .scrollableContentLarge { max-height: 60vh; }
 
-/* Icons & Colors Grids inside Modal */
-.iconGrid { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
+.inputGroup { margin-bottom: 20px; text-align: left; }
+.inputGroup label { display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-left: 4px; }
+.inputGroup label span { text-transform: none; font-weight: 500; opacity: 0.7; }
+.inputField, .selectField, .textArea { width: 100%; padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.95rem; outline: none; transition: 0.15s ease; font-family: inherit;}
+.inputField:focus, .selectField:focus, .textArea:focus { border-color: #007aff; background: #ffffff; box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1); }
+.textArea { resize: vertical; }
+
+.gridCols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.actionRowTop { display: flex; gap: 10px; margin-top: 24px; width: 100%; justify-content: flex-end;}
+.actionRowTop button { flex: 1; }
+
+.btnPrimary, .btnSecondary, .btnDark { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; font-size: 0.95rem; font-weight: 700; border-radius: 12px; cursor: pointer; transition: 0.15s ease; outline: none; border: none; font-family: inherit;}
+.btnPrimary { background: #007aff; color: #ffffff; }
+.btnPrimary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); }
+.btnDark { background: #1f2937; color: #ffffff; }
+.btnDark:hover { background: #111827; transform: translateY(-2px); }
+.btnSecondary { background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
+.btnSecondary:hover { background: #e2e8f0; }
+.btnDanger { color: #ef4444; border-color: #fca5a5; background: transparent; }
+.btnDanger:hover { background: #ef4444; color: #ffffff; }
+.btnIcon { background: transparent; border: none; color: #64748b; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; transition: 0.15s ease; display: flex; align-items: center; justify-content: center; }
+.btnIcon:hover { background: #f1f5f9; color: #0f172a; }
+.textBtn { background: none; border: none; color: #007aff; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.textBtn:hover { text-decoration: underline; }
+
+.iconGrid { display: flex; flex-wrap: wrap; gap: 8px; background: #ffffff; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
 .iconOption { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #64748b; cursor: pointer; transition: 0.15s ease; }
-.iconOption:hover { background: #e2e8f0; color: #0f172a; }
+.iconOption:hover { background: #f1f5f9; color: #0f172a; }
 .iconOptionActive { color: white !important; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transform: scale(1.05); }
 
-.colorGrid { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
+.colorGrid { display: flex; flex-wrap: wrap; gap: 10px; background: #ffffff; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
 .colorDot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; transition: 0.15s ease; border: 2px solid transparent; }
 .colorDotActive { border-color: #0f172a; transform: scale(1.1); }
 
@@ -178,14 +291,23 @@
 .btnAiMagicFull { width: 100%; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #a855f7); color: white; border: none; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: 0.2s ease; margin-bottom: 24px; }
 .btnAiMagicFull:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4); }
 .btnAiMagicFull:disabled { opacity: 0.7; cursor: not-allowed; }
+.scanSpinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #a855f7; border-radius: 50%; animation: spin 0.8s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite; margin-bottom: 16px; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+.aiProcessingState { display: flex; flex-direction: column; align-items: center; padding: 40px 0; }
+.aiPulseText { font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; animation: sparkle 1.5s infinite; }
+@keyframes sparkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.98); } }
+
+/* --- CONFIRM DIALOG --- */
+.confirmDialog { background: #ffffff; padding: 32px; border-radius: 24px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e2e8f0; }
+.confirmIcon { font-size: 48px !important; color: #ef4444; margin-bottom: 16px; }
+.confirmDialog h3 { margin: 0 0 12px 0; font-size: 1.4rem; color: #0f172a; font-weight: 800; }
+.confirmDialog p { color: #64748b; margin: 0 0 24px 0; font-size: 0.95rem; line-height: 1.5; }
+.confirmActions { display: flex; gap: 12px; }
+.confirmActions button { flex: 1; }
 
 /* --- TOOLTIP --- */
-.cursorTooltip { 
-    position: fixed; z-index: 99999; pointer-events: none; 
-    background: #ffffff; color: #0f172a; border-radius: 12px; padding: 16px; 
-    border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 400px; 
-}
+.cursorTooltip { position: fixed; z-index: 99999; pointer-events: none; background: #ffffff; color: #0f172a; border-radius: 12px; padding: 16px; border: 1px solid #e2e8f0; box-shadow: 0 15px 35px rgba(0,0,0,0.1); max-width: 400px; }
 
 /* Fix Jodit Editor Border */
-.joditWrapper { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.joditWrapper { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #f8fafc; }
 :global(.jodit-status-bar) { display: none !important; }
