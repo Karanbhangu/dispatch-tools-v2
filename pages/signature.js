@@ -592,28 +592,44 @@ export default function Signatures() {
                     </div>
                 </div>
 
-                <div className={styles.cardGrid}>
+                <div className={styles.mailGrid}>
                     {/* Fixed Templates */}
                     {['sig-1', 'sig-2', 'sig-3'].map((sigId, i) => {
                         const titles = ["General Inquiry", "Reefer Inquiry", "Standard Signature"];
                         const icons = ["contact_mail", "ac_unit", "badge"];
                         const html = applyProfileDataToHTML(DEFAULT_CORE_SIGS[sigId], activeProfile);
                         return (
-                            <div key={sigId} className={styles.card}>
-                                <div className={styles.cardHeader}>
-                                    <span className="material-icons-round" style={{ color: '#007aff' }}>{icons[i]}</span> 
-                                    <h2 className={styles.cardTitle}>{titles[i]}</h2>
+                            <motion.div key={sigId} className={styles.mailCard} layout>
+                                <div className={styles.mailHeader}>
+                                    <div className={styles.mailRow}>
+                                        <span className={styles.mailLabel}>To:</span>
+                                        <span className={styles.mailValue}>driver@logistics.com</span>
+                                    </div>
+                                    <div className={styles.mailRow}>
+                                        <span className={styles.mailLabel}>Subject:</span>
+                                        <span className={styles.mailSubject}>
+                                            <span className="material-icons-round" style={{ fontSize: '15px', color: '#007aff' }}>{icons[i]}</span>
+                                            {titles[i]}
+                                        </span>
+                                    </div>
                                 </div>
-                                <div className={styles.previewBox}>
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: html }}></div>
-                                    <div className={styles.fadeOverlay}></div>
+                                <div className={styles.mailBody}>
+                                    <div className={styles.fakeMailText}>
+                                        <div className={styles.fakeLine} style={{ width: '40%' }}></div>
+                                        <div className={styles.fakeLine} style={{ width: '80%' }}></div>
+                                        <div className={styles.fakeLine} style={{ width: '60%' }}></div>
+                                    </div>
+                                    <div className={styles.signaturePreviewWrapper}>
+                                        <div dangerouslySetInnerHTML={{ __html: html }}></div>
+                                        <div className={styles.fadeOverlay}></div>
+                                    </div>
                                 </div>
-                                <div className={styles.cardActions}>
+                                <div className={styles.mailActions}>
                                     <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
+                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>send</span> Copy
                                     </button>
                                 </div>
-                            </div>
+                            </motion.div>
                         );
                     })}
 
@@ -621,32 +637,46 @@ export default function Signatures() {
                     {customTemplates.filter(t => t.profileId === activeProfileId || !t.profileId).map((tpl) => {
                         const combinedHtml = applyProfileDataToHTML(tpl.bodyHTML + DEFAULT_CORE_SIGS[tpl.signatureType], activeProfile);
                         return (
-                            <div key={tpl.id} className={styles.card}>
-                                <div className={styles.cardHeader}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span className="material-icons-round" style={{ color: tpl.iconColor || '#007aff' }}>{tpl.icon || 'mark_email_read'}</span>
-                                        <h2 className={styles.cardTitle}>{tpl.name}</h2>
+                            <motion.div key={tpl.id} className={styles.mailCard} layout>
+                                <div className={styles.mailHeader}>
+                                    <div className={styles.mailRow}>
+                                        <span className={styles.mailLabel}>To:</span>
+                                        <span className={styles.mailValue}>dispatch@broker.com</span>
                                     </div>
-                                    <button className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
+                                    <div className={styles.mailRow}>
+                                        <span className={styles.mailLabel}>Subject:</span>
+                                        <span className={styles.mailSubject}>
+                                            <span className="material-icons-round" style={{ fontSize: '15px', color: tpl.iconColor || '#007aff' }}>{tpl.icon || 'mark_email_read'}</span>
+                                            {tpl.name}
+                                        </span>
+                                    </div>
+                                    <button className={styles.mailDeleteBtn} onClick={() => requestDeleteTemplate(tpl.id)}>
                                         <span className="material-icons-round">delete</span>
                                     </button>
                                 </div>
-                                <div className={styles.previewBox}>
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
-                                    <div className={styles.fadeOverlay}></div>
+                                <div className={styles.mailBody}>
+                                    <div className={styles.fakeMailText}>
+                                        <div className={styles.fakeLine} style={{ width: '35%' }}></div>
+                                        <div className={styles.fakeLine} style={{ width: '75%' }}></div>
+                                        <div className={styles.fakeLine} style={{ width: '50%' }}></div>
+                                    </div>
+                                    <div className={styles.signaturePreviewWrapper}>
+                                        <div dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
+                                        <div className={styles.fadeOverlay}></div>
+                                    </div>
                                 </div>
-                                <div className={styles.cardActions}>
+                                <div className={styles.mailActions}>
                                     <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
+                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>send</span> Copy
                                     </button>
                                     <button className={styles.btnSecondary} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
-                                        <span className="material-icons-round">edit</span>
+                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>edit</span> Edit
                                     </button>
                                 </div>
-                            </div>
+                            </motion.div>
                         )
                     })}
-                </div>
+                </motion.div>
             </div>
         </div>
     );
