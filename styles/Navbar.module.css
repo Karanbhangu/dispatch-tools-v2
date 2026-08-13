@@ -57,7 +57,7 @@
 .islandItem {
     position: relative; display: flex; align-items: center; justify-content: center;
     color: #86868b; text-decoration: none; padding: 10px 14px; border-radius: 999px;
-    cursor: pointer; z-index: 1; -webkit-tap-highlight-color: transparent; transition: background 0.3s ease, color 0.3s ease;
+    cursor: pointer; z-index: 1; -webkit-tap-highlight-color: transparent; transition: color 0.3s ease;
 }
 .islandIcon { font-size: 20px !important; z-index: 2; position: relative; transition: color 0.3s ease; }
 
@@ -67,7 +67,21 @@
 .islandItem:hover:not(.activeItem) { color: #1d1d1f; background: rgba(0, 0, 0, 0.05); }
 :global(.dark) .islandItem:hover:not(.activeItem) { color: #f8fafc; background: rgba(255, 255, 255, 0.1); }
 
-.activeItem { font-weight: 700; }
+.activeItem { color: #ffffff !important; font-weight: 700; }
+
+/* RESTORED ORIGINAL BLUE BLOB */
+.activeBlob { 
+    position: absolute; 
+    inset: 0; 
+    z-index: 0; 
+    border-radius: 999px; 
+    background: #007aff;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+}
+:global(.dark) .activeBlob {
+    background: #0a84ff;
+    box-shadow: 0 4px 12px rgba(10, 132, 255, 0.3);
+}
 
 .unreadBadge {
     position: absolute; top: -6px; right: -8px; width: 16px; height: 16px;
@@ -257,7 +271,15 @@
 .mobileMenuItem .material-icons-round { font-size: 22px; }
 :global(.dark) .mobileMenuItem { color: #cbd5e1; }
 
-.mobileMenuActive { font-weight: 700; } 
+/* RESTORED ORIGINAL BLUE BLOB FOR MOBILE */
+.mobileMenuActive { 
+    background: rgba(0, 122, 255, 0.1); 
+    color: #007aff !important; 
+}
+:global(.dark) .mobileMenuActive { 
+    background: rgba(10, 132, 255, 0.15); 
+    color: #0a84ff !important; 
+}
 
 .mobileExpandBtn {
     margin-left: auto; background: transparent; border: none; color: inherit; padding: 4px;
