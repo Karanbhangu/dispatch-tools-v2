@@ -674,7 +674,7 @@ export default function Signatures() {
 
                                 <div className={styles.iconSelectionRow}>
                                     <div className={styles.inputGroup} style={{ flex: 1, marginBottom: 0 }}>
-                                        <div style={{ display: 'flex', justify-content: 'space-between', alignItems: 'center', marginBottom: '8px', marginLeft: '4px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginLeft: '4px' }}>
                                             <label style={{ margin: 0 }}>Select Icon</label>
                                             <button className={styles.textBtn} onClick={() => setAllIconsModal(true)}>View All Icons</button>
                                         </div>
