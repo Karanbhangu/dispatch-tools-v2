@@ -5,14 +5,13 @@ import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
-// Perfectly separated Signatures and Sign & Stamp, with unique colors
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home', color: '#007aff' }, 
     { path: '/load', label: 'Load', icon: 'add_box', color: '#10b981' }, 
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#f59e0b' }, 
     { path: '/delivery', label: 'Delivery', icon: 'route', color: '#8b5cf6' }, 
     { 
-        path: '/notes-parent', // Parent route identifier
+        path: '/notes-parent', 
         label: 'Notes & Sign', 
         icon: 'edit', 
         color: '#ec4899', 
@@ -23,7 +22,7 @@ const NAV_ITEMS = [
     },
     { path: '/chat', label: 'Chat', icon: 'forum', color: '#06b6d4' }, 
     { 
-        path: '/pdf-parent', // Parent route identifier
+        path: '/pdf-parent', 
         label: 'PDF Suite', 
         icon: 'picture_as_pdf',
         color: '#ef4444', 
@@ -134,7 +133,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             const showText = isActive || isHovered;
                             const hasDropdown = !!item.subItems;
                             
-                            // Link destination: If it has subitems, we make the parent non-navigable directly (or route to first subItem)
                             const navPath = hasDropdown ? item.subItems[0].path : item.path;
 
                             return (
@@ -153,22 +151,27 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                     <Link href={navPath} passHref legacyBehavior>
                                         <motion.a
                                             className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
-                                            style={{ 
-                                                // Beautiful Faded Active Background 
-                                                backgroundColor: isActive ? `${item.color}1A` : 'transparent',
-                                                color: isActive ? item.color : (isHovered ? item.color : undefined)
-                                            }}
-                                            whileTap={{ scale: 0.95 }}
-                                            transition={{ duration: 0.2 }}
+                                            whileTap={{ scale: 0.92 }}
                                         >
-                                            <span className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
+                                            {/* Original Blue Blob restored entirely via CSS */}
+                                            {isActive && <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
+                                            
+                                            <motion.span 
+                                                layout 
+                                                className={`material-icons-round ${styles.islandIcon}`} 
+                                                style={{ 
+                                                    position: 'relative', 
+                                                    // Turns white on active so it doesn't clash with the blue background
+                                                    color: isActive ? '#ffffff' : item.color 
+                                                }}
+                                            >
                                                 {item.icon}
                                                 {item.path === '/chat' && unreadCount > 0 && (
                                                     <span className={styles.unreadBadge}>
                                                         {unreadCount > 9 ? '9+' : unreadCount}
                                                     </span>
                                                 )}
-                                            </span>
+                                            </motion.span>
 
                                             <motion.div className={styles.labelWrapper} animate={{ width: showText ? "auto" : 0, opacity: showText ? 1 : 0 }} transition={{ type: "spring", stiffness: 400, damping: 32 }}>
                                                 <span className={styles.islandLabel}>
@@ -252,7 +255,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 </div>
             </motion.nav>
 
-            {/* MOBILE MENU WITH DYNAMIC COLORS */}
+            {/* MOBILE MENU */}
             <AnimatePresence>
                 {isMobileMenuOpen && (
                     <motion.div className={styles.mobileMenu} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
@@ -265,11 +268,8 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                             return (
                                 <div key={item.path} className={styles.mobileMenuBlock}>
                                     <Link href={navPath} passHref legacyBehavior>
-                                        <a 
-                                            className={`${styles.mobileMenuItem} ${isActive ? styles.mobileMenuActive : ''}`}
-                                            style={ isActive ? { backgroundColor: `${item.color}1A`, color: item.color } : {} }
-                                        >
-                                            <span className="material-icons-round" style={{ color: isActive ? item.color : undefined }}>{item.icon}</span>
+                                        <a className={`${styles.mobileMenuItem} ${isActive ? styles.mobileMenuActive : ''}`}>
+                                            <span className="material-icons-round" style={{ color: isActive ? undefined : item.color }}>{item.icon}</span>
                                             {item.label}
                                             {item.subItems && (
                                                 <button className={styles.mobileExpandBtn} onClick={(e) => toggleMobileExpand(item.path, e)}>
