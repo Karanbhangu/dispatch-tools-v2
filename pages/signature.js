@@ -75,22 +75,10 @@ const ICON_DATA = [
     { id: 'support_agent', tags: ['support', 'agent', 'call', 'headset'] },
     { id: 'verified', tags: ['check', 'verified', 'done', 'success'] },
     { id: 'campaign', tags: ['announcement', 'loudspeaker', 'shout'] },
-    { id: 'assignment_turned_in', tags: ['task', 'done', 'complete', 'assignment'] },
     { id: 'bolt', tags: ['fast', 'quick', 'lightning', 'flash'] },
-    { id: 'schedule', tags: ['time', 'clock', 'schedule', 'wait', 'appointment'] },
-    { id: 'tag', tags: ['number', 'hash', 'tag', 'id'] },
-    { id: 'chat', tags: ['chat', 'message', 'text'] },
-    { id: 'inventory', tags: ['box', 'package', 'inventory', 'stock'] },
-    { id: 'build', tags: ['fix', 'repair', 'tool', 'wrench'] },
-    { id: 'gavel', tags: ['legal', 'law', 'hammer', 'auction'] },
-    { id: 'receipt', tags: ['bill', 'receipt', 'invoice', 'paper'] },
     { id: 'rocket_launch', tags: ['rocket', 'launch', 'fast', 'boost'] },
-    { id: 'flight', tags: ['plane', 'air', 'flight', 'travel'] },
-    { id: 'directions_boat', tags: ['boat', 'ship', 'ocean', 'sea'] },
-    { id: 'pin_drop', tags: ['location', 'map', 'pin', 'gps'] },
     { id: 'public', tags: ['world', 'earth', 'global', 'web'] },
     { id: 'business', tags: ['company', 'building', 'office'] },
-    { id: 'person', tags: ['user', 'person', 'profile'] },
     { id: 'handshake', tags: ['deal', 'handshake', 'agree'] }
 ];
 
@@ -634,22 +622,35 @@ export default function Signatures() {
                 )}
             </AnimatePresence>
 
+            {/* --- LINEAR.APP STYLE MAIN CONTENT --- */}
             <div className={styles.mainContainer}>
-                <div className={styles.header}>
-                    <h1>Email Signatures</h1>
+                
+                {/* Floating Action Header */}
+                <div className={styles.floatingHeader}>
+                    <div>
+                        <h1 className={styles.sleekTitle}>Email Signatures</h1>
+                        <p className={styles.sleekSubtitle}>Manage your presets and craft perfect dispatches.</p>
+                    </div>
                     <div className={styles.headerActions}>
-                        <button className={styles.btnAiMagic} onClick={() => setAiModalOpen(true)}>
-                            <span className="material-icons-round">auto_awesome</span> Generative AI
+                        <div className={styles.glowingWrapper}>
+                            <button className={styles.btnAiMagicLinear} onClick={() => setAiModalOpen(true)}>
+                                <div className={styles.glowBorder}></div>
+                                <div className={styles.btnInner}>
+                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>auto_awesome</span> Generative AI
+                                </div>
+                            </button>
+                        </div>
+                        <button className={styles.btnPrimarySleek} onClick={openGlobalComposeModal}>
+                            <span className="material-icons-round" style={{ fontSize: '18px' }}>add</span> Compose
                         </button>
-                        <button className={styles.btnPrimary} onClick={openGlobalComposeModal}>
-                            <span className="material-icons-round">add</span> Compose
-                        </button>
-                        <select className={styles.selectFieldHeader} value={activeProfileId || ""} onChange={(e) => { setActiveProfileId(e.target.value); localStorage.setItem('active_profile_id', e.target.value); }}>
-                            {profiles.map(p => <option key={p.id} value={p.id}>{p.profileName}</option>)}
-                        </select>
-                        <button className={styles.btnSecondary} style={{ padding: '10px' }} onClick={() => openProfileModal(activeProfile)} title="Edit Profile">
-                            <span className="material-icons-round">manage_accounts</span>
-                        </button>
+                        <div className={styles.profileControlGroup}>
+                            <select className={styles.selectFieldHeader} value={activeProfileId || ""} onChange={(e) => { setActiveProfileId(e.target.value); localStorage.setItem('active_profile_id', e.target.value); }}>
+                                {profiles.map(p => <option key={p.id} value={p.id}>{p.profileName}</option>)}
+                            </select>
+                            <button className={styles.btnIconSleek} onClick={() => openProfileModal(activeProfile)} title="Edit Profile">
+                                <span className="material-icons-round">manage_accounts</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -661,27 +662,37 @@ export default function Signatures() {
                         const html = applyProfileDataToHTML(DEFAULT_CORE_SIGS[sigId], activeProfile);
                         return (
                             <motion.div 
-                                key={sigId} className={styles.templateCard} layout 
+                                key={sigId} className={styles.macTemplateCard} layout 
                                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                                 onPointerLeave={handlePreviewLeave}
                             >
-                                <div className={styles.cardTitle}>
-                                    <div className={styles.cardTitleLeft}>
-                                        <span className="material-icons-round" style={{ color: '#007aff' }}>{icons[i]}</span> {titles[i]}
+                                <div className={styles.macTopBar}>
+                                    <div className={styles.macDots}>
+                                        <div className={styles.macDotRed}></div>
+                                        <div className={styles.macDotYellow}></div>
+                                        <div className={styles.macDotGreen}></div>
                                     </div>
+                                    <div className={styles.macTitle}>
+                                        <span className="material-icons-round" style={{ fontSize: '14px', marginRight: '6px' }}>{icons[i]}</span>
+                                        {titles[i]}
+                                    </div>
+                                    <div style={{ width: '42px' }}></div> {/* Spacer for perfect centering */}
                                 </div>
+
                                 <div 
-                                    className={styles.previewPane}
+                                    className={styles.macBody}
                                     onPointerEnter={(e) => handlePreviewHover(e, html)}
                                     onPointerMove={handlePreviewMove}
                                     onPointerLeave={handlePreviewLeave}
                                 >
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: html }}></div>
-                                    <div className={styles.ellipsisFade}>. . .</div>
+                                    <div style={{ width: '100%', zoom: 0.95 }} dangerouslySetInnerHTML={{ __html: html }}></div>
+                                    <div className={styles.ellipsisFade}></div>
                                 </div>
-                                <div className={styles.actionRowBottom}>
-                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
-                                        <span className="material-icons-round">content_copy</span> Copy Signature
+
+                                {/* Floating Hover Action Dock */}
+                                <div className={styles.hoverActionDock}>
+                                    <button className={styles.dockBtnPrimary} onClick={() => executeCopy(html)}>
+                                        <span className="material-icons-round">content_copy</span> Copy Template
                                     </button>
                                 </div>
                             </motion.div>
@@ -693,34 +704,42 @@ export default function Signatures() {
                         const combinedHtml = applyProfileDataToHTML(tpl.bodyHTML + DEFAULT_CORE_SIGS[tpl.signatureType], activeProfile);
                         return (
                             <motion.div 
-                                key={tpl.id} className={styles.templateCard} layout 
+                                key={tpl.id} className={styles.macTemplateCard} layout 
                                 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i + 3) * 0.05 }}
                                 onPointerLeave={handlePreviewLeave}
                             >
-                                <div className={styles.cardTitle}>
-                                    <div className={styles.cardTitleLeft}>
-                                        <span className="material-icons-round" style={{ color: tpl.iconColor || '#007aff' }}>{tpl.icon || 'mark_email_read'}</span>
+                                <div className={styles.macTopBar}>
+                                    <div className={styles.macDots}>
+                                        <div className={styles.macDotRed}></div>
+                                        <div className={styles.macDotYellow}></div>
+                                        <div className={styles.macDotGreen}></div>
+                                    </div>
+                                    <div className={styles.macTitle}>
+                                        <span className="material-icons-round" style={{ fontSize: '14px', marginRight: '6px', color: tpl.iconColor || 'inherit' }}>{tpl.icon || 'mark_email_read'}</span>
                                         {tpl.name}
                                     </div>
-                                    <button className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
-                                        <span className="material-icons-round">delete</span>
+                                    <button className={styles.macDeleteBtn} onClick={() => requestDeleteTemplate(tpl.id)}>
+                                        <span className="material-icons-round">close</span>
                                     </button>
                                 </div>
+
                                 <div 
-                                    className={styles.previewPane}
+                                    className={styles.macBody}
                                     onPointerEnter={(e) => handlePreviewHover(e, combinedHtml)}
                                     onPointerMove={handlePreviewMove}
                                     onPointerLeave={handlePreviewLeave}
                                 >
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
-                                    <div className={styles.ellipsisFade}>. . .</div>
+                                    <div style={{ width: '100%', zoom: 0.95 }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
+                                    <div className={styles.ellipsisFade}></div>
                                 </div>
-                                <div className={styles.actionRowBottom}>
-                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
-                                    </button>
-                                    <button className={styles.btnDark} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
+
+                                {/* Floating Hover Action Dock */}
+                                <div className={styles.hoverActionDock}>
+                                    <button className={styles.dockBtnSecondary} onClick={() => editCustomTemplate(tpl.id)} title="Edit">
                                         <span className="material-icons-round">edit</span>
+                                    </button>
+                                    <button className={styles.dockBtnPrimary} onClick={() => executeCopy(combinedHtml)}>
+                                        <span className="material-icons-round">content_copy</span> Copy
                                     </button>
                                 </div>
                             </motion.div>
