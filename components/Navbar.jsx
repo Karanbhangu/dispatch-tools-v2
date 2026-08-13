@@ -5,34 +5,32 @@ import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
 import styles from '../styles/Navbar.module.css';
 
+// Stripped out all custom colors to restore the clean original look
 const NAV_ITEMS = [
-    { path: '/', label: 'Home', icon: 'home', color: '#007aff' }, 
-    { path: '/load', label: 'Load', icon: 'add_box', color: '#10b981' }, 
-    { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#f59e0b' }, 
-    { path: '/delivery', label: 'Delivery', icon: 'route', color: '#8b5cf6' }, 
+    { path: '/', label: 'Home', icon: 'home' }, 
+    { path: '/load', label: 'Load', icon: 'add_box' }, 
+    { path: '/drivers', label: 'Drivers', icon: 'local_shipping' }, 
+    { path: '/delivery', label: 'Delivery', icon: 'route' }, 
     { 
         path: '/notes-parent', 
         label: 'Notes & Sign', 
         icon: 'edit', 
-        color: '#ec4899', 
         subItems: [
-            { path: '/notes', label: 'Secure Notes', icon: 'edit_note', color: '#ec4899' },
-            { path: '/signature', label: 'Signatures Presets', icon: 'history_edu', color: '#f59e0b' } 
+            { path: '/notes', label: 'Secure Notes', icon: 'edit_note' },
+            { path: '/signature', label: 'Signatures Presets', icon: 'history_edu' } 
         ]
     },
-    { path: '/chat', label: 'Chat', icon: 'forum', color: '#06b6d4' }, 
+    { path: '/chat', label: 'Chat', icon: 'forum' }, 
     { 
         path: '/pdf-parent', 
         label: 'PDF Suite', 
         icon: 'picture_as_pdf',
-        color: '#ef4444', 
         subItems: [
-            { path: '/pdf/sign', label: 'Sign & Stamp', icon: 'draw', color: '#3b82f6' },
-            { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
-            { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
-            { path: '/pdf/split', label: 'Split Pages', icon: 'call_split', color: '#f59e0b' },
-            { path: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: 'photo_library', color: '#ec4899' },
-            { path: '/pdf/pdf-to-jpg', label: 'PDF to JPG', icon: 'image', color: '#06b6d4' }
+            { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields' },
+            { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge' },
+            { path: '/pdf/split', label: 'Split Pages', icon: 'call_split' },
+            { path: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: 'photo_library' },
+            { path: '/pdf/pdf-to-jpg', label: 'PDF to JPG', icon: 'image' }
         ]
     }
 ];
@@ -153,18 +151,9 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
                                             whileTap={{ scale: 0.92 }}
                                         >
-                                            {/* Original Blue Blob restored entirely via CSS */}
                                             {isActive && <motion.div layoutId="active-blob" className={styles.activeBlob} transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
                                             
-                                            <motion.span 
-                                                layout 
-                                                className={`material-icons-round ${styles.islandIcon}`} 
-                                                style={{ 
-                                                    position: 'relative', 
-                                                    // Turns white on active so it doesn't clash with the blue background
-                                                    color: isActive ? '#ffffff' : item.color 
-                                                }}
-                                            >
+                                            <motion.span layout className={`material-icons-round ${styles.islandIcon}`} style={{ position: 'relative' }}>
                                                 {item.icon}
                                                 {item.path === '/chat' && unreadCount > 0 && (
                                                     <span className={styles.unreadBadge}>
@@ -196,7 +185,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                                     {item.subItems.map((sub, idx) => (
                                                         <Link href={sub.path} key={idx} passHref legacyBehavior>
                                                             <a className={styles.navDropdownItem} onClick={() => setActiveDropdown(null)}>
-                                                                <div className={styles.navDropdownIconWrapper} style={{ backgroundColor: `${sub.color}15`, color: sub.color }}>
+                                                                <div className={styles.navDropdownIconWrapper}>
                                                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>{sub.icon}</span>
                                                                 </div>
                                                                 <span className={styles.navDropdownLabel}>{sub.label}</span>
@@ -269,7 +258,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                 <div key={item.path} className={styles.mobileMenuBlock}>
                                     <Link href={navPath} passHref legacyBehavior>
                                         <a className={`${styles.mobileMenuItem} ${isActive ? styles.mobileMenuActive : ''}`}>
-                                            <span className="material-icons-round" style={{ color: isActive ? undefined : item.color }}>{item.icon}</span>
+                                            <span className="material-icons-round">{item.icon}</span>
                                             {item.label}
                                             {item.subItems && (
                                                 <button className={styles.mobileExpandBtn} onClick={(e) => toggleMobileExpand(item.path, e)}>
@@ -295,7 +284,7 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                             {item.subItems.map((sub, idx) => (
                                                 <Link href={sub.path} key={idx} passHref legacyBehavior>
                                                     <a className={styles.mobileSubMenuItem}>
-                                                        <span className="material-icons-round" style={{ color: sub.color }}>{sub.icon}</span>
+                                                        <span className="material-icons-round">{sub.icon}</span>
                                                         {sub.label}
                                                     </a>
                                                 </Link>
