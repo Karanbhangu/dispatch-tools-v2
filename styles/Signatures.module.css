@@ -1,734 +1,191 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import Head from 'next/head';
-import dynamic from 'next/dynamic';
-import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
-import styles from '../styles/Signatures.module.css';
+/* styles/Signatures.module.css */
 
-const JoditEditor = dynamic(() => import('jodit-react'), { ssr: false });
-
-const DEFAULT_CORE_SIGS = {
-    'none': '',
-    'sig-1': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <tr><td style="padding: 0;">
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">MC# <span class="tpl-mc">123456</span></span><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">May I have the information, please?</span><br><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Thanks,</span>
-            </td></tr>
-            <tr><td style="padding: 0;">
-                <span class="tpl-name" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: -0.3px;">John Doe</span>
-            </td></tr>
-            <tr><td style="padding: 0; padding-bottom: 2px;">
-                <span class="tpl-title" style="font-size: 13px; font-weight: 500; color: #C62026; text-transform: uppercase; letter-spacing: 0.5px;">Logistics Manager</span>
-                <span class="tpl-phone-sep" style="font-size: 13px; color: #CBD5E1; margin: 0 6px;">&bull;</span>
-                <a href="tel:5551234567" class="tpl-phone-link" style="font-size: 13px; font-weight: 400; color: #475569; text-decoration: none;"><span class="tpl-phone">(555) 123-4567</span></a>
-            </td></tr>
-            <tr><td style="padding: 0;">
-                <span class="tpl-company" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: 1.2px; text-transform: uppercase;">COMPANY NAME INC</span>
-            </td></tr>
-        </table>
-    `,
-    'sig-2': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <tr><td style="padding: 0;">
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">MC# <span class="tpl-mc">123456</span></span><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Can we haul it on a 53' reefer?</span><br><br>
-                <span style="font-size: 13px; font-weight: 500; color: #0F172A;">Thanks,</span>
-            </td></tr>
-            <tr><td style="padding: 0;">
-                <span class="tpl-name" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: -0.3px;">John Doe</span>
-            </td></tr>
-            <tr><td style="padding: 0; padding-bottom: 2px;">
-                <span class="tpl-title" style="font-size: 13px; font-weight: 500; color: #C62026; text-transform: uppercase; letter-spacing: 0.5px;">Logistics Manager</span>
-                <span class="tpl-phone-sep" style="font-size: 13px; color: #CBD5E1; margin: 0 6px;">&bull;</span>
-                <a href="tel:5551234567" class="tpl-phone-link" style="font-size: 13px; font-weight: 400; color: #475569; text-decoration: none;"><span class="tpl-phone">(555) 123-4567</span></a>
-            </td></tr>
-            <tr><td style="padding: 0;">
-                <span class="tpl-company" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: 1.2px; text-transform: uppercase;">COMPANY NAME INC</span>
-            </td></tr>
-        </table>
-    `,
-    'sig-3': `
-        <table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse: collapse; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-            <tr><td style="padding: 0; padding-bottom: 2px;">
-                <span class="tpl-name" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: -0.3px;">John Doe</span>
-            </td></tr>
-            <tr><td style="padding: 0; padding-bottom: 2px;">
-                <span class="tpl-title" style="font-size: 13px; font-weight: 500; color: #C62026; text-transform: uppercase; letter-spacing: 0.5px;">Logistics Manager</span>
-                <span class="tpl-phone-sep" style="font-size: 13px; color: #CBD5E1; margin: 0 6px;">&bull;</span>
-                <a href="tel:5551234567" class="tpl-phone-link" style="font-size: 13px; font-weight: 400; color: #475569; text-decoration: none;"><span class="tpl-phone">(555) 123-4567</span></a>
-            </td></tr>
-            <tr><td style="padding: 0;">
-                <span class="tpl-company" style="font-size: 13px; font-weight: 600; color: #0F172A; letter-spacing: 1.2px; text-transform: uppercase;">COMPANY NAME INC</span>
-            </td></tr>
-        </table>
-    `
-};
-
-const ICON_DATA = [
-    { id: 'mark_email_read', tags: ['email', 'mail', 'read', 'message'] },
-    { id: 'local_shipping', tags: ['truck', 'van', 'shipping', 'delivery', 'logistics', 'freight'] },
-    { id: 'attach_money', tags: ['money', 'cash', 'dollar', 'pay', 'payment', 'finance'] },
-    { id: 'warning', tags: ['alert', 'warning', 'error', 'danger'] },
-    { id: 'info', tags: ['info', 'help', 'details'] },
-    { id: 'support_agent', tags: ['support', 'agent', 'call', 'headset'] },
-    { id: 'verified', tags: ['check', 'verified', 'done', 'success'] },
-    { id: 'campaign', tags: ['announcement', 'loudspeaker', 'shout'] },
-    { id: 'assignment_turned_in', tags: ['task', 'done', 'complete', 'assignment'] },
-    { id: 'bolt', tags: ['fast', 'quick', 'lightning', 'flash'] },
-    { id: 'schedule', tags: ['time', 'clock', 'schedule', 'wait', 'appointment'] },
-    { id: 'tag', tags: ['number', 'hash', 'tag', 'id'] },
-    { id: 'chat', tags: ['chat', 'message', 'text'] },
-    { id: 'inventory', tags: ['box', 'package', 'inventory', 'stock'] },
-    { id: 'build', tags: ['fix', 'repair', 'tool', 'wrench'] },
-    { id: 'gavel', tags: ['legal', 'law', 'hammer', 'auction'] },
-    { id: 'receipt', tags: ['bill', 'receipt', 'invoice', 'paper'] },
-    { id: 'rocket_launch', tags: ['rocket', 'launch', 'fast', 'boost'] },
-    { id: 'flight', tags: ['plane', 'air', 'flight', 'travel'] },
-    { id: 'directions_boat', tags: ['boat', 'ship', 'ocean', 'sea'] },
-    { id: 'pin_drop', tags: ['location', 'map', 'pin', 'gps'] },
-    { id: 'public', tags: ['world', 'earth', 'global', 'web'] },
-    { id: 'business', tags: ['company', 'building', 'office'] },
-    { id: 'person', tags: ['user', 'person', 'profile'] },
-    { id: 'handshake', tags: ['deal', 'handshake', 'agree'] }
-];
-
-const ICON_COLORS = ['#007aff', '#ff3b30', '#34c759', '#af52de', '#ff9500', '#8e8e93', '#1d1d1f'];
-
-export default function Signatures() {
-    const [isDark, setIsDark] = useState(false);
-    
-    // Profiles
-    const [profiles, setProfiles] = useState([]);
-    const [activeProfileId, setActiveProfileId] = useState(null);
-    const [profileModalOpen, setProfileModalOpen] = useState(false);
-    const [profForm, setProfForm] = useState({ name: '', mc: '', title: '', phone: '', company: '', profileName: '' });
-    
-    // Compose Editor
-    const [composeModalOpen, setComposeModalOpen] = useState(false);
-    const [composeTitle, setComposeTitle] = useState("Compose Custom Email");
-    const [composeNameInput, setComposeNameInput] = useState("");
-    const [composeIcon, setComposeIcon] = useState("mark_email_read");
-    const [composeIconColor, setComposeIconColor] = useState("#007aff");
-    const [iconSearch, setIconSearch] = useState("");
-    const [allIconsModal, setAllIconsModal] = useState(false);
-    const [selectedSig, setSelectedSig] = useState("sig-3"); 
-    const [editingCustomId, setEditingCustomId] = useState(null);
-    const [composeContent, setComposeContent] = useState("");
-
-    // AI Email Rephraser State
-    const [aiModalOpen, setAiModalOpen] = useState(false);
-    const [aiInput, setAiInput] = useState("");
-    const [aiOutput, setAiOutput] = useState("");
-    const [isAiLoading, setIsAiLoading] = useState(false);
-
-    // Templates & UI State
-    const [customTemplates, setCustomTemplates] = useState([]);
-    const [tooltipState, setTooltipState] = useState({ visible: false, x: 0, y: 0, html: "" });
-    const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
-
-    useEffect(() => {
-        initProfiles();
-        setIsDark(document.documentElement.classList.contains('dark'));
-        const observer = new MutationObserver(() => setIsDark(document.documentElement.classList.contains('dark')));
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-        return () => observer.disconnect();
-    }, []);
-
-    const joditConfig = useMemo(() => ({
-        readonly: false,
-        theme: isDark ? 'dark' : 'default',
-        toolbarAdaptive: false,
-        buttons: ['source', '|', 'bold', 'italic', 'underline', 'strikethrough', '|', 'fontsize', '|', 'ul', 'ol', 'align', '|', 'table', 'link', 'hr', '|', 'undo', 'redo', 'fullsize'],
-        height: 280,
-        style: {
-            background: isDark ? '#1e293b' : '#ffffff',
-            color: isDark ? '#f8fafc' : '#0f172a',
-            fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-        }
-    }), [isDark]);
-
-    const initProfiles = () => {
-        const storedProfiles = localStorage.getItem('signature_profiles_v3');
-        let parsedProfiles = [];
-        if (!storedProfiles) {
-            parsedProfiles = [{ id: Date.now().toString(), profileName: "Main Profile", mc: "", name: "", title: "", phone: "", company: "" }];
-            localStorage.setItem('signature_profiles_v3', JSON.stringify(parsedProfiles));
-        } else {
-            parsedProfiles = JSON.parse(storedProfiles);
-        }
-        let activeId = localStorage.getItem('active_profile_id') || parsedProfiles[0].id;
-        if (!parsedProfiles.find(p => p.id === activeId)) activeId = parsedProfiles[0].id;
-        
-        setProfiles(parsedProfiles);
-        setActiveProfileId(activeId);
-        setCustomTemplates(JSON.parse(localStorage.getItem('signature_custom_templates')) || []);
-    };
-
-    const activeProfile = profiles.find(p => p.id === activeProfileId) || profiles[0] || {};
-
-    const openProfileModal = (prof = activeProfile) => {
-        setProfForm({ ...prof });
-        setProfileModalOpen(true);
-    };
-
-    const saveProfile = () => {
-        if(!profForm.mc || !profForm.name || !profForm.company) return toast.error("Name, MC#, and Company are required");
-        const updatedProfiles = profiles.map(p => p.id === activeProfileId ? { ...p, ...profForm, profileName: profForm.profileName || "My Profile" } : p);
-        setProfiles(updatedProfiles);
-        localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
-        setProfileModalOpen(false);
-        toast.success("Profile Updated");
-    };
-
-    const createNewProfile = () => {
-        const newProfile = { id: Date.now().toString(), profileName: "New Profile", mc: "", name: "", title: "", phone: "", company: "" };
-        const updatedProfiles = [...profiles, newProfile];
-        setProfiles(updatedProfiles);
-        setActiveProfileId(newProfile.id);
-        localStorage.setItem('signature_profiles_v3', JSON.stringify(updatedProfiles));
-        localStorage.setItem('active_profile_id', newProfile.id);
-        openProfileModal(newProfile);
-    };
-
-    const requestDeleteProfile = () => {
-        setConfirmDialog({
-            isOpen: true,
-            title: 'Delete Profile',
-            message: 'Are you sure you want to permanently delete this profile?',
-            onConfirm: () => {
-                const rem = profiles.filter(p => p.id !== activeProfileId);
-                setProfiles(rem);
-                setActiveProfileId(rem[0].id);
-                setProfileModalOpen(false);
-                localStorage.setItem('signature_profiles_v3', JSON.stringify(rem));
-                setConfirmDialog({ isOpen: false });
-                toast.success("Profile Deleted");
-            }
-        });
-    };
-
-    const requestDeleteTemplate = (id) => {
-        setConfirmDialog({
-            isOpen: true,
-            title: 'Delete Template',
-            message: 'Are you sure you want to delete this custom template?',
-            onConfirm: () => {
-                const rem = customTemplates.filter(t => t.id !== id);
-                setCustomTemplates(rem);
-                localStorage.setItem('signature_custom_templates', JSON.stringify(rem));
-                setConfirmDialog({ isOpen: false });
-                toast.success("Template Deleted");
-            }
-        });
-    };
-
-    const applyProfileDataToHTML = (htmlString, profile) => {
-        if (!htmlString) return "";
-        const temp = document.createElement('div');
-        temp.innerHTML = htmlString;
-        
-        temp.querySelectorAll('.tpl-mc').forEach(el => el.innerText = profile.mc || "123456");
-        temp.querySelectorAll('.tpl-name').forEach(el => el.innerText = profile.name || "John Doe");
-        temp.querySelectorAll('.tpl-company').forEach(el => el.innerText = profile.company || "Company Name Inc");
-        
-        temp.querySelectorAll('.tpl-title').forEach(el => {
-            el.innerText = profile.title || ""; 
-            el.style.display = profile.title ? 'inline' : 'none';
-        });
-        temp.querySelectorAll('.tpl-phone-link').forEach(el => {
-            if (profile.phone) {
-                el.style.display = 'inline'; 
-                const pSpan = el.querySelector('.tpl-phone');
-                if (pSpan) pSpan.innerText = profile.phone;
-                el.href = 'tel:' + profile.phone.replace(/\D/g, '');
-            } else el.style.display = 'none';
-        });
-        temp.querySelectorAll('.tpl-phone-sep').forEach(el => {
-            el.style.display = (profile.title && profile.phone) ? 'inline' : 'none';
-        });
-        return temp.innerHTML;
-    };
-
-    const sanitizeForEmail = (htmlString) => {
-        const temp = document.createElement('div');
-        temp.innerHTML = htmlString;
-        
-        const allElements = temp.querySelectorAll('*');
-        for (let i = 0; i < allElements.length; i++) {
-            const el = allElements[i];
-            if (el.style.color) {
-                const c = el.style.color.replace(/\s/g, '');
-                if (c.includes('rgb(248,250,252)') || c.includes('#f8fafc') || c.includes('a1a1aa') || c.includes('rgb(161,161,170)')) {
-                    el.style.color = '#0F172A'; 
-                }
-            }
-            if (el.style.backgroundColor) {
-                const bg = el.style.backgroundColor.replace(/\s/g, '');
-                if (bg.includes('rgba(0,0,0') || bg.includes('rgba(255,255,255') || bg.includes('#1c1c1e')) {
-                    el.style.backgroundColor = ''; 
-                }
-            }
-        }
-        return temp.innerHTML;
-    };
-
-    const openGlobalComposeModal = () => {
-        setEditingCustomId(null);
-        setComposeTitle("Compose New Template");
-        setComposeNameInput("");
-        setComposeIcon('mark_email_read');
-        setComposeIconColor('#007aff');
-        setIconSearch("");
-        setSelectedSig("sig-3");
-        setComposeContent(`<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; color: #0F172A;"><br></div>`);
-        setComposeModalOpen(true);
-    };
-
-    const editCustomTemplate = (id) => {
-        const tpl = customTemplates.find(t => t.id === id);
-        if(!tpl) return;
-        setEditingCustomId(id);
-        setComposeTitle("Edit Saved Email");
-        setComposeNameInput(tpl.name);
-        setComposeIcon(tpl.icon || 'mark_email_read');
-        setComposeIconColor(tpl.iconColor || '#007aff');
-        setSelectedSig(tpl.signatureType || 'sig-3');
-        setComposeContent(tpl.bodyHTML || tpl.fullHTML); 
-        setComposeModalOpen(true);
-    };
-
-    const saveCustomTemplate = () => {
-        if (!composeNameInput.trim()) return toast.error("Template Name is required");
-        const cleanBody = sanitizeForEmail(composeContent);
-        
-        const newTemplate = {
-            id: editingCustomId || 'custom-' + Date.now(),
-            profileId: activeProfileId,
-            name: composeNameInput.trim(),
-            icon: composeIcon,
-            iconColor: composeIconColor,
-            signatureType: selectedSig,
-            bodyHTML: cleanBody
-        };
-
-        let updated = [...customTemplates];
-        if (editingCustomId) updated = updated.map(t => t.id === editingCustomId ? newTemplate : t);
-        else updated.push(newTemplate);
-
-        setCustomTemplates(updated);
-        localStorage.setItem('signature_custom_templates', JSON.stringify(updated));
-        setComposeModalOpen(false);
-        toast.success(editingCustomId ? "Template Updated!" : "Template Saved!");
-    };
-
-    const executeCopy = async (htmlPayload) => {
-        const cleanHTML = sanitizeForEmail(htmlPayload);
-        if (navigator.clipboard && window.ClipboardItem) {
-            try {
-                const temp = document.createElement('div');
-                temp.innerHTML = cleanHTML;
-                const data = [new ClipboardItem({
-                    "text/plain": new Blob([temp.innerText], { type: "text/plain" }),
-                    "text/html": new Blob([cleanHTML], { type: "text/html" })
-                })];
-                await navigator.clipboard.write(data);
-                return toast.success("Copied flawlessly! ✨");
-            } catch (err) { console.warn("Clipboard fallback"); }
-        }
-        
-        const tempDiv = document.createElement('div');
-        tempDiv.style.all = 'initial'; tempDiv.style.position = 'absolute'; tempDiv.style.left = '-9999px';
-        tempDiv.innerHTML = cleanHTML;
-        document.body.appendChild(tempDiv);
-        const selection = window.getSelection(); const range = document.createRange();
-        range.selectNodeContents(tempDiv); selection.removeAllRanges(); selection.addRange(range);
-        try { document.execCommand('copy'); toast.success("Copied flawlessly! ✨"); } 
-        catch (err) { toast.error("Failed to copy"); }
-        document.body.removeChild(tempDiv);
-    };
-
-    const handleAiRephrase = async () => {
-        if (!aiInput.trim()) return toast.error("Please enter a draft to rephrase.");
-        setIsAiLoading(true);
-        try {
-            const res = await fetch('/api/rephrase-email', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: aiInput })
-            });
-            if (!res.ok) throw new Error("AI Request Failed");
-            const data = await res.json();
-            setAiOutput(data.rephrased);
-        } catch (error) {
-            toast.error("AI failed to process the text.");
-        } finally {
-            setIsAiLoading(false);
-        }
-    };
-
-    const useAiOutputInCompose = () => {
-        if (!aiOutput) return;
-        setAiModalOpen(false);
-        setEditingCustomId(null);
-        setComposeTitle("Compose AI Email");
-        setComposeNameInput("AI Drafted Email");
-        setComposeIcon('mark_email_read');
-        setComposeIconColor('#007aff');
-        setIconSearch("");
-        setSelectedSig("sig-3");
-        const htmlFormatted = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; color: #0F172A;">${aiOutput.replace(/\n/g, '<br>')}</div>`;
-        setComposeContent(htmlFormatted);
-        setComposeModalOpen(true);
-    };
-
-    const handlePreviewHover = (e, htmlStr) => {
-        setTooltipState({ visible: true, x: e.clientX, y: e.clientY, html: htmlStr });
-    };
-    const handlePreviewMove = (e) => {
-        if(tooltipState.visible) setTooltipState(prev => ({ ...prev, x: e.clientX, y: e.clientY }));
-    };
-    const handlePreviewLeave = () => {
-        setTooltipState(prev => ({ ...prev, visible: false }));
-    };
-
-    const filteredIcons = ICON_DATA.filter(iconObj => {
-        const query = iconSearch.toLowerCase();
-        if(!query) return true;
-        return iconObj.id.includes(query) || iconObj.tags.some(tag => tag.includes(query));
-    });
-
-    return (
-        <div className={styles.pageWrapper}>
-            <Head>
-                <title>Email Signatures | Dispatch Pro</title>
-                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/draw-rounded.svg?color=%23007aff" />
-            </Head>
-            
-            <AnimatePresence>
-                {tooltipState.visible && (
-                    <motion.div 
-                        className={styles.cursorTooltip}
-                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-                        style={{ left: tooltipState.x + 15, top: tooltipState.y + 15 }}
-                    >
-                        <div dangerouslySetInnerHTML={{ __html: tooltipState.html }}></div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-                {confirmDialog.isOpen && (
-                    <div className={styles.modalOverlay}>
-                        <motion.div className={styles.modalCard} initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}>
-                            <span className={`material-icons-round ${styles.confirmIcon}`}>warning</span>
-                            <h3>{confirmDialog.title}</h3>
-                            <p>{confirmDialog.message}</p>
-                            <div className={styles.confirmActions}>
-                                <button className={styles.btnSecondary} onClick={() => setConfirmDialog({ isOpen: false })}>Cancel</button>
-                                <button className={`${styles.btnPrimary} ${styles.btnDanger}`} onClick={confirmDialog.onConfirm}>Delete</button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            {/* AI EMAIL MODAL */}
-            <AnimatePresence>
-                {aiModalOpen && (
-                    <div className={styles.modalOverlay}>
-                        <motion.div className={`${styles.modalCard} ${styles.modalCardLarge}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
-                            <div className={styles.modalHeader}>
-                                <h2 className={styles.aiGradientText}>
-                                    <span className="material-icons-round">auto_awesome</span> AI Dispatcher Draft
-                                </h2>
-                                <button className={styles.btnIcon} onClick={() => setAiModalOpen(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            
-                            <div className={styles.scrollableContentLarge}>
-                                <div className={styles.inputGroup} style={{ marginBottom: '24px' }}>
-                                    <label>Your Rough Draft</label>
-                                    <textarea 
-                                        className={styles.textArea} 
-                                        rows={4} 
-                                        value={aiInput} 
-                                        onChange={(e) => setAiInput(e.target.value)} 
-                                        placeholder="Type your quick notes here... (e.g. driver empty at 0800, need load back to chicago by friday)"
-                                    />
-                                </div>
-
-                                <button className={styles.btnAiMagicFull} onClick={handleAiRephrase} disabled={isAiLoading || !aiInput.trim()}>
-                                    {isAiLoading ? <span className="material-icons-round" style={{ animation: 'spin 1s linear infinite' }}>autorenew</span> : <span className="material-icons-round">magic_button</span>}
-                                    {isAiLoading ? "Processing..." : "Rephrase Professionally"}
-                                </button>
-
-                                {aiOutput && (
-                                    <motion.div className={styles.inputGroup} style={{ marginTop: '24px' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                                        <label>AI Professional Output</label>
-                                        <textarea className={styles.textArea} rows={6} value={aiOutput} onChange={(e) => setAiOutput(e.target.value)} />
-                                    </motion.div>
-                                )}
-                            </div>
-                            
-                            <div className={styles.actionRowTop}>
-                                <button className={styles.btnSecondary} onClick={() => setAiModalOpen(false)}>Cancel</button>
-                                <button className={styles.btnDark} onClick={() => { navigator.clipboard.writeText(aiOutput); toast.success("Text copied!"); }} disabled={!aiOutput}>
-                                    <span className="material-icons-round">content_copy</span> Copy Text
-                                </button>
-                                <button className={styles.btnPrimary} onClick={useAiOutputInCompose} disabled={!aiOutput}>
-                                    <span className="material-icons-round">email</span> Use in Template
-                                </button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            {/* COMPOSE MODAL */}
-            <AnimatePresence>
-                {composeModalOpen && !allIconsModal && (
-                    <div className={styles.modalOverlay}>
-                        <motion.div className={`${styles.modalCard} ${styles.modalCardLarge}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
-                            <div className={styles.modalHeader}>
-                                <h2 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><span className="material-icons-round" style={{ color: 'var(--primary)' }}>edit</span> {composeTitle}</h2>
-                                <button className={styles.btnIcon} onClick={() => setComposeModalOpen(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            
-                            <div className={styles.scrollableContentLarge}>
-                                <div className={styles.inputGroup}>
-                                    <label>Template Name</label>
-                                    <input type="text" className={styles.inputField} value={composeNameInput} onChange={e => setComposeNameInput(e.target.value)} placeholder="e.g. Check Call Update" />
-                                </div>
-
-                                <div className={styles.gridCols2}>
-                                    <div className={styles.inputGroup}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                            <label style={{ margin: 0 }}>Select Icon</label>
-                                            <button className={styles.textBtn} onClick={() => setAllIconsModal(true)}>View All</button>
-                                        </div>
-                                        <input type="text" className={styles.inputField} placeholder="Search icons..." value={iconSearch} onChange={e => setIconSearch(e.target.value)} style={{ marginBottom: '12px' }}/>
-                                        <div className={styles.iconGrid}>
-                                            {filteredIcons.slice(0, 15).map(iconObj => (
-                                                <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(iconObj.id)} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
-                                                    <span className="material-icons-round">{iconObj.id}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <div className={styles.inputGroup}>
-                                        <label>Color</label>
-                                        <div className={styles.colorGrid}>
-                                            {ICON_COLORS.map(color => (
-                                                <div key={color} className={`${styles.colorDot} ${composeIconColor === color ? styles.colorDotActive : ''}`} style={{ backgroundColor: color }} onClick={() => setComposeIconColor(color)} />
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className={styles.inputGroup}>
-                                    <label>Email Body</label>
-                                    <div className={styles.joditWrapper}>
-                                        <JoditEditor value={composeContent} config={joditConfig} onBlur={newContent => setComposeContent(newContent)} onChange={() => {}} />
-                                    </div>
-                                </div>
-
-                                <div className={styles.inputGroup}>
-                                    <label>Append Fixed Signature</label>
-                                    <select className={styles.selectField} value={selectedSig} onChange={e => setSelectedSig(e.target.value)}>
-                                        <option value="none">No Signature</option>
-                                        <option value="sig-1">General Inquiry Signature</option>
-                                        <option value="sig-2">Reefer Inquiry Signature</option>
-                                        <option value="sig-3">Standard Signature (Default)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div className={styles.actionRowTop}>
-                                <button className={styles.btnSecondary} onClick={() => setComposeModalOpen(false)}>Cancel</button>
-                                <button className={styles.btnDark} onClick={saveCustomTemplate}>
-                                    <span className="material-icons-round">save</span> Save
-                                </button>
-                                <button className={styles.btnPrimary} onClick={() => { executeCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }}>
-                                    <span className="material-icons-round">content_copy</span> Copy Full Email
-                                </button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            {/* FULL ICON BROWSER MODAL */}
-            <AnimatePresence>
-                {allIconsModal && (
-                    <div className={styles.modalOverlay} style={{ zIndex: 10000 }}>
-                        <motion.div className={`${styles.modalCard} ${styles.modalCardLarge}`} initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}>
-                            <div className={styles.modalHeader}>
-                                <h2 style={{ margin: 0 }}>All Icons</h2>
-                                <button className={styles.btnIcon} onClick={() => setAllIconsModal(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            <div className={styles.scrollableContentLarge}>
-                                <div className={styles.iconGrid} style={{ maxHeight: 'none', padding: '16px', background: 'transparent', border: 'none' }}>
-                                    {ICON_DATA.map(iconObj => (
-                                        <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => { setComposeIcon(iconObj.id); setAllIconsModal(false); }} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
-                                            <span className="material-icons-round">{iconObj.id}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            {/* PROFILE MODAL */}
-            <AnimatePresence>
-                {profileModalOpen && (
-                    <div className={styles.modalOverlay}>
-                        <motion.div className={styles.modalCard} initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}>
-                            <div className={styles.modalHeader}>
-                                <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><span className="material-icons-round" style={{ color: 'var(--primary)' }}>manage_accounts</span> Signature Profile</h2>
-                                <button className={styles.btnIcon} onClick={() => setProfileModalOpen(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            <div className={styles.scrollableContent}>
-                                <div className={styles.inputGroup}>
-                                    <label>Profile Name</label>
-                                    <input type="text" className={styles.inputField} value={profForm.profileName} onChange={e => setProfForm({...profForm, profileName: e.target.value})} placeholder="e.g. Main Profile" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Company MC#</label>
-                                    <input type="text" className={styles.inputField} value={profForm.mc} onChange={e => setProfForm({...profForm, mc: e.target.value})} placeholder="e.g. 123456" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Your Name</label>
-                                    <input type="text" className={styles.inputField} value={profForm.name} onChange={e => setProfForm({...profForm, name: e.target.value})} placeholder="e.g. John Doe" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Designation <span>(Optional)</span></label>
-                                    <input type="text" className={styles.inputField} value={profForm.title} onChange={e => setProfForm({...profForm, title: e.target.value})} placeholder="e.g. Logistics Manager" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Phone Number <span>(Optional)</span></label>
-                                    <input type="text" className={styles.inputField} value={profForm.phone} onChange={e => setProfForm({...profForm, phone: e.target.value})} placeholder="e.g. (555) 123-4567" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Company Name</label>
-                                    <input type="text" className={styles.inputField} value={profForm.company} onChange={e => setProfForm({...profForm, company: e.target.value})} placeholder="e.g. XX INC" />
-                                </div>
-                            </div>
-                            <div className={styles.actionRowTop}>
-                                <button className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)}>Cancel</button>
-                                <button className={styles.btnPrimary} onClick={saveProfile}>Save Profile</button>
-                            </div>
-                            <div className={styles.actionRowTop} style={{ marginTop: '12px' }}>
-                                <button className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round">add</span> New Profile</button>
-                                {profiles.length > 1 && (
-                                    <button className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={requestDeleteProfile} style={{ flex: 1 }}>
-                                        <span className="material-icons-round">delete</span> Delete
-                                    </button>
-                                )}
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
-
-            <div className={styles.mainContainer}>
-                <div className={styles.header}>
-                    <h1>Email Signatures</h1>
-                    <div className={styles.headerActions}>
-                        <button className={styles.btnAiMagic} onClick={() => setAiModalOpen(true)}>
-                            <span className="material-icons-round">auto_awesome</span> Generative AI
-                        </button>
-                        <button className={styles.btnPrimary} onClick={openGlobalComposeModal}>
-                            <span className="material-icons-round">add</span> Compose
-                        </button>
-                        <select className={styles.selectFieldHeader} value={activeProfileId || ""} onChange={(e) => { setActiveProfileId(e.target.value); localStorage.setItem('active_profile_id', e.target.value); }}>
-                            {profiles.map(p => <option key={p.id} value={p.id}>{p.profileName}</option>)}
-                        </select>
-                        <button className={styles.btnSecondary} style={{ padding: '10px' }} onClick={() => openProfileModal(activeProfile)} title="Edit Profile">
-                            <span className="material-icons-round">manage_accounts</span>
-                        </button>
-                    </div>
-                </div>
-
-                <motion.div className={styles.templatesGrid} layout>
-                    {/* Fixed Templates */}
-                    {['sig-1', 'sig-2', 'sig-3'].map((sigId, i) => {
-                        const titles = ["General Inquiry", "Reefer Inquiry", "Standard Signature"];
-                        const icons = ["contact_mail", "ac_unit", "badge"];
-                        const html = applyProfileDataToHTML(DEFAULT_CORE_SIGS[sigId], activeProfile);
-                        return (
-                            <motion.div 
-                                key={sigId} className={styles.templateCard} layout 
-                                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                                onPointerLeave={handlePreviewLeave}
-                            >
-                                <div className={styles.cardTitle}>
-                                    <div className={styles.cardTitleLeft}>
-                                        <span className="material-icons-round" style={{ color: '#007aff' }}>{icons[i]}</span> {titles[i]}
-                                    </div>
-                                </div>
-                                <div 
-                                    className={styles.previewPane}
-                                    onPointerEnter={(e) => handlePreviewHover(e, html)}
-                                    onPointerMove={handlePreviewMove}
-                                    onPointerLeave={handlePreviewLeave}
-                                >
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: html }}></div>
-                                    <div className={styles.ellipsisFade}>. . .</div>
-                                </div>
-                                <div className={styles.actionRowBottom}>
-                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
-                                        <span className="material-icons-round">content_copy</span> Copy Signature
-                                    </button>
-                                </div>
-                            </motion.div>
-                        );
-                    })}
-
-                    {/* Custom Templates */}
-                    {customTemplates.filter(t => t.profileId === activeProfileId || !t.profileId).map((tpl, i) => {
-                        const combinedHtml = applyProfileDataToHTML(tpl.bodyHTML + DEFAULT_CORE_SIGS[tpl.signatureType], activeProfile);
-                        return (
-                            <motion.div 
-                                key={tpl.id} className={styles.templateCard} layout 
-                                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i + 3) * 0.05 }}
-                                onPointerLeave={handlePreviewLeave}
-                            >
-                                <div className={styles.cardTitle}>
-                                    <div className={styles.cardTitleLeft}>
-                                        <span className="material-icons-round" style={{ color: tpl.iconColor || '#007aff' }}>{tpl.icon || 'mark_email_read'}</span>
-                                        {tpl.name}
-                                    </div>
-                                    <button className={styles.btnIconSmall} onClick={() => requestDeleteTemplate(tpl.id)}>
-                                        <span className="material-icons-round">delete</span>
-                                    </button>
-                                </div>
-                                <div 
-                                    className={styles.previewPane}
-                                    onPointerEnter={(e) => handlePreviewHover(e, combinedHtml)}
-                                    onPointerMove={handlePreviewMove}
-                                    onPointerLeave={handlePreviewLeave}
-                                >
-                                    <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: combinedHtml }}></div>
-                                    <div className={styles.ellipsisFade}>. . .</div>
-                                </div>
-                                <div className={styles.actionRowBottom}>
-                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
-                                        <span className="material-icons-round">content_copy</span> Copy
-                                    </button>
-                                    <button className={styles.btnDark} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
-                                        <span className="material-icons-round">edit</span>
-                                    </button>
-                                </div>
-                            </motion.div>
-                        )
-                    })}
-                </motion.div>
-            </div>
-        </div>
-        </>
-    );
+.pageWrapper { 
+    background: #f8fafc; 
+    min-height: 100vh; 
+    padding: 100px 20px 80px; 
+    font-family: 'Inter', sans-serif;
 }
+
+.mainContainer { 
+    background: #ffffff; 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    border-radius: 24px; 
+    padding: 40px; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.03); 
+    border: 1px solid #e2e8f0; 
+}
+
+/* --- HEADER --- */
+.header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 32px; 
+    flex-wrap: wrap; 
+    gap: 16px; 
+}
+.header h1 { 
+    font-size: 2.2rem; 
+    font-weight: 800; 
+    letter-spacing: -0.5px; 
+    color: #0f172a; 
+    margin: 0; 
+}
+.headerActions { 
+    display: flex; 
+    gap: 12px; 
+    align-items: center; 
+    flex-wrap: wrap; 
+}
+
+/* --- BUTTONS (Matching Reference UI) --- */
+.btnPrimary, .btnSecondary, .btnDark { 
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 8px; 
+    padding: 10px 24px; 
+    font-size: 0.95rem; 
+    font-weight: 700; 
+    border-radius: 999px; 
+    cursor: pointer; 
+    transition: 0.15s ease; 
+    outline: none; 
+    border: none; 
+}
+
+.btnPrimary { 
+    background: #007aff; 
+    color: #ffffff; 
+}
+.btnPrimary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); }
+
+.btnDark { 
+    background: #1f2937; 
+    color: #ffffff; 
+}
+.btnDark:hover { background: #111827; transform: translateY(-2px); }
+
+.btnSecondary { 
+    background: #f1f5f9; 
+    color: #0f172a; 
+    border: 1px solid #e2e8f0; 
+}
+.btnSecondary:hover { background: #e2e8f0; }
+
+.btnAiMagic { 
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; 
+    border-radius: 999px; background: linear-gradient(135deg, #a855f7, #6366f1); 
+    color: white; font-weight: 700; border: none; cursor: pointer; 
+    transition: 0.2s ease; 
+}
+.btnAiMagic:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3); }
+
+.btnDanger { color: #ef4444; border-color: #fca5a5; background: transparent; }
+.btnDanger:hover { background: #ef4444; color: #ffffff; }
+
+.btnIcon { 
+    background: transparent; border: none; color: #64748b; 
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer; 
+    transition: 0.15s ease; display: flex; align-items: center; justify-content: center; 
+}
+.btnIcon:hover { background: #f1f5f9; color: #0f172a; }
+
+.btnIconSmall { 
+    background: transparent; border: none; color: #94a3b8; width: 28px; height: 28px; 
+    border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;
+}
+.btnIconSmall:hover { background: #fee2e2; color: #ef4444; }
+
+.textBtn { background: none; border: none; color: #007aff; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.textBtn:hover { text-decoration: underline; }
+
+/* --- INPUTS & SELECTS --- */
+.inputGroup { margin-bottom: 20px; text-align: left; }
+.inputGroup label { 
+    display: block; font-size: 11px; font-weight: 700; color: #64748b; 
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-left: 4px; 
+}
+.inputGroup label span { text-transform: none; font-weight: 500; opacity: 0.7; }
+
+.inputField, .selectField, .textArea { 
+    width: 100%; padding: 12px; border-radius: 8px; background: #ffffff; 
+    border: 1px solid #e2e8f0; color: #0f172a; font-size: 0.95rem; outline: none; transition: 0.15s ease; 
+}
+.inputField:focus, .selectField:focus, .textArea:focus { border-color: #007aff; box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1); }
+.textArea { resize: vertical; font-family: inherit; }
+
+.selectFieldHeader {
+    padding: 10px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 600;
+    border: 1px solid #e2e8f0; background: #ffffff; color: #0f172a; cursor: pointer; outline: none;
+}
+
+.gridCols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* --- TEMPLATE CARDS --- */
+.templatesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; padding-bottom: 20px; }
+
+.templateCard { 
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; 
+    padding: 24px; display: flex; flex-direction: column; position: relative; 
+}
+.cardTitle { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.cardTitleLeft { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; color: #0f172a; }
+
+.previewPane { 
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; 
+    padding: 16px; height: 130px; overflow: hidden; position: relative; margin-bottom: 20px; flex-grow: 1; 
+}
+.ellipsisFade { 
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 50px; 
+    background: linear-gradient(to bottom, transparent, #f8fafc); 
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; color: #cbd5e1; font-size: 24px; letter-spacing: 4px; pointer-events: none; 
+}
+
+.actionRowBottom { display: flex; gap: 10px; margin-top: auto; }
+.actionRowTop { display: flex; gap: 10px; margin-top: 24px; width: 100%; justify-content: flex-end;}
+.actionRowTop button { flex: 1; }
+
+/* --- MODALS --- */
+.modalOverlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 9999; padding: 20px; }
+
+.modalCard { 
+    background: #ffffff; padding: 32px; border-radius: 20px; width: 100%; max-width: 450px; 
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); display: flex; flex-direction: column; max-height: 90vh; 
+}
+.modalCardLarge { max-width: 800px; }
+
+.modalHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.modalHeader h2 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
+
+.scrollableContent, .scrollableContentLarge { overflow-y: auto; padding-right: 8px; flex-grow: 1; }
+.scrollableContentLarge { max-height: 60vh; }
+
+/* Icons & Colors Grids inside Modal */
+.iconGrid { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
+.iconOption { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #64748b; cursor: pointer; transition: 0.15s ease; }
+.iconOption:hover { background: #e2e8f0; color: #0f172a; }
+.iconOptionActive { color: white !important; box-shadow: 0 4px 10px rgba(0,0,0,0.1); transform: scale(1.05); }
+
+.colorGrid { display: flex; flex-wrap: wrap; gap: 10px; background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
+.colorDot { width: 28px; height: 28px; border-radius: 50%; cursor: pointer; transition: 0.15s ease; border: 2px solid transparent; }
+.colorDotActive { border-color: #0f172a; transform: scale(1.1); }
+
+/* --- AI SPECIFIC --- */
+.aiGradientText { margin: 0; font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #6366f1, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.btnAiMagicFull { width: 100%; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #a855f7); color: white; border: none; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: 0.2s ease; margin-bottom: 24px; }
+.btnAiMagicFull:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4); }
+.btnAiMagicFull:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* --- TOOLTIP --- */
+.cursorTooltip { 
+    position: fixed; z-index: 99999; pointer-events: none; 
+    background: #ffffff; color: #0f172a; border-radius: 12px; padding: 16px; 
+    border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 400px; 
+}
+
+/* Fix Jodit Editor Border */
+.joditWrapper { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+:global(.jodit-status-bar) { display: none !important; }
