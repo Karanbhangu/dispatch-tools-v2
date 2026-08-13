@@ -729,6 +729,5 @@ export default function Signatures() {
                 </motion.div>
             </div>
         </div>
-        </>
     );
 }
