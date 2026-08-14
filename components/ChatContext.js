@@ -7,12 +7,12 @@ export const ChatContext = createContext();
 
 export function ChatProvider({ children }) {
     const [messages, setMessages] = useState([]);
-    const [favorites, setFavorites] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [username, setUsername] = useState("Dispatcher");
     
     const [onlineUsers, setOnlineUsers] = useState([]);
-    const [typingUsers, setTypingUsers] = useState(new Set());
+    // Typing state changed to Map who is typing to whom
+    const [typingUsers, setTypingUsers] = useState({});
     const [globalReactions, setGlobalReactions] = useState({}); 
     
     const originalTitle = useRef("Dispatch Pro");
@@ -50,9 +50,7 @@ export function ChatProvider({ children }) {
 
         const loadLocalData = () => {
             const history = localStorage.getItem("dispatch_chat_history");
-            const favs = localStorage.getItem("dispatch_chat_favs");
             if (history) try { setMessages(JSON.parse(history)); } catch (e) {}
-            if (favs) try { setFavorites(JSON.parse(favs)); } catch (e) {}
         };
 
         loadPreferences();
@@ -90,9 +88,9 @@ export function ChatProvider({ children }) {
 
             setMessages((prev) => [...prev, data].slice(-150));
             setTypingUsers(prev => {
-                const newSet = new Set(prev);
-                newSet.delete(data.username);
-                return newSet;
+                const next = { ...prev };
+                delete next[data.username];
+                return next;
             });
             if (window.location.pathname !== '/chat' || document.hidden) {
                 setUnreadCount(prev => prev + 1);
@@ -108,10 +106,10 @@ export function ChatProvider({ children }) {
         channel.bind('client-typing', (data) => {
             if (data.username !== username) {
                 setTypingUsers(prev => {
-                    const newSet = new Set(prev);
-                    if (data.isTyping) newSet.add(data.username);
-                    else newSet.delete(data.username);
-                    return newSet;
+                    const next = { ...prev };
+                    if (data.isTyping) next[data.username] = data.recipient;
+                    else delete next[data.username];
+                    return next;
                 });
             }
         });
@@ -123,11 +121,10 @@ export function ChatProvider({ children }) {
     }, [username]);
 
     useEffect(() => { localStorage.setItem("dispatch_chat_history", JSON.stringify(messages)); }, [messages]);
-    useEffect(() => { localStorage.setItem("dispatch_chat_favs", JSON.stringify(favorites)); }, [favorites]);
 
-    const sendTypingEvent = (isTyping) => {
+    const sendTypingEvent = (isTyping, recipient) => {
         if (channelRef.current) {
-            try { channelRef.current.trigger('client-typing', { username, isTyping }); } catch (e) {}
+            try { channelRef.current.trigger('client-typing', { username, isTyping, recipient }); } catch (e) {}
         }
     };
 
@@ -145,15 +142,21 @@ export function ChatProvider({ children }) {
     };
 
     const saveToNotes = (text) => {
+        if (!text) return;
         const existingNotes = JSON.parse(localStorage.getItem('dispatch_notes') || '[]');
-        const newNote = { id: Date.now(), content: `Saved from Chat: ${text}`, date: new Date().toISOString(), status: 'active' };
+        const newNote = { 
+            id: Date.now().toString(), 
+            title: "Note from Chat",
+            content: text, 
+            text: text, 
+            date: new Date().toISOString(), 
+            status: 'active' 
+        };
         localStorage.setItem('dispatch_notes', JSON.stringify([newNote, ...existingNotes]));
         window.dispatchEvent(new Event('notesUpdated'));
         toast.success("Saved to Dispatch Notes", { icon: "📝" });
     };
 
-    const toggleFavorite = (id) => setFavorites(prev => prev.includes(id) ? prev.filter(favId => favId !== id) : [...prev, id]);
-    
     const clearHistory = () => {
         setMessages([]);
         setGlobalReactions({}); 
@@ -196,7 +199,7 @@ export function ChatProvider({ children }) {
     return (
         <ChatContext.Provider value={{ 
             messages, unreadCount, setUnreadCount, username, clearHistory, 
-            deleteMessage, saveToNotes, favorites, toggleFavorite,
+            deleteMessage, saveToNotes,
             onlineUsers, typingUsers, sendTypingEvent, globalReactions, sendReaction
         }}>
             {children}
