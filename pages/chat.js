@@ -1,9 +1,221 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
-import { ChatContext } from '../components/ChatContext';
 import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Pusher from 'pusher-js';
+import { toast } from 'sonner';
 import styles from '../styles/Chat.module.css';
+
+// ==========================================
+// CHAT CONTEXT
+// ==========================================
+export const ChatContext = React.createContext();
+
+export function ChatProvider({ children }) {
+    const [messages, setMessages] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [username, setUsername] = useState("Dispatcher");
+    
+    const [onlineUsers, setOnlineUsers] = useState([]);
+    // Typing state changed to Map who is typing to whom: { "John": "Team" } or { "John": "Dispatcher" }
+    const [typingUsers, setTypingUsers] = useState({});
+    const [globalReactions, setGlobalReactions] = useState({}); 
+    
+    const originalTitle = useRef("Dispatch Pro");
+    const channelRef = useRef(null);
+
+    const handleReactionUpdate = (messageId, emoji, reactionUsername, isRemoving) => {
+        setGlobalReactions(prev => {
+            const msgReactions = prev[messageId] ? { ...prev[messageId] } : {};
+            const currentReaction = msgReactions[emoji.name] || { emoji, users: [] };
+            
+            let newUsers = [...currentReaction.users];
+            if (isRemoving) {
+                newUsers = newUsers.filter(u => u !== reactionUsername);
+            } else {
+                if (!newUsers.includes(reactionUsername)) newUsers.push(reactionUsername);
+            }
+
+            if (newUsers.length === 0) {
+                delete msgReactions[emoji.name];
+            } else {
+                msgReactions[emoji.name] = { emoji, users: newUsers };
+            }
+
+            return { ...prev, [messageId]: msgReactions };
+        });
+    };
+
+    useEffect(() => {
+        if (typeof document !== 'undefined') originalTitle.current = document.title;
+
+        const loadPreferences = () => {
+            const savedName = localStorage.getItem("dispatcher_name");
+            if (savedName) setUsername(savedName);
+        };
+
+        const loadLocalData = () => {
+            const history = localStorage.getItem("dispatch_chat_history");
+            if (history) try { setMessages(JSON.parse(history)); } catch (e) {}
+        };
+
+        loadPreferences();
+        loadLocalData();
+        window.addEventListener('preferencesUpdated', loadPreferences);
+
+        const pusher = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY, {
+            cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
+            authEndpoint: '/api/pusher/auth',
+            auth: { params: { username: localStorage.getItem("dispatcher_name") || "Dispatcher" } }
+        });
+
+        const channel = pusher.subscribe('presence-dispatch-tunnel');
+        channelRef.current = channel;
+
+        channel.bind('pusher:subscription_succeeded', (members) => {
+            const users = [];
+            members.each(member => users.push(member.info.name));
+            setOnlineUsers([...new Set(users)]);
+        });
+
+        channel.bind('pusher:member_added', (member) => {
+            setOnlineUsers(prev => [...new Set([...prev, member.info.name])]);
+        });
+
+        channel.bind('pusher:member_removed', (member) => {
+            setOnlineUsers(prev => prev.filter(name => name !== member.info.name));
+        });
+
+        channel.bind('new-message', (data) => {
+            // SECURITY FILTER: If this is a DM, and I am neither the sender nor the recipient, ignore it.
+            if (data.recipient && data.recipient !== username && data.username !== username) {
+                return; 
+            }
+
+            setMessages((prev) => [...prev, data].slice(-150));
+            setTypingUsers(prev => {
+                const next = { ...prev };
+                delete next[data.username];
+                return next;
+            });
+            if (window.location.pathname !== '/chat' || document.hidden) {
+                setUnreadCount(prev => prev + 1);
+            }
+        });
+
+        channel.bind('new-reaction', (data) => {
+            if (data.username !== username) {
+                handleReactionUpdate(data.messageId, data.emoji, data.username, data.isRemoving);
+            }
+        });
+
+        channel.bind('client-typing', (data) => {
+            if (data.username !== username) {
+                setTypingUsers(prev => {
+                    const next = { ...prev };
+                    if (data.isTyping) next[data.username] = data.recipient;
+                    else delete next[data.username];
+                    return next;
+                });
+            }
+        });
+
+        return () => {
+            pusher.unsubscribe('presence-dispatch-tunnel');
+            window.removeEventListener('preferencesUpdated', loadPreferences);
+        };
+    }, [username]);
+
+    useEffect(() => { localStorage.setItem("dispatch_chat_history", JSON.stringify(messages)); }, [messages]);
+
+    const sendTypingEvent = (isTyping, recipient) => {
+        if (channelRef.current) {
+            try { channelRef.current.trigger('client-typing', { username, isTyping, recipient }); } catch (e) {}
+        }
+    };
+
+    const sendReaction = async (messageId, emoji, reactionUsername, isRemoving) => {
+        handleReactionUpdate(messageId, emoji, reactionUsername, isRemoving);
+        try {
+            await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'reaction', messageId, emoji, username: reactionUsername, isRemoving })
+            });
+        } catch (e) {
+            console.error("Failed to broadcast reaction");
+        }
+    };
+
+    const saveToNotes = (text) => {
+        if (!text) return;
+        const existingNotes = JSON.parse(localStorage.getItem('dispatch_notes') || '[]');
+        const newNote = { 
+            id: Date.now().toString(), 
+            title: "Note from Chat",
+            content: text, 
+            text: text, // Added redundant fields to cover all generic note structures
+            date: new Date().toISOString(), 
+            status: 'active' 
+        };
+        localStorage.setItem('dispatch_notes', JSON.stringify([newNote, ...existingNotes]));
+        window.dispatchEvent(new Event('notesUpdated'));
+        toast.success("Saved to Dispatch Notes", { icon: "📝" });
+    };
+
+    const clearHistory = () => {
+        setMessages([]);
+        setGlobalReactions({}); 
+    };
+    
+    const deleteMessage = (id) => {
+        setMessages(prev => prev.filter(msg => msg.id !== id));
+        setGlobalReactions(prev => {
+            const newReactions = { ...prev };
+            delete newReactions[id];
+            return newReactions;
+        });
+    };
+
+    useEffect(() => {
+        let interval;
+        let link = document.querySelector("link[rel~='icon']");
+        if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+        if (!link.dataset.originalHref) link.dataset.originalHref = link.href || '/favicon.ico';
+        
+        const baseFavicon = link.dataset.originalHref;
+        const alertFavicon = "https://api.iconify.design/material-symbols/mark-chat-unread-rounded.svg?color=%23ef4444";
+
+        if (unreadCount > 0) {
+            let showUnread = true;
+            const triggerFlash = () => {
+                document.title = showUnread ? `(${unreadCount}) New Message` : originalTitle.current;
+                link.href = showUnread ? alertFavicon : baseFavicon;
+                showUnread = !showUnread;
+            };
+            triggerFlash();
+            interval = setInterval(triggerFlash, 500);
+        } else {
+            document.title = originalTitle.current;
+            link.href = link.dataset.originalHref || baseFavicon;
+        }
+        return () => { clearInterval(interval); if (link.dataset.originalHref) link.href = link.dataset.originalHref; };
+    }, [unreadCount]);
+
+    return (
+        <ChatContext.Provider value={{ 
+            messages, unreadCount, setUnreadCount, username, clearHistory, 
+            deleteMessage, saveToNotes,
+            onlineUsers, typingUsers, sendTypingEvent, globalReactions, sendReaction
+        }}>
+            {children}
+        </ChatContext.Provider>
+    );
+}
+
+// ==========================================
+// CHAT UI COMPONENT
+// ==========================================
 
 const ANIMATED_EMOJIS = [
     { name: 'thumbs_up', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
@@ -38,7 +250,7 @@ const getGradient = (name) => {
 export default function Chat() {
     const { 
         messages, setUnreadCount, username, clearHistory, deleteMessage, 
-        saveToNotes, favorites, toggleFavorite, onlineUsers, typingUsers, sendTypingEvent,
+        saveToNotes, onlineUsers, typingUsers, sendTypingEvent,
         globalReactions, sendReaction 
     } = useContext(ChatContext);
     
@@ -51,6 +263,7 @@ export default function Chat() {
     const [replyingTo, setReplyingTo] = useState(null);
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
+    const [zoomedImage, setZoomedImage] = useState(null); // High-res image modal state
     
     const [mentionQuery, setMentionQuery] = useState(null);
     const [unreadMap, setUnreadMap] = useState({}); 
@@ -98,7 +311,9 @@ export default function Chat() {
     const handleInputChange = (e) => {
         const val = e.target.value;
         setInputText(val);
-        sendTypingEvent(true);
+        
+        // Scope typing indicator to the specific chat context
+        sendTypingEvent(true, activeChat === 'Team' ? null : activeChat);
 
         const cursorPosition = e.target.selectionStart;
         const textBeforeCursor = val.slice(0, cursorPosition);
@@ -108,7 +323,25 @@ export default function Chat() {
         else setMentionQuery(null);
 
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-        typingTimeoutRef.current = setTimeout(() => { sendTypingEvent(false); }, 2000);
+        typingTimeoutRef.current = setTimeout(() => { 
+            sendTypingEvent(false, activeChat === 'Team' ? null : activeChat); 
+        }, 2000);
+    };
+
+    const handlePaste = (e) => {
+        const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") === 0) {
+                const file = items[i].getAsFile();
+                if (file) {
+                    setSelectedImage(file);
+                    setImagePreviewUrl(URL.createObjectURL(file));
+                    e.preventDefault(); // Stop text paste if it's an image
+                    break;
+                }
+            }
+        }
     };
 
     const handleMentionSelect = (targetUser) => {
@@ -122,9 +355,8 @@ export default function Chat() {
     const handleAction = (action, msg) => {
         setActiveMenuId(null);
         if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); inputRef.current?.focus(); }
-        if (action === 'note') saveToNotes(msg.text);
+        if (action === 'note' && msg.text) saveToNotes(msg.text);
         if (action === 'delete') deleteMessage(msg.id);
-        if (action === 'favorite') toggleFavorite(msg.id);
     };
 
     const handleFileSelect = (e) => {
@@ -147,7 +379,7 @@ export default function Chat() {
         if ((!inputText.trim() && !selectedImage) || isSending) return;
 
         setIsSending(true);
-        sendTypingEvent(false); 
+        sendTypingEvent(false, activeChat === 'Team' ? null : activeChat); 
         if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
 
         const textToSend = inputText;
@@ -207,7 +439,17 @@ export default function Chat() {
         });
     };
 
-    const renderOptions = (msg, isMe, isFav) => (
+    // Correctly scope typing indicator to specific chats
+    const isTypingInChat = (chatName) => {
+        const typists = Object.entries(typingUsers).filter(([u, rec]) => chatName === 'Team' ? rec === null : rec === username && u === chatName);
+        return typists.length > 0;
+    };
+
+    const currentlyTyping = Object.entries(typingUsers)
+        .filter(([u, rec]) => activeChat === 'Team' ? rec === null : rec === username && u === activeChat)
+        .map(([u]) => u);
+
+    const renderOptions = (msg, isMe) => (
         <div className={`${styles.msgOptions} ${activeMenuId === msg.id ? styles.menuOpen : ''}`}>
             <button className={styles.dotsBtn} onClick={() => setActiveMenuId(activeMenuId === msg.id ? null : msg.id)}>
                 <span className="material-icons-round">more_vert</span>
@@ -215,7 +457,6 @@ export default function Chat() {
             {activeMenuId === msg.id && (
                 <div className={`${styles.dropdownMenu} ${isMe ? styles.dropdownLeft : styles.dropdownRight}`}>
                     <button onClick={() => handleAction('reply', msg)}><span className="material-icons-round">reply</span> Reply</button>
-                    <button onClick={() => handleAction('favorite', msg)}><span className="material-icons-round" style={{color: isFav ? '#fbbf24' : 'inherit'}}>{isFav ? 'star' : 'star_border'}</span> {isFav ? 'Unfavorite' : 'Favorite'}</button>
                     {msg.text && <button onClick={() => handleAction('note', msg)}><span className="material-icons-round">note_add</span> Save to Notes</button>}
                     <div className={styles.dropdownDivider}></div>
                     <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}><span className="material-icons-round">delete</span> Delete</button>
@@ -230,6 +471,26 @@ export default function Chat() {
                 <title>Messages | Dispatch Pro</title>
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
             </Head>
+
+            {/* FULL SCREEN IMAGE ZOOM MODAL */}
+            <AnimatePresence>
+                {zoomedImage && (
+                    <motion.div 
+                        className={styles.imageZoomOverlay} 
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
+                        onClick={() => setZoomedImage(null)}
+                    >
+                        <button className={styles.zoomCloseBtn} onClick={() => setZoomedImage(null)}>
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        <motion.img 
+                            src={zoomedImage} alt="Zoomed" className={styles.zoomedImg} 
+                            initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} 
+                            onClick={(e) => e.stopPropagation()} 
+                        />
+                    </motion.div>
+                )}
+            </AnimatePresence>
             
             {/* FLOATING CHAT WINDOW CONTAINER */}
             <div className={styles.chatWindow}>
@@ -238,10 +499,6 @@ export default function Chat() {
                 <div className={styles.sidebar}>
                     <div className={styles.sidebarHeader}>
                         <h2>Messages</h2>
-                        <div className={styles.sidebarHeaderIcons}>
-                            <button><span className="material-icons-round">edit</span></button>
-                            <button><span className="material-icons-round">search</span></button>
-                        </div>
                     </div>
 
                     <div className={styles.chatList}>
@@ -259,7 +516,7 @@ export default function Chat() {
                                 </div>
                                 <div className={styles.chatSnippetRow}>
                                     <div className={styles.chatSnippet}>
-                                        {typingUsers.size > 0 ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
+                                        {isTypingInChat('Team') ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
                                     </div>
                                     {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
                                 </div>
@@ -285,7 +542,7 @@ export default function Chat() {
                                     </div>
                                     <div className={styles.chatSnippetRow}>
                                         <div className={styles.chatSnippet}>
-                                            {typingUsers.has(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                            {isTypingInChat(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
                                         </div>
                                         {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
                                     </div>
@@ -310,9 +567,9 @@ export default function Chat() {
                             <div>
                                 <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
                                 <p className={styles.topBarStatus}>
-                                    {typingUsers.size > 0 && activeChat === 'Team' 
-                                        ? `${Array.from(typingUsers).join(', ')} typing...` 
-                                        : typingUsers.has(activeChat) 
+                                    {currentlyTyping.length > 0 && activeChat === 'Team' 
+                                        ? `${currentlyTyping.join(', ')} typing...` 
+                                        : currentlyTyping.length > 0 
                                             ? "Typing..." 
                                             : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}
                                 </p>
@@ -342,14 +599,13 @@ export default function Chat() {
                             displayMessages.map((msg, index) => {
                                 const isMe = msg.username === username;
                                 const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
-                                const isFav = favorites.includes(msg.id);
                                 const msgReactionsMap = globalReactions[msg.id] || {};
                                 const finalReactions = Object.values(msgReactionsMap);
 
                                 return (
                                     <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
                                         
-                                        {isMe && renderOptions(msg, isMe, isFav)}
+                                        {isMe && renderOptions(msg, isMe)}
 
                                         {!isMe && !isConsecutive && (
                                             <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>
@@ -390,7 +646,14 @@ export default function Chat() {
                                                             <p>{msg.replyTo.text}</p>
                                                         </div>
                                                     )}
-                                                    {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} />}
+                                                    {msg.imageUrl && (
+                                                        <img 
+                                                            src={msg.imageUrl} 
+                                                            alt="Attachment" 
+                                                            className={styles.chatImage} 
+                                                            onClick={() => setZoomedImage(msg.imageUrl)} 
+                                                        />
+                                                    )}
                                                     {msg.text && <span>{renderMessageText(msg.text)}</span>}
                                                 </div>
 
@@ -416,14 +679,14 @@ export default function Chat() {
                                             </div>
                                         </div>
                                         
-                                        {!isMe && renderOptions(msg, isMe, isFav)}
+                                        {!isMe && renderOptions(msg, isMe)}
 
                                     </div>
                                 );
                             })
                         )}
 
-                        {typingUsers.size > 0 && (
+                        {currentlyTyping.length > 0 && (
                             <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
                                 <div className={styles.msgAvatar} style={{ background: '#cbd5e1' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
                                 <div className={styles.messageContent}>
@@ -483,6 +746,7 @@ export default function Chat() {
                                 placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
                                 value={inputText}
                                 onChange={handleInputChange}
+                                onPaste={handlePaste}
                                 className={styles.textInput} autoComplete="off"
                             />
                             
