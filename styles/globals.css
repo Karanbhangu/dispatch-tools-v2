@@ -127,33 +127,35 @@ html {
     background: var(--primary) !important; 
     height: 3px !important; 
     z-index: 9999 !important; 
+    position: relative !important; /* Required to position the truck */
 }
 
+/* Hide the default spinning shadow peg */
 #nprogress .peg { 
-    box-shadow: none !important; 
-    position: relative;
+    display: none !important;
 }
 
-/* The actual semi-truck icon driving across the line */
-#nprogress .peg::after {
+/* The semi-truck icon driving on the tip of the progress bar */
+#nprogress .bar::after {
     content: '';
     position: absolute;
-    right: -12px;
-    top: -12px;
-    width: 24px;
-    height: 24px;
+    right: -10px; /* Keeps the truck aligned at the leading edge */
+    top: -12px; /* Centers the truck over the 3px bar */
+    width: 28px;
+    height: 28px;
     background-image: url('https://api.iconify.design/material-symbols/local-shipping-rounded.svg?color=%23007aff');
-    background-size: cover;
+    background-size: contain;
     background-repeat: no-repeat;
-    /* Simulates the bumpy cabin of a semi-truck driving fast */
-    animation: truckBounce 0.4s infinite alternate ease-in-out;
+    /* Bouncing animation as it "drives" */
+    animation: truckBounce 0.3s infinite alternate ease-in-out;
 }
 
 @keyframes truckBounce {
     0% { transform: translateY(0px); }
-    100% { transform: translateY(-2px); }
+    100% { transform: translateY(-3px); }
 }
 
-.dark #nprogress .peg::after {
+/* Adjust truck color for dark mode */
+.dark #nprogress .bar::after {
     background-image: url('https://api.iconify.design/material-symbols/local-shipping-rounded.svg?color=%230a84ff');
 }
