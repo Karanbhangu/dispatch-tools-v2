@@ -22,21 +22,25 @@ export default function MyApp({ Component, pageProps }) {
   const prevPath = useRef(router.pathname);
   const [isDark, setIsDark] = useState(false);
 
+  // Core Auth & User State
   const [isMounted, setIsMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
   
+  // Dynamic Profile States
   const [userName, setUserName] = useState("");
   const [terminalId, setTerminalId] = useState("");
   const [showNamePrompt, setShowNamePrompt] = useState(false);
   const [showLogoutPrompt, setShowLogoutPrompt] = useState(false);
   const [nameInput, setNameInput] = useState("");
 
+  // Function to load all local preferences
   const loadPreferences = () => {
     setUserName(localStorage.getItem('dispatcher_name') || '');
     setTerminalId(localStorage.getItem('dispatch_terminal') || 'Main Hub');
     
+    // Apply theme
     const isDarkMode = localStorage.getItem('app_theme') === 'dark';
     setIsDark(isDarkMode);
     if(isDarkMode) {
@@ -48,6 +52,7 @@ export default function MyApp({ Component, pageProps }) {
     }
   };
 
+  // 1. AUTHENTICATION CHECK (Only runs once on initial load)
   useEffect(() => {
     setIsMounted(true);
     
@@ -61,6 +66,7 @@ export default function MyApp({ Component, pageProps }) {
         .catch(() => setIsAuthenticated(false))
         .finally(() => setIsLoading(false));
 
+    // Listen for live updates from Profile Settings
     window.addEventListener('preferencesUpdated', loadPreferences);
 
     return () => {
@@ -68,6 +74,7 @@ export default function MyApp({ Component, pageProps }) {
     };
   }, []); 
 
+  // 2. ROUTER & ANIMATION LOGIC (Runs on page changes)
   useEffect(() => {
     const handleStart = (url) => {
       NProgress.start();
@@ -92,6 +99,7 @@ export default function MyApp({ Component, pageProps }) {
     };
   }, [router]);
 
+  // Handle PIN Unlock + Custom Landing Page & Welcome Message
   const tryUnlock = async () => {
     try {
         const res = await fetch('/api/login', {
@@ -103,6 +111,7 @@ export default function MyApp({ Component, pageProps }) {
         if (res.ok) {
             const storedName = localStorage.getItem("dispatcher_name");
             
+            // Exact custom welcome message or fallback
             const customWelcome = localStorage.getItem("dispatch_welcome");
             const finalMessage = customWelcome && customWelcome.trim() !== "" 
                 ? customWelcome 
@@ -115,6 +124,7 @@ export default function MyApp({ Component, pageProps }) {
                 setIsAuthenticated(true);
                 toast.success(finalMessage);
                 
+                // Route to preferred landing page
                 if (router.pathname !== defaultLanding) {
                     router.push(defaultLanding);
                 }
@@ -130,6 +140,7 @@ export default function MyApp({ Component, pageProps }) {
     }
   };
 
+  // Handle First Time Onboarding
   const handleNameSubmit = (e) => {
     e.preventDefault();
     const cleanName = nameInput.trim() || "Dispatcher";
@@ -151,19 +162,20 @@ export default function MyApp({ Component, pageProps }) {
     router.push('/');
   };
 
-  // --- NEW "HEAVY FREIGHT" TRANSITION ---
+  // --- SNAPPY EXPRESS TRANSITION ---
   const freightVariants = {
-    initial: (dir) => ({ opacity: 0, x: dir > 0 ? 80 : -80, filter: 'blur(8px)' }),
-    animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
-    exit: (dir) => ({ opacity: 0, x: dir > 0 ? -80 : 80, filter: 'blur(8px)' }),
+    initial: (dir) => ({ opacity: 0, x: dir > 0 ? 30 : -30 }),
+    animate: { opacity: 1, x: 0 },
+    exit: (dir) => ({ opacity: 0, x: dir > 0 ? -30 : 30 }),
   };
 
   if (!isMounted || isLoading) return null;
 
   return (
-    <ChatProvider> 
+    <ChatProvider>
       <Toaster position="top-center" richColors theme={isDark ? 'dark' : 'light'} />
 
+      {/* OVERLAYS */}
       <AnimatePresence>
         {showNamePrompt && (
             <motion.div 
@@ -238,6 +250,7 @@ export default function MyApp({ Component, pageProps }) {
         )}
       </AnimatePresence>
 
+      {/* MAIN APP RENDER */}
       {!isAuthenticated && !showNamePrompt ? (
         <LoginScreen passwordInput={passwordInput} setPasswordInput={setPasswordInput} tryUnlock={tryUnlock} />
       ) : (isAuthenticated && (
@@ -255,8 +268,8 @@ export default function MyApp({ Component, pageProps }) {
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                // The Heavy Momentum Physics
-                transition={{ type: 'spring', stiffness: 220, damping: 24, mass: 1.5 }}
+                // FAST SPRING PHYSICS
+                transition={{ type: 'spring', stiffness: 400, damping: 30, mass: 0.5 }}
                 style={{ position: 'absolute', width: '100%', height: '100%' }}
               >
                 <Component {...pageProps} />
