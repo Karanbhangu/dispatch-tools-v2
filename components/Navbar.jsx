@@ -9,7 +9,7 @@ const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' }, 
     { path: '/load', label: 'Load', icon: 'add_box' }, 
     { 
-        path: '/conversion', 
+        path: '/delivery', 
         label: 'Conversion', 
         icon: 'transform', 
         subItems: [
