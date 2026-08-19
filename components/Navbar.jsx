@@ -8,8 +8,15 @@ import styles from '../styles/Navbar.module.css';
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' }, 
     { path: '/load', label: 'Load', icon: 'add_box' }, 
-    { path: '/drivers', label: 'Drivers', icon: 'local_shipping' }, 
-    { path: '/delivery', label: 'Delivery', icon: 'route' }, 
+    { 
+        path: '/conversion', 
+        label: 'Conversion', 
+        icon: 'transform', 
+        subItems: [
+            { path: '/drivers', label: 'Drivers', icon: 'local_shipping', color: '#3b82f6' },
+            { path: '/delivery', label: 'Delivery', icon: 'route', color: '#10b981' }
+        ]
+    },
     { 
         path: '/notes', 
         label: 'Notes & Sign', 
