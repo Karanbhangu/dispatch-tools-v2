@@ -10,7 +10,6 @@ const generateBatchText = (load, checkIn, route) => {
     let res = `Pickup: ${load.pickupDate || load.puDate || ""} @ ${(load.pickupTime || load.puTime || "").toUpperCase()}\n\nAddress:\n${load.pickupAddress || load.fromLocation || ""}\n\n\n`;
     if ((load.commodity || "").trim() !== "") res += `COMMODITY: ${load.commodity.trim().toUpperCase()}\n`;
     
-    // Aggressively fallback to brokerLoad since the AI maps all PO/Ref numbers there
     res += `PU# ${load.puNumber || load.brokerLoad || ""}\n`;
     
     if ((load.temp || "").toUpperCase() !== "DRY" && load.temp) res += `TEMP: ${(load.temp || "").toUpperCase()}\n`;
@@ -63,12 +62,11 @@ export default function LoadDispatchPro() {
     // --- BATCH RESULTS STATE ---
     const [batchResults, setBatchResults] = useState([]);
     const [isBatchProcessing, setIsBatchProcessing] = useState(false);
-    const [previewBatchPdfUrl, setPreviewBatchPdfUrl] = useState(null); // <-- NEW: Batch PDF Preview State
+    const [previewBatchPdfUrl, setPreviewBatchPdfUrl] = useState(null);
     
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
 
-    // Additional state for tab-separated output string
     const [brokerLoad, setBrokerLoad] = useState("");
     const [broker, setBroker] = useState("");
     const [rate, setRate] = useState("");
@@ -78,6 +76,9 @@ export default function LoadDispatchPro() {
     const [delTime, setDelTime] = useState("");
     const [clipboardRawData, setClipboardRawData] = useState("");
     const [generatedData, setGeneratedData] = useState(null);
+
+    // Determines if ANY split screen should be shown (Single OR Batch preview)
+    const isSplitScreenActive = (pdfUrl && !isBatchMode) || (previewBatchPdfUrl && isBatchMode);
 
     useEffect(() => {
         try {
@@ -89,7 +90,6 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
-    // Cleanup object URLs to prevent memory leaks when components unmount
     useEffect(() => { 
         return () => { 
             if (pdfUrl) URL.revokeObjectURL(pdfUrl); 
@@ -165,9 +165,9 @@ export default function LoadDispatchPro() {
 
         setIsAiModalOpen(false); 
         setIsBatchProcessing(true);
-        // Clear previous URLs
         batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
         setBatchResults([]);
+        setPreviewBatchPdfUrl(null);
 
         try {
             const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray, { includeFullAddress: true });
@@ -176,7 +176,7 @@ export default function LoadDispatchPro() {
                 fileName: fileArray[index]?.name || `Document_${index+1}.pdf`,
                 data: item,
                 dispatchText: generateBatchText(item, selectedCheckIn, selectedRoute),
-                pdfUrl: URL.createObjectURL(fileArray[index]) // <-- NEW: Store local URL for preview
+                pdfUrl: URL.createObjectURL(fileArray[index])
             }));
 
             setBatchResults(finalResults);
@@ -190,9 +190,13 @@ export default function LoadDispatchPro() {
     };
 
     const closeSplitScreen = () => {
-        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-        setPdfUrl(null);
-        setAiState("idle");
+        if (isBatchMode) {
+            setPreviewBatchPdfUrl(null);
+        } else {
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+            setPdfUrl(null);
+            setAiState("idle");
+        }
     };
 
     // ==========================================
@@ -303,9 +307,9 @@ export default function LoadDispatchPro() {
             setCommodity(""); setPuNumber(""); setTemp("");
             setSelectedCheckIn(""); setSelectedRoute("");
             setOutput("");
-            // Revoke URLs to free memory
             batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
             setBatchResults([]);
+            setPreviewBatchPdfUrl(null);
             setBrokerLoad(""); setBroker(""); setRate(""); setFromLocation(""); setDelDate(""); setDelDay(""); setDelTime(""); setClipboardRawData(""); setGeneratedData(null);
             closeSplitScreen();
         }
@@ -386,27 +390,6 @@ export default function LoadDispatchPro() {
             )}
         </AnimatePresence>
 
-        {/* --- PDF BATCH PREVIEW MODAL --- */}
-        <AnimatePresence>
-            {previewBatchPdfUrl && (
-                <div className={styles.modalOverlay} onClick={() => setPreviewBatchPdfUrl(null)}>
-                    <motion.div 
-                        className={styles.pdfPreviewModal}
-                        onClick={(e) => e.stopPropagation()}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                    >
-                        <button className={styles.closePdfModalBtn} onClick={() => setPreviewBatchPdfUrl(null)} title="Close PDF">
-                            <span className="material-icons-round">close</span>
-                        </button>
-                        <iframe src={`${previewBatchPdfUrl}#toolbar=0&navpanes=0`} className={styles.pdfIframeFullScreen} title="PDF Viewer" />
-                    </motion.div>
-                </div>
-            )}
-        </AnimatePresence>
-
         {/* AI UPLOAD MODAL */}
         <AnimatePresence>
             {isAiModalOpen && (
@@ -465,10 +448,10 @@ export default function LoadDispatchPro() {
             )}
         </AnimatePresence>
 
-        <div className={pdfUrl && !isBatchMode ? styles.splitScreenLayout : styles.normalLayout}>
+        <div className={isSplitScreenActive ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: 45% STICKY PDF WINDOW WIDGET (Only in Single Mode) */}
-            {pdfUrl && !isBatchMode && (
+            {/* LEFT: 45% STICKY PDF WINDOW WIDGET (For both Single and Batch) */}
+            {isSplitScreenActive && (
                 <div className={styles.pdfPaneWrapper}>
                     <div className={styles.pdfWidgetCard}>
                         <div className={styles.paneHeader}>
@@ -478,15 +461,19 @@ export default function LoadDispatchPro() {
                             </button>
                         </div>
                         <div className={styles.iframeContainer}>
-                            <iframe src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} className={styles.pdfIframe} title="Rate Con Viewer" />
+                            <iframe 
+                                src={`${isBatchMode ? previewBatchPdfUrl : pdfUrl}#toolbar=1&navpanes=0&view=FitH`} 
+                                className={styles.pdfIframe} 
+                                title="Rate Con Viewer" 
+                            />
                         </div>
                     </div>
                 </div>
             )}
 
             {/* RIGHT/CENTER: THE FORM CONTAINER */}
-            <div className={pdfUrl && !isBatchMode ? styles.formPane : styles.fullWidthPane}>
-                <div className={pdfUrl && !isBatchMode ? styles.splitFormContainer : styles.container}>
+            <div className={isSplitScreenActive ? styles.formPane : styles.fullWidthPane}>
+                <div className={isSplitScreenActive ? styles.splitFormContainer : styles.container}>
                     
                     {/* UNIVERSAL TOP HEADER */}
                     <div className={styles.pageHeaderGroup}>
@@ -498,7 +485,11 @@ export default function LoadDispatchPro() {
                         </h1>
                         
                         <div className={styles.headerActionBtns}>
-                            <div className={styles.sliderToggleContainer} onClick={() => setIsBatchMode(!isBatchMode)}>
+                            <div className={styles.sliderToggleContainer} onClick={() => {
+                                setIsBatchMode(!isBatchMode);
+                                // Clear preview when toggling modes
+                                setPreviewBatchPdfUrl(null);
+                            }}>
                                 <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
                                     <span className={styles.sliderLabel}>Single</span>
                                     <span className={styles.sliderLabel}>Batch</span>
