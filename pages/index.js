@@ -62,7 +62,7 @@ export default function LoadDispatchPro() {
     // --- BATCH RESULTS STATE ---
     const [batchResults, setBatchResults] = useState([]);
     const [isBatchProcessing, setIsBatchProcessing] = useState(false);
-    const [previewBatchPdfUrl, setPreviewBatchPdfUrl] = useState(null);
+    const [previewBatchIndex, setPreviewBatchIndex] = useState(null); // Tracks WHICH batch item is being previewed
     
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
@@ -77,8 +77,8 @@ export default function LoadDispatchPro() {
     const [clipboardRawData, setClipboardRawData] = useState("");
     const [generatedData, setGeneratedData] = useState(null);
 
-    // Determines if ANY split screen should be shown (Single OR Batch preview)
-    const isSplitScreenActive = (pdfUrl && !isBatchMode) || (previewBatchPdfUrl && isBatchMode);
+    // Determines if SINGLE split screen should be shown
+    const isSplitScreenActive = (pdfUrl && !isBatchMode);
 
     useEffect(() => {
         try {
@@ -167,7 +167,7 @@ export default function LoadDispatchPro() {
         setIsBatchProcessing(true);
         batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
         setBatchResults([]);
-        setPreviewBatchPdfUrl(null);
+        setPreviewBatchIndex(null);
 
         try {
             const parsedArray = await EnterpriseRateConEngine.parseBatch(fileArray, { includeFullAddress: true });
@@ -190,13 +190,9 @@ export default function LoadDispatchPro() {
     };
 
     const closeSplitScreen = () => {
-        if (isBatchMode) {
-            setPreviewBatchPdfUrl(null);
-        } else {
-            if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-            setPdfUrl(null);
-            setAiState("idle");
-        }
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        setPdfUrl(null);
+        setAiState("idle");
     };
 
     // ==========================================
@@ -309,7 +305,7 @@ export default function LoadDispatchPro() {
             setOutput("");
             batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
             setBatchResults([]);
-            setPreviewBatchPdfUrl(null);
+            setPreviewBatchIndex(null);
             setBrokerLoad(""); setBroker(""); setRate(""); setFromLocation(""); setDelDate(""); setDelDay(""); setDelTime(""); setClipboardRawData(""); setGeneratedData(null);
             closeSplitScreen();
         }
@@ -390,6 +386,62 @@ export default function LoadDispatchPro() {
             )}
         </AnimatePresence>
 
+        {/* --- DUAL SPLIT-SCREEN BATCH PREVIEW MODAL --- */}
+        <AnimatePresence>
+            {previewBatchIndex !== null && batchResults[previewBatchIndex] && (
+                <div className={styles.modalOverlay} onClick={() => setPreviewBatchIndex(null)}>
+                    <motion.div 
+                        className={styles.pdfCompareModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                        transition={{ duration: 0.2 }}
+                    >
+                        <div className={styles.pdfCompareHeader}>
+                            <h2><span className="material-icons-round">compare</span> Verify & Edit Load {previewBatchIndex + 1}</h2>
+                            <button className={styles.closeCompareBtn} onClick={() => setPreviewBatchIndex(null)} title="Close">
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+                        <div className={styles.pdfCompareBody}>
+                            {/* LEFT: PDF Viewer */}
+                            <div className={styles.pdfCompareLeft}>
+                                <iframe 
+                                    src={`${batchResults[previewBatchIndex].pdfUrl}#toolbar=0&navpanes=0&view=FitH`} 
+                                    className={styles.pdfIframeFullScreen} 
+                                    title="PDF Viewer" 
+                                />
+                            </div>
+                            {/* RIGHT: Text Editor */}
+                            <div className={styles.pdfCompareRight}>
+                                <div className={styles.formGroup} style={{ height: '100%', display: 'flex', flexDirection: 'column', marginBottom: 0 }}>
+                                    <label className={styles.label}>Dispatch Text Output</label>
+                                    <textarea
+                                        className={styles.batchTextArea}
+                                        style={{ flex: 1, minHeight: 0, margin: 0, resize: 'none' }}
+                                        value={batchResults[previewBatchIndex].dispatchText}
+                                        onChange={(e) => {
+                                            const newResults = [...batchResults];
+                                            newResults[previewBatchIndex].dispatchText = e.target.value;
+                                            setBatchResults(newResults);
+                                        }}
+                                    />
+                                    <button 
+                                        className={styles.batchCopyBtn} 
+                                        style={{ marginTop: '16px', padding: '16px', background: '#007aff', color: 'white', border: 'none' }}
+                                        onClick={() => copyBatchSingle(batchResults[previewBatchIndex].dispatchText)}
+                                    >
+                                        <span className="material-icons-round" style={{color: 'white'}}>content_copy</span> Copy Dispatch
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
+
         {/* AI UPLOAD MODAL */}
         <AnimatePresence>
             {isAiModalOpen && (
@@ -450,7 +502,7 @@ export default function LoadDispatchPro() {
 
         <div className={isSplitScreenActive ? styles.splitScreenLayout : styles.normalLayout}>
             
-            {/* LEFT: 45% STICKY PDF WINDOW WIDGET (For both Single and Batch) */}
+            {/* LEFT: 45% STICKY PDF WINDOW WIDGET (Single Mode Only) */}
             {isSplitScreenActive && (
                 <div className={styles.pdfPaneWrapper}>
                     <div className={styles.pdfWidgetCard}>
@@ -462,7 +514,7 @@ export default function LoadDispatchPro() {
                         </div>
                         <div className={styles.iframeContainer}>
                             <iframe 
-                                src={`${isBatchMode ? previewBatchPdfUrl : pdfUrl}#toolbar=1&navpanes=0&view=FitH`} 
+                                src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} 
                                 className={styles.pdfIframe} 
                                 title="Rate Con Viewer" 
                             />
@@ -487,8 +539,7 @@ export default function LoadDispatchPro() {
                         <div className={styles.headerActionBtns}>
                             <div className={styles.sliderToggleContainer} onClick={() => {
                                 setIsBatchMode(!isBatchMode);
-                                // Clear preview when toggling modes
-                                setPreviewBatchPdfUrl(null);
+                                setPreviewBatchIndex(null);
                             }}>
                                 <div className={`${styles.sliderBackground} ${isBatchMode ? styles.batchActive : ''}`}>
                                     <span className={styles.sliderLabel}>Single</span>
@@ -723,14 +774,14 @@ export default function LoadDispatchPro() {
                                                 <div className={styles.batchCardHeader}>
                                                     <div className={styles.batchCardHeaderLeft}>
                                                         <strong>Load {i + 1}</strong>
-                                                        <span className={styles.batchFileName}>{res.fileName}</span>
+                                                        <span className={styles.batchFileName} title={res.fileName}>{res.fileName}</span>
                                                     </div>
                                                     <button 
                                                         className={styles.batchViewPdfBtn} 
-                                                        onClick={() => setPreviewBatchPdfUrl(res.pdfUrl)} 
-                                                        title="View Original PDF"
+                                                        onClick={() => setPreviewBatchIndex(i)} 
+                                                        title="Compare with Original PDF"
                                                     >
-                                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>picture_as_pdf</span>
+                                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>compare</span>
                                                     </button>
                                                 </div>
                                                 <textarea 
