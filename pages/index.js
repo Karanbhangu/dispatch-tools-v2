@@ -1,4 +1,3 @@
-// pages/index.js
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { toast } from 'sonner';
@@ -64,6 +63,7 @@ export default function LoadDispatchPro() {
     // --- BATCH RESULTS STATE ---
     const [batchResults, setBatchResults] = useState([]);
     const [isBatchProcessing, setIsBatchProcessing] = useState(false);
+    const [previewBatchPdfUrl, setPreviewBatchPdfUrl] = useState(null); // <-- NEW: Batch PDF Preview State
     
     const fileInputRef = useRef(null);
     const outputRef = useRef(null);
@@ -89,11 +89,16 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
-    useEffect(() => { return () => { if (pdfUrl) URL.revokeObjectURL(pdfUrl); }; }, [pdfUrl]);
+    // Cleanup object URLs to prevent memory leaks when components unmount
+    useEffect(() => { 
+        return () => { 
+            if (pdfUrl) URL.revokeObjectURL(pdfUrl); 
+            batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
+        }; 
+    }, [pdfUrl, batchResults]);
 
     const showToast = (message, type = "success") => {
-        setToast({ show: true, message, type });
-        setTimeout(() => setToast({ show: false, message, type }), 3000);
+        toast[type === 'error' ? 'error' : 'success'](message);
     };
 
     const getDayName = (dateString) => {
@@ -121,7 +126,6 @@ export default function LoadDispatchPro() {
             setPuNumber(parsedData.puNumber || parsedData.brokerLoad || "");
             setTemp(parsedData.temp || "");
 
-            // Sync hidden variables for sheet generation
             setBrokerLoad(parsedData.brokerLoad || "");
             setBroker(parsedData.broker || "");
             setRate(parsedData.rate || "");
@@ -149,7 +153,6 @@ export default function LoadDispatchPro() {
         const fileArray = Array.from(files).filter(f => f.type === 'application/pdf');
         if (fileArray.length < 1) { showToast("Please provide valid PDFs.", "error"); return; }
 
-        // STRICT SECURITY GATE: Prevent batch upload completely if Global Info is missing
         if (!selectedCheckIn || !selectedRoute) {
             setWarningModal({
                 show: true,
@@ -162,6 +165,8 @@ export default function LoadDispatchPro() {
 
         setIsAiModalOpen(false); 
         setIsBatchProcessing(true);
+        // Clear previous URLs
+        batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
         setBatchResults([]);
 
         try {
@@ -170,7 +175,8 @@ export default function LoadDispatchPro() {
             const finalResults = parsedArray.map((item, index) => ({
                 fileName: fileArray[index]?.name || `Document_${index+1}.pdf`,
                 data: item,
-                dispatchText: generateBatchText(item, selectedCheckIn, selectedRoute)
+                dispatchText: generateBatchText(item, selectedCheckIn, selectedRoute),
+                pdfUrl: URL.createObjectURL(fileArray[index]) // <-- NEW: Store local URL for preview
             }));
 
             setBatchResults(finalResults);
@@ -216,7 +222,6 @@ export default function LoadDispatchPro() {
         }
     };
 
-    // Generates Drivers Dispatch Message
     const generateDispatch = () => {
         if (!selectedCheckIn || !selectedRoute) {
             setWarningModal({
@@ -248,7 +253,6 @@ export default function LoadDispatchPro() {
         setTimeout(() => outputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     };
 
-    // Generates Tab-Separated string for Google Sheets
     const handleGenerate = () => {
         if (!fromLocation.trim() || !drops[0]?.address.trim()) {
             setWarningModal({
@@ -299,6 +303,8 @@ export default function LoadDispatchPro() {
             setCommodity(""); setPuNumber(""); setTemp("");
             setSelectedCheckIn(""); setSelectedRoute("");
             setOutput("");
+            // Revoke URLs to free memory
+            batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
             setBatchResults([]);
             setBrokerLoad(""); setBroker(""); setRate(""); setFromLocation(""); setDelDate(""); setDelDay(""); setDelTime(""); setClipboardRawData(""); setGeneratedData(null);
             closeSplitScreen();
@@ -375,6 +381,27 @@ export default function LoadDispatchPro() {
                         <button className={`${styles.mainBtn} ${styles.btnDangerSolid}`} onClick={() => setWarningModal({ show: false, title: "", message: "" })}>
                             Got it
                         </button>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
+
+        {/* --- PDF BATCH PREVIEW MODAL --- */}
+        <AnimatePresence>
+            {previewBatchPdfUrl && (
+                <div className={styles.modalOverlay} onClick={() => setPreviewBatchPdfUrl(null)}>
+                    <motion.div 
+                        className={styles.pdfPreviewModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.2 }}
+                    >
+                        <button className={styles.closePdfModalBtn} onClick={() => setPreviewBatchPdfUrl(null)} title="Close PDF">
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        <iframe src={`${previewBatchPdfUrl}#toolbar=0&navpanes=0`} className={styles.pdfIframeFullScreen} title="PDF Viewer" />
                     </motion.div>
                 </div>
             )}
@@ -703,8 +730,17 @@ export default function LoadDispatchPro() {
                                         {batchResults.map((res, i) => (
                                             <div key={i} className={styles.batchResultCard}>
                                                 <div className={styles.batchCardHeader}>
-                                                    <strong>Load {i + 1}</strong>
-                                                    <span className={styles.batchFileName}>{res.fileName}</span>
+                                                    <div className={styles.batchCardHeaderLeft}>
+                                                        <strong>Load {i + 1}</strong>
+                                                        <span className={styles.batchFileName}>{res.fileName}</span>
+                                                    </div>
+                                                    <button 
+                                                        className={styles.batchViewPdfBtn} 
+                                                        onClick={() => setPreviewBatchPdfUrl(res.pdfUrl)} 
+                                                        title="View Original PDF"
+                                                    >
+                                                        <span className="material-icons-round" style={{ fontSize: '18px' }}>picture_as_pdf</span>
+                                                    </button>
                                                 </div>
                                                 <textarea 
                                                     className={styles.batchTextArea}
