@@ -514,7 +514,7 @@
 }
 
 /* ========================================================================= */
-/* --- NEW BATCH PDF PREVIEW STYLES --- */
+/* --- DUAL SPLIT-SCREEN BATCH PREVIEW MODAL --- */
 /* ========================================================================= */
 
 .batchCardHeader {
@@ -529,8 +529,8 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    flex: 1; /* Takes available space */
-    min-width: 0; /* CRITICAL: Allows child elements to truncate */
+    flex: 1; 
+    min-width: 0; 
 }
 
 .batchCardHeaderLeft strong { 
@@ -546,7 +546,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: block; /* Ensures ellipsis works within flex */
+    display: block; 
 }
 
 .batchViewPdfBtn {
@@ -561,7 +561,7 @@
     justify-content: center;
     cursor: pointer;
     transition: 0.2s ease;
-    flex-shrink: 0; /* CRITICAL: Stops button from being squeezed out */
+    flex-shrink: 0; 
 }
 
 .batchViewPdfBtn:hover {
@@ -571,9 +571,110 @@
     transform: scale(1.05);
 }
 
-/* Make grid slightly tighter to fit side-by-side with PDF widget */
 .batchResultsGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 25px;
+}
+
+/* The Compare Modal Container */
+.pdfCompareModal {
+    background: var(--bg-main);
+    width: 95vw;
+    height: 90vh;
+    border-radius: 20px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    border: 1px solid var(--border-hard);
+    overflow: hidden;
+}
+
+/* Modal Header */
+.pdfCompareHeader {
+    background: var(--card-bg);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-hard);
+}
+
+.pdfCompareHeader h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.pdfCompareHeader h2 .material-icons-round {
+    color: #a855f7;
+}
+
+.closeCompareBtn {
+    background: var(--input-bg);
+    border: 1px solid var(--border-hard);
+    color: var(--text-muted);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.closeCompareBtn:hover {
+    background: var(--danger-light);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+/* Modal Body Layout */
+.pdfCompareBody {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+.pdfCompareLeft {
+    flex: 1; /* Takes up the majority of the space */
+    border-right: 1px solid var(--border-hard);
+    background: #525659;
+}
+
+.pdfIframeFullScreen {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+.pdfCompareRight {
+    width: 450px; /* Fixed width for the editing pane */
+    flex-shrink: 0;
+    background: var(--card-bg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 900px) {
+    .pdfCompareBody {
+        flex-direction: column;
+    }
+    .pdfCompareRight {
+        width: 100%;
+        height: 50vh;
+        flex-shrink: 1;
+    }
+    .pdfCompareLeft {
+        border-right: none;
+        border-bottom: 1px solid var(--border-hard);
+    }
 }
