@@ -174,6 +174,7 @@ export default function AnnotatePdf() {
 
     const handleResizeStart = (e, id, handle) => {
         e.stopPropagation();
+        e.preventDefault();
         const ann = annotations.find(a => a.id === id);
         setResizing({
             id, handle,
@@ -199,7 +200,7 @@ export default function AnnotatePdf() {
         setAnnotations(prev => [...prev, {
             id: newId, type: 'coverup', pageIndex: currentPage - 1, 
             x: 50, y: 50, 
-            width: 150, height: 30, colorHex: '#ffffff' // Default white, but editable
+            width: 150, height: 30, colorHex: '#ffffff'
         }]);
         setSelectedAnnId(newId);
     };
@@ -450,10 +451,27 @@ export default function AnnotatePdf() {
                             </div>
                         </div>
                     ) : (
-                        <div className={styles.scrollWrapper} ref={scrollContainerRef} onScroll={handleScroll} onClick={(e) => { if (e.target === e.currentTarget) setSelectedAnnId(null); }}>
-                            
+                        <div 
+                            className={styles.scrollWrapper} 
+                            ref={scrollContainerRef} 
+                            onScroll={handleScroll} 
+                            onMouseDown={(e) => { 
+                                // Unselect if clicking strictly on the scrolling background
+                                if (e.target === e.currentTarget) setSelectedAnnId(null); 
+                            }}
+                        >
                             {renderedPages.map((pageDataUrl, index) => (
-                                <div key={index} className={styles.pageContainer} ref={el => pageRefs.current[index] = el} onClick={() => setSelectedAnnId(null)}>
+                                <div 
+                                    key={index} 
+                                    className={styles.pageContainer} 
+                                    ref={el => pageRefs.current[index] = el} 
+                                    onMouseDown={(e) => {
+                                        // Unselect if clicking on the document image or the container
+                                        if (e.target.tagName === 'IMG' || e.target === e.currentTarget) {
+                                            setSelectedAnnId(null);
+                                        }
+                                    }}
+                                >
                                     <img src={pageDataUrl} alt={`Page ${index + 1}`} className={styles.documentBg} draggable={false} />
                                     
                                     {annotations.filter(ann => ann.pageIndex === index).map(ann => {
@@ -471,8 +489,10 @@ export default function AnnotatePdf() {
                                                     zIndex: draggingId === ann.id ? 50 : (isSelected ? 40 : 10),
                                                     cursor: draggingId === ann.id ? 'grabbing' : 'grab'
                                                 }}
+                                                onClick={(e) => e.stopPropagation()} // Stop bubbling on click
                                                 onMouseDown={(e) => {
                                                     e.stopPropagation();
+                                                    e.preventDefault();
                                                     setSelectedAnnId(ann.id);
                                                     const rect = e.currentTarget.getBoundingClientRect();
                                                     setDragOffset({ x: e.clientX - rect.left, y: e.clientY - rect.top });
@@ -487,7 +507,10 @@ export default function AnnotatePdf() {
                                                 
                                                 {isSelected && (
                                                     <>
-                                                        <button className={styles.deleteAnnBtn} onClick={(e) => { e.stopPropagation(); removeAnnotation(ann.id); }}>
+                                                        <button 
+                                                            className={styles.deleteAnnBtn} 
+                                                            onMouseDown={(e) => { e.stopPropagation(); removeAnnotation(ann.id); }}
+                                                        >
                                                             <span className="material-icons-round">close</span>
                                                         </button>
                                                         {ann.type === 'coverup' && (
