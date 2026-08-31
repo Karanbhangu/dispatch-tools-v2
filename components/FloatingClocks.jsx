@@ -1,6 +1,6 @@
 import React, { useState, useEffect, Fragment } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import styles from '../styles/FloatingClocks.module.css';
+import styles from '../styles/extras/FloatingClocks.module.css';
 
 export default function FloatingClocks() {
     const [timezones, setTimezones] = useState([]);
