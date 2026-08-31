@@ -4,7 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
 import SignatureCanvas from 'react-signature-canvas';
-import styles from '../../styles/PdfSign.module.css';
+import styles from '../../styles/pdf/PdfSign.module.css';
 
 const FONTS = [
     { name: 'Caveat', family: "'Caveat', cursive" },
