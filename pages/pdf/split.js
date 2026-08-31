@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
-import styles from '../../styles/PdfSplit.module.css';
+import styles from '../../styles/pdf/PdfSplit.module.css';
 
 export default function SplitPdf() {
     const [pdfFile, setPdfFile] = useState(null);
