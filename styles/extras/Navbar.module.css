@@ -1,0 +1,324 @@
+/* =========================================
+   1. REAL FROSTED GLASS ISLAND 
+   ========================================= */
+.navbarWrapper {
+    position: fixed; top: 0; left: 0; width: 100%;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 24px; z-index: 50; pointer-events: none;
+}
+
+.dynamicIsland {
+    margin: 0 auto;
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    padding: 6px 12px 6px 20px;
+    border-radius: 999px;
+    display: flex; align-items: center; width: max-content;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+    animation: slideDownNav 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    position: relative; z-index: 51;
+}
+
+:global(.dark) .dynamicIsland {
+    background: rgba(28, 28, 30, 0.75);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes slideDownNav {
+    from { transform: translateY(-40px) scale(0.95); opacity: 0; }
+    to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* --- ANIMATED LOGO --- */
+.brand {
+    display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem;
+    letter-spacing: -0.02em; color: var(--text-main, #1d1d1f); text-decoration: none;
+    user-select: none; margin-right: 28px; cursor: pointer;
+}
+:global(.dark) .brand { color: #ffffff; }
+
+.logoContainer { color: #007aff; display: flex; align-items: center; justify-content: center; margin-right: 2px;}
+:global(.dark) .logoContainer { color: #0a84ff; }
+
+
+/* --- ISLAND TABS (Desktop) --- */
+.islandTabs { display: flex; gap: 4px; align-items: center; }
+
+.navItemContainer {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.islandItem {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    color: #86868b; text-decoration: none; padding: 10px 14px; border-radius: 999px;
+    cursor: pointer; z-index: 1; -webkit-tap-highlight-color: transparent; transition: color 0.3s ease;
+}
+.islandIcon { font-size: 20px !important; z-index: 2; position: relative; transition: color 0.3s ease; }
+
+.labelWrapper { overflow: hidden; display: flex; align-items: center; white-space: nowrap; z-index: 2; position: relative; }
+.islandLabel { font-size: 0.9rem; font-weight: 600; padding-left: 10px; display: block; }
+
+.islandItem:hover:not(.activeItem) { color: #1d1d1f; background: rgba(0, 0, 0, 0.05); }
+:global(.dark) .islandItem:hover:not(.activeItem) { color: #f8fafc; background: rgba(255, 255, 255, 0.1); }
+
+.activeItem { color: #ffffff !important; font-weight: 700; }
+
+.activeBlob { 
+    position: absolute; 
+    inset: 0; 
+    z-index: 0; 
+    border-radius: 999px; 
+    background: #007aff;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+}
+:global(.dark) .activeBlob {
+    background: #0a84ff;
+    box-shadow: 0 4px 12px rgba(10, 132, 255, 0.3);
+}
+
+.unreadBadge {
+    position: absolute; top: -6px; right: -8px; width: 16px; height: 16px;
+    background-color: #ef4444; border-radius: 50%; border: 2px solid var(--card-bg, #fff);
+    color: white; font-size: 9px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+}
+
+.divider { width: 1px; height: 24px; background: rgba(0, 0, 0, 0.1); margin: 0 16px; }
+:global(.dark) .divider { background: rgba(255, 255, 255, 0.15); }
+
+/* =========================================
+   NEW DROPDOWN STYLES
+   ========================================= */
+
+.navDropdown {
+    position: absolute;
+    top: calc(100% + 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 230px;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-radius: 16px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(0,0,0,0.08);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 100;
+}
+
+.navDropdown::before {
+    content: '';
+    position: absolute;
+    top: -16px;
+    left: 0;
+    width: 100%;
+    height: 16px;
+}
+
+:global(.dark) .navDropdown {
+    background: rgba(28,28,30,0.95);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6);
+}
+
+.navDropdownItem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: background 0.2s ease, transform 0.1s;
+    cursor: pointer;
+}
+
+.navDropdownItem:hover {
+    background: var(--input-bg, #f1f5f9);
+    transform: translateX(2px);
+}
+
+:global(.dark) .navDropdownItem:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.navDropdownIconWrapper {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.navDropdownLabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main, #1d1d1f);
+}
+
+:global(.dark) .navDropdownLabel {
+    color: #f8fafc;
+}
+
+
+/* =========================================
+   2. RIGHT SIDE CONTROLS & AVATAR
+   ========================================= */
+.userSection { display: flex; align-items: center; gap: 12px; position: relative; }
+
+/* Theme Switch */
+.fancySwitch { background: transparent; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; outline: none; }
+.switchTrack { width: 56px; height: 30px; border-radius: 999px; padding: 3px; display: flex; align-items: center; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1); border: 1px solid rgba(0, 0, 0, 0.05); }
+:global(.dark) .switchTrack { border-color: rgba(255, 255, 255, 0.1); }
+.switchKnob { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+.switchIcon { font-size: 14px !important; }
+
+/* Avatar Button */
+.userMenuContainer { position: relative; display: flex; align-items: center; justify-content: center; }
+
+.avatarBtn {
+    width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #007aff, #00c6ff); color: white;
+    font-weight: 800; font-size: 0.9rem; font-family: 'Inter', sans-serif; letter-spacing: 0.5px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3); transition: 0.2s ease;
+}
+.avatarBtn:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(0, 122, 255, 0.4); }
+
+/* High-End Profile Dropdown */
+.userDropdown {
+    position: absolute; top: 100%; margin-top: 16px; right: 0; width: 260px;
+    background: rgba(255,255,255,0.9); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border-radius: 16px; box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(0,0,0,0.08); padding: 8px; display: flex; flex-direction: column; z-index: 100;
+}
+.userDropdown::before { content: ''; position: absolute; top: -16px; left: 0; width: 100%; height: 16px; }
+
+:global(.dark) .userDropdown { background: rgba(28,28,30,0.9); border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6); }
+
+/* Profile Card inside Dropdown */
+.dropdownHeader {
+    display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--input-bg, #f8fafc);
+    border-radius: 10px; margin-bottom: 8px; border: 1px solid rgba(0,0,0,0.04);
+}
+:global(.dark) .dropdownHeader { background: #2c2c2e; border-color: rgba(255,255,255,0.05); }
+
+.headerAvatar {
+    width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #007aff, #00c6ff);
+    color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+}
+.headerInfo { display: flex; flex-direction: column; overflow: hidden; }
+.headerName { font-size: 0.9rem; font-weight: 700; color: #1d1d1f; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.headerTerminal { font-size: 0.75rem; color: #64748b; font-family: 'Roboto Mono', monospace; }
+:global(.dark) .headerName { color: #ffffff; } :global(.dark) .headerTerminal { color: #94a3b8; }
+
+/* Dropdown Links */
+.dropdownLinks { display: flex; flex-direction: column; gap: 2px; }
+.dropdownItem {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px;
+    background: transparent; border: none; border-radius: 8px; color: #475569;
+    font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: 0.15s ease; text-decoration: none;
+}
+.dropdownItem .material-icons-round { font-size: 18px; color: #64748b; }
+.dropdownItem:hover { background: #f1f5f9; color: #0f172a; }
+.dropdownItem:hover .material-icons-round { color: #007aff; }
+
+:global(.dark) .dropdownItem { color: #cbd5e1; }
+:global(.dark) .dropdownItem .material-icons-round { color: #94a3b8; }
+:global(.dark) .dropdownItem:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+
+.logoutBtn { color: #ef4444 !important; }
+.logoutBtn .material-icons-round { color: #ef4444 !important; }
+.logoutBtn:hover { background: rgba(239, 68, 68, 0.1) !important; }
+
+
+/* =========================================
+   3. MOBILE RESPONSIVENESS & HAMBURGER
+   ========================================= */
+.hamburgerBtn {
+    display: none; background: transparent; border: none; color: #1d1d1f;
+    cursor: pointer; padding: 4px; align-items: center; justify-content: center; outline: none;
+}
+:global(.dark) .hamburgerBtn { color: #ffffff; }
+
+/* Mobile Menu Overlay */
+.mobileMenu {
+    display: none; pointer-events: auto; position: absolute; top: 85px; left: 24px; right: 24px;
+    background: rgba(255,255,255,0.9); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); border: 1px solid rgba(0,0,0,0.08);
+    padding: 16px; flex-direction: column; gap: 4px; z-index: 50;
+}
+:global(.dark) .mobileMenu { background: rgba(28,28,30,0.9); border-color: rgba(255,255,255,0.1); box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+
+.mobileMenuBlock {
+    display: flex;
+    flex-direction: column;
+}
+
+.mobileMenuItem {
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: #475569;
+    font-size: 1rem; font-weight: 600; text-decoration: none; border-radius: 12px; transition: 0.2s ease;
+}
+.mobileMenuItem .material-icons-round { font-size: 22px; }
+:global(.dark) .mobileMenuItem { color: #cbd5e1; }
+
+.mobileMenuActive { 
+    background: rgba(0, 122, 255, 0.1); 
+    color: #007aff !important; 
+}
+:global(.dark) .mobileMenuActive { 
+    background: rgba(10, 132, 255, 0.15); 
+    color: #0a84ff !important; 
+}
+
+.mobileExpandBtn {
+    margin-left: auto; background: transparent; border: none; color: inherit; padding: 4px;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.unreadBadgeMobile {
+    display: inline-flex; align-items: center; justify-content: center; 
+    width: 20px; height: 20px; background: #ef4444; color: white; 
+    border-radius: 50%; margin-left: 8px; font-size: 11px; font-weight: bold;
+}
+
+.mobileSubMenu {
+    display: flex; flex-direction: column; padding-left: 20px; margin-top: 4px; gap: 4px; overflow: hidden;
+}
+
+.mobileSubMenuItem {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #64748b;
+    font-size: 0.95rem; font-weight: 600; text-decoration: none; border-radius: 10px; transition: 0.2s ease;
+}
+.mobileSubMenuItem:hover { background: rgba(0, 0, 0, 0.03); color: #1d1d1f; }
+.mobileSubMenuItem .material-icons-round { font-size: 20px; }
+:global(.dark) .mobileSubMenuItem { color: #94a3b8; }
+:global(.dark) .mobileSubMenuItem:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+
+.mobileDivider { height: 1px; background: rgba(0,0,0,0.08); margin: 8px 0; }
+:global(.dark) .mobileDivider { background: rgba(255,255,255,0.1); }
+.mobileLogout { color: #ef4444 !important; background: transparent; border: none; width: 100%; text-align: left; font-family: inherit;}
+
+
+/* Media Queries */
+@media (max-width: 900px) {
+    .brandText { display: none; }
+    .brand { margin-right: 16px; }
+}
+
+@media (max-width: 768px) {
+    .islandTabs { display: none; }
+    .userMenuContainer { display: none; }
+    .divider { display: none; }
+    .hamburgerBtn { display: flex; }
+    .mobileMenu { display: flex; }
+    .dynamicIsland { width: 100%; justify-content: space-between; padding: 12px 20px; border-radius: 24px;}
+}
