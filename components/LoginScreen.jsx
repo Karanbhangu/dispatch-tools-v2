@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import styles from '../styles/LoginScreen.module.css';
+import styles from '../styles/extras/LoginScreen.module.css';
 
 // Pure background drifting icons (no chunky text capsules)
 const DRIFTING_ICONS = [
