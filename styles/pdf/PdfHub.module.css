@@ -1,0 +1,126 @@
+.hubWrapper {
+    min-height: 100vh;
+    padding: 120px 24px 60px;
+    background: var(--bg-main, #f8fafc);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+}
+
+.bgBlobLeft {
+    position: absolute;
+    top: -10%; left: -10%;
+    width: 50vw; height: 50vw;
+    background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+}
+.bgBlobRight {
+    position: absolute;
+    bottom: -10%; right: -10%;
+    width: 40vw; height: 40vw;
+    background: radial-gradient(circle, rgba(16,185,129,0.1) 0%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.contentContainer {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+.headerSection {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.headerIcon {
+    width: 64px; height: 64px;
+    background: white;
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+    color: #007aff;
+}
+.headerIcon .material-icons-round { font-size: 32px; }
+.headerSection h1 { margin: 0; font-size: 2.5rem; font-weight: 800; color: var(--text-main, #0f172a); letter-spacing: -0.5px; }
+.headerSection p { margin: 0; font-size: 1.1rem; color: var(--text-muted, #64748b); max-width: 500px; line-height: 1.6; }
+
+.gridContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+    width: 100%;
+}
+
+.toolCard {
+    position: relative;
+    background: var(--card-bg, rgba(255, 255, 255, 0.7));
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border-hard, #e2e8f0);
+    border-radius: 24px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    cursor: pointer;
+    overflow: hidden;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    text-decoration: none;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.toolCard:hover {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    border-color: transparent;
+}
+
+.cardGlow {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 0;
+}
+.toolCard:hover .cardGlow { opacity: 0.05; }
+
+.iconWrapper {
+    position: relative; z-index: 1;
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.cardContent { position: relative; z-index: 1; flex: 1; }
+.cardContent h3 { margin: 0 0 8px 0; font-size: 1.25rem; font-weight: 700; color: var(--text-main, #0f172a); }
+.cardContent p { margin: 0; font-size: 0.95rem; color: var(--text-muted, #64748b); line-height: 1.5; }
+
+.cardArrow {
+    position: relative; z-index: 1;
+    align-self: flex-end;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--input-bg, #f1f5f9);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-main);
+    transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.cardArrow .material-icons-round { font-size: 18px; }
+
+.toolCard:hover .cardArrow {
+    transform: translateX(4px);
+    background: #0f172a;
+    color: white;
+}
