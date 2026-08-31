@@ -127,4 +127,22 @@
 .resizeHandle {
     position: absolute;
     width: 14px;
-    height
+    height: 14px;
+    background: #ffffff;
+    border: 3px solid #007aff;
+    border-radius: 50%;
+    z-index: 100;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.tl { top: -7px; left: -7px; cursor: nwse-resize; }
+.tr { top: -7px; right: -7px; cursor: nesw-resize; }
+.bl { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.br { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+.deleteAnnBtn { position: absolute; top: -14px; right: -14px; width: 28px; height: 28px; background: #ef4444; color: white; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: 0.2s; z-index: 60; }
+.deleteAnnBtn:hover { transform: scale(1.1); background: #dc2626; }
+.deleteAnnBtn .material-icons-round { font-size: 16px; }
+
+.stampBtn { padding: 10px 24px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: 0.2s; white-space: nowrap; font-family: inherit;}
+.stampBtn:hover:not(:disabled) { background: #059669; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);}
+.stampBtn:disabled { background: #94a3b8; cursor: not-allowed; }
