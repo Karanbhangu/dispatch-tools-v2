@@ -116,10 +116,10 @@
 .draggableAnn:hover { border-color: #94a3b8; }
 .selectedAnn { border-color: #007aff !important; z-index: 40;}
 
-/* The Cover-Up box Needs Pointer Events to register clicks */
+/* Completely borderless when unselected to blend in naturally */
 .coverupBlock { 
     pointer-events: auto; 
-    border: 1px solid rgba(0,0,0,0.1); /* Slight border so you don't lose a white box on a white PDF */
+    border: none;
 }
 .coverupBlock.selectedAnn { border: 2px solid #007aff !important; }
 
