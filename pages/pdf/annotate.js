@@ -1,4 +1,3 @@
-// pages/pdf/annotate.js
 import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -8,9 +7,18 @@ import styles from '../../styles/pdf/PdfAnnotate.module.css';
 const COLORS = [
     { name: 'Black', hex: '#0f172a', rgb: [15/255, 23/255, 42/255] },
     { name: 'Red', hex: '#dc2626', rgb: [220/255, 38/255, 38/255] },
-    { name: 'Blue', hex: '#2563eb', rgb: [37/255, 99/255, 235/255] },
-    { name: 'White', hex: '#ffffff', rgb: [1, 1, 1] } // Useful for covering things up
+    { name: 'Blue', hex: '#2563eb', rgb: [37/255, 99/255, 235/255] }
 ];
+
+const hexToRgbArr = (hex) => {
+    let r = 0, g = 0, b = 0;
+    if (hex.length === 7) {
+        r = parseInt(hex.slice(1, 3), 16) / 255;
+        g = parseInt(hex.slice(3, 5), 16) / 255;
+        b = parseInt(hex.slice(5, 7), 16) / 255;
+    }
+    return [r, g, b];
+};
 
 export default function AnnotatePdf() {
     const [pdfFile, setPdfFile] = useState(null);
@@ -22,18 +30,18 @@ export default function AnnotatePdf() {
     
     const [currentPage, setCurrentPage] = useState(1);
     
-    // Annotations Array (Holds text and whiteout blocks)
+    // Annotations Array
     const [annotations, setAnnotations] = useState([]);
     
     // Interaction State
     const [selectedAnnId, setSelectedAnnId] = useState(null);
     const [draggingId, setDraggingId] = useState(null);
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+    const [resizing, setResizing] = useState(null);
     
     const scrollContainerRef = useRef(null);
     const pageRefs = useRef([]);
 
-    // Initialize Global PDF.js Worker
     useEffect(() => {
         import('pdfjs-dist').then(pdfjsLib => {
             pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
@@ -97,29 +105,64 @@ export default function AnnotatePdf() {
         if (currentPage !== closestPage) setCurrentPage(closestPage);
     };
 
-    // Drag Logic
+    // Unified Drag & Resize Logic
     useEffect(() => {
         const handleMouseMove = (e) => {
-            if (!draggingId) return;
-            
-            const ann = annotations.find(a => a.id === draggingId);
-            if (!ann) return;
-            
-            const pageContainer = pageRefs.current[ann.pageIndex];
-            if (!pageContainer) return;
-            
-            const rect = pageContainer.getBoundingClientRect();
-            let newX = e.clientX - rect.left - dragOffset.x;
-            let newY = e.clientY - rect.top - dragOffset.y;
-            
-            if (newX < 0) newX = 0;
-            if (newY < 0) newY = 0;
-            
-            setAnnotations(prev => prev.map(a => a.id === draggingId ? { ...a, x: newX, y: newY } : a));
-        };
-        const handleMouseUp = () => setDraggingId(null);
+            if (resizing) {
+                const ann = annotations.find(a => a.id === resizing.id);
+                if (!ann) return;
 
-        if (draggingId) {
+                const deltaX = e.clientX - resizing.startX;
+                const deltaY = e.clientY - resizing.startY;
+
+                let newWidth = resizing.startWidth;
+                let newHeight = resizing.startHeight;
+                let newX = resizing.annX;
+                let newY = resizing.annY;
+
+                if (resizing.handle.includes('r')) newWidth = resizing.startWidth + deltaX;
+                if (resizing.handle.includes('l')) {
+                    newWidth = resizing.startWidth - deltaX;
+                    newX = resizing.annX + deltaX;
+                }
+                if (resizing.handle.includes('b')) newHeight = resizing.startHeight + deltaY;
+                if (resizing.handle.includes('t')) {
+                    newHeight = resizing.startHeight - deltaY;
+                    newY = resizing.annY + deltaY;
+                }
+
+                // Minimum constraints
+                if (newWidth < 20) { newWidth = 20; if (resizing.handle.includes('l')) newX = resizing.annX + resizing.startWidth - 20; }
+                if (newHeight < 10) { newHeight = 10; if (resizing.handle.includes('t')) newY = resizing.annY + resizing.startHeight - 10; }
+
+                setAnnotations(prev => prev.map(a => a.id === resizing.id ? { ...a, width: newWidth, height: newHeight, x: newX, y: newY } : a));
+                return;
+            }
+
+            if (draggingId) {
+                const ann = annotations.find(a => a.id === draggingId);
+                if (!ann) return;
+                
+                const pageContainer = pageRefs.current[ann.pageIndex];
+                if (!pageContainer) return;
+                
+                const rect = pageContainer.getBoundingClientRect();
+                let newX = e.clientX - rect.left - dragOffset.x;
+                let newY = e.clientY - rect.top - dragOffset.y;
+                
+                if (newX < 0) newX = 0;
+                if (newY < 0) newY = 0;
+                
+                setAnnotations(prev => prev.map(a => a.id === draggingId ? { ...a, x: newX, y: newY } : a));
+            }
+        };
+
+        const handleMouseUp = () => {
+            setDraggingId(null);
+            setResizing(null);
+        };
+
+        if (draggingId || resizing) {
             window.addEventListener('mousemove', handleMouseMove);
             window.addEventListener('mouseup', handleMouseUp);
         }
@@ -127,9 +170,20 @@ export default function AnnotatePdf() {
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [draggingId, dragOffset, annotations]);
+    }, [draggingId, dragOffset, resizing, annotations]);
 
-    // Add New Elements
+    const handleResizeStart = (e, id, handle) => {
+        e.stopPropagation();
+        const ann = annotations.find(a => a.id === id);
+        setResizing({
+            id, handle,
+            startX: e.clientX, startY: e.clientY,
+            startWidth: ann.width, startHeight: ann.height,
+            annX: ann.x, annY: ann.y
+        });
+        setSelectedAnnId(id);
+    };
+
     const addText = () => {
         const newId = Date.now();
         setAnnotations(prev => [...prev, {
@@ -140,12 +194,12 @@ export default function AnnotatePdf() {
         setSelectedAnnId(newId);
     };
 
-    const addWhiteout = () => {
+    const addCoverUp = () => {
         const newId = Date.now();
         setAnnotations(prev => [...prev, {
-            id: newId, type: 'whiteout', pageIndex: currentPage - 1, 
+            id: newId, type: 'coverup', pageIndex: currentPage - 1, 
             x: 50, y: 50, 
-            width: 150, height: 30
+            width: 150, height: 30, colorHex: '#ffffff' // Default white, but editable
         }]);
         setSelectedAnnId(newId);
     };
@@ -159,7 +213,20 @@ export default function AnnotatePdf() {
         setAnnotations(prev => prev.map(a => a.id === id ? { ...a, ...updates } : a));
     };
 
-    // Stamping Engine
+    const handleEyedropper = async (id) => {
+        if (!window.EyeDropper) {
+            alert("Your browser does not support the Eyedropper API. Please use the color picker input.");
+            return;
+        }
+        try {
+            const eyeDropper = new window.EyeDropper();
+            const result = await eyeDropper.open();
+            updateAnnotation(id, { colorHex: result.sRGBHex });
+        } catch (e) {
+            // User canceled eyedropper
+        }
+    };
+
     const applyAnnotations = async () => {
         if (!pdfBytes) return alert('Missing PDF.');
         
@@ -178,28 +245,26 @@ export default function AnnotatePdf() {
                 
                 const scaleX = width / visualWidth;
                 const scaleY = height / visualHeight;
-                
                 const actualX = ann.x * scaleX;
 
-                if (ann.type === 'whiteout') {
+                if (ann.type === 'coverup') {
                     const actualW = ann.width * scaleX;
                     const actualH = ann.height * scaleY;
                     const actualY = height - (ann.y * scaleY) - actualH; 
+                    
+                    const rgbColor = hexToRgbArr(ann.colorHex);
 
                     targetPage.drawRectangle({
                         x: actualX, y: actualY,
                         width: actualW, height: actualH,
-                        color: rgb(1, 1, 1), // Pure white
+                        color: rgb(rgbColor[0], rgbColor[1], rgbColor[2]),
                     });
                 } else if (ann.type === 'text') {
-                    // PDF-lib draws text from the bottom baseline, so we need to adjust Y slightly
                     const actualFontSize = ann.fontSize * scaleY;
                     const actualY = height - (ann.y * scaleY) - (actualFontSize * 0.8);
 
                     targetPage.drawText(ann.textValue, {
-                        x: actualX,
-                        y: actualY,
-                        size: actualFontSize,
+                        x: actualX, y: actualY, size: actualFontSize,
                         color: rgb(ann.color.rgb[0], ann.color.rgb[1], ann.color.rgb[2])
                     });
                 }
@@ -229,31 +294,30 @@ export default function AnnotatePdf() {
         <div className={styles.pageWrapper}>
             <Head>
                 <title>Edit & Annotate | Dispatch Pro</title>
-<link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/text-fields-rounded.svg?color=%23007aff" />            </Head>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/text-fields-rounded.svg?color=%23007aff" />
+            </Head>
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
-                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back</a>
+                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back to Tools</a>
                 </Link>
                 <h2>Edit & Annotate</h2>
             </div>
 
             <div className={styles.mainGrid}>
                 
-                {/* LEFT PANEL */}
+                {/* LEFT PANEL: Context Menu */}
                 <div className={styles.panelLeft}>
-                    
                     {selectedAnn ? (
                         <div className={styles.editMenuActive}>
                             <div className={styles.editMenuHeader}>
                                 <h3 className={styles.panelTitle} style={{border: 'none', padding: 0}}>
-                                    {selectedAnn.type === 'text' ? 'Edit Text' : 'Edit Whiteout'}
+                                    {selectedAnn.type === 'text' ? 'Edit Text Layer' : 'Edit Cover-Up Box'}
                                 </h3>
                                 <button className={styles.iconBtn} onClick={() => setSelectedAnnId(null)}><span className="material-icons-round">close</span></button>
                             </div>
                             
                             <div className={styles.controlsGroup}>
-                                
                                 {selectedAnn.type === 'text' && (
                                     <>
                                         <div className={styles.inputGroup}>
@@ -277,13 +341,13 @@ export default function AnnotatePdf() {
                                             />
                                         </div>
                                         <div className={styles.colorSelector}>
-                                            <span className={styles.colorLabel}>Color:</span>
+                                            <span className={styles.colorLabel}>Text Color:</span>
                                             <div className={styles.colorDots}>
                                                 {COLORS.map(color => (
                                                     <button 
                                                         key={color.name}
                                                         className={`${styles.colorDot} ${selectedAnn.color.name === color.name ? styles.activeColor : ''}`}
-                                                        style={{ backgroundColor: color.hex, border: color.name === 'White' ? '1px solid #cbd5e1' : 'none' }}
+                                                        style={{ backgroundColor: color.hex }}
                                                         onClick={() => updateAnnotation(selectedAnn.id, { color: color })}
                                                     />
                                                 ))}
@@ -292,31 +356,25 @@ export default function AnnotatePdf() {
                                     </>
                                 )}
 
-                                {selectedAnn.type === 'whiteout' && (
+                                {selectedAnn.type === 'coverup' && (
                                     <>
-                                        <div className={styles.sliderRow}>
-                                            <div className={styles.sliderHeader}>
-                                                <span>Width</span>
-                                                <span>{selectedAnn.width}px</span>
-                                            </div>
-                                            <input 
-                                                type="range" min="20" max="600" 
-                                                value={selectedAnn.width} 
-                                                onChange={(e) => updateAnnotation(selectedAnn.id, { width: parseInt(e.target.value) })}
-                                                className={styles.rangeSlider}
-                                            />
+                                        <div className={styles.infoBox}>
+                                            <span className="material-icons-round">color_lens</span>
+                                            <p>Use the Eyedropper tool to sample the exact background color of your document to make seamless cover-ups.</p>
                                         </div>
-                                        <div className={styles.sliderRow}>
-                                            <div className={styles.sliderHeader}>
-                                                <span>Height</span>
-                                                <span>{selectedAnn.height}px</span>
+                                        <div className={styles.colorSelector} style={{marginTop: '10px'}}>
+                                            <span className={styles.colorLabel}>Background Color:</span>
+                                            <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
+                                                <input 
+                                                    type="color" 
+                                                    value={selectedAnn.colorHex} 
+                                                    onChange={(e) => updateAnnotation(selectedAnn.id, { colorHex: e.target.value })}
+                                                    className={styles.nativeColorInput}
+                                                />
+                                                <button className={styles.eyedropperBtn} onClick={() => handleEyedropper(selectedAnn.id)}>
+                                                    <span className="material-icons-round">colorize</span> Sample Color
+                                                </button>
                                             </div>
-                                            <input 
-                                                type="range" min="10" max="400" 
-                                                value={selectedAnn.height} 
-                                                onChange={(e) => updateAnnotation(selectedAnn.id, { height: parseInt(e.target.value) })}
-                                                className={styles.rangeSlider}
-                                            />
                                         </div>
                                     </>
                                 )}
@@ -331,15 +389,15 @@ export default function AnnotatePdf() {
                             <h3 className={styles.panelTitle}>1. Tools</h3>
                             <div className={styles.toolButtons}>
                                 <button className={styles.primaryBtn} onClick={addText}>
-                                    <span className="material-icons-round">title</span> Add Text
+                                    <span className="material-icons-round">title</span> Add Text Layer
                                 </button>
-                                <button className={styles.secondaryBtn} onClick={addWhiteout}>
-                                    <span className="material-icons-round">format_paint</span> Add Whiteout Box
+                                <button className={styles.secondaryBtn} onClick={addCoverUp}>
+                                    <span className="material-icons-round">format_paint</span> Add Cover-Up Box
                                 </button>
                             </div>
                             <div className={styles.infoBox}>
                                 <span className="material-icons-round">lightbulb</span>
-                                <p>To change an old rate, drop a <strong>Whiteout Box</strong> over it, then place a new <strong>Text</strong> block on top.</p>
+                                <p>To alter an old rate or name, drop a <strong>Cover-Up Box</strong> over it and sample the background color, then place a new <strong>Text Layer</strong> on top.</p>
                             </div>
                         </>
                     )}
@@ -404,11 +462,12 @@ export default function AnnotatePdf() {
                                         return (
                                             <div 
                                                 key={ann.id}
-                                                className={`${styles.draggableAnn} ${isSelected ? styles.selectedAnn : ''} ${ann.type === 'whiteout' ? styles.whiteoutBlock : ''}`}
+                                                className={`${styles.draggableAnn} ${isSelected ? styles.selectedAnn : ''} ${ann.type === 'coverup' ? styles.coverupBlock : ''}`}
                                                 style={{ 
                                                     left: `${ann.x}px`, top: `${ann.y}px`, 
-                                                    width: ann.type === 'whiteout' ? `${ann.width}px` : 'auto', 
-                                                    height: ann.type === 'whiteout' ? `${ann.height}px` : 'auto', 
+                                                    width: ann.type === 'coverup' ? `${ann.width}px` : 'auto', 
+                                                    height: ann.type === 'coverup' ? `${ann.height}px` : 'auto', 
+                                                    backgroundColor: ann.type === 'coverup' ? ann.colorHex : 'transparent',
                                                     zIndex: draggingId === ann.id ? 50 : (isSelected ? 40 : 10),
                                                     cursor: draggingId === ann.id ? 'grabbing' : 'grab'
                                                 }}
@@ -421,15 +480,25 @@ export default function AnnotatePdf() {
                                                 }}
                                             >
                                                 {ann.type === 'text' && (
-                                                    <span style={{ fontSize: `${ann.fontSize}px`, color: ann.color.hex, whiteSpace: 'pre-wrap', lineHeight: 1.2 }}>
+                                                    <span style={{ fontSize: `${ann.fontSize}px`, color: ann.color.hex, whiteSpace: 'pre-wrap', lineHeight: 1.2, display: 'block' }}>
                                                         {ann.textValue || ' '}
                                                     </span>
                                                 )}
                                                 
                                                 {isSelected && (
-                                                    <button className={styles.deleteAnnBtn} onClick={(e) => { e.stopPropagation(); removeAnnotation(ann.id); }}>
-                                                        <span className="material-icons-round">close</span>
-                                                    </button>
+                                                    <>
+                                                        <button className={styles.deleteAnnBtn} onClick={(e) => { e.stopPropagation(); removeAnnotation(ann.id); }}>
+                                                            <span className="material-icons-round">close</span>
+                                                        </button>
+                                                        {ann.type === 'coverup' && (
+                                                            <>
+                                                                <div className={`${styles.resizeHandle} ${styles.tl}`} onMouseDown={(e) => handleResizeStart(e, ann.id, 'tl')} />
+                                                                <div className={`${styles.resizeHandle} ${styles.tr}`} onMouseDown={(e) => handleResizeStart(e, ann.id, 'tr')} />
+                                                                <div className={`${styles.resizeHandle} ${styles.bl}`} onMouseDown={(e) => handleResizeStart(e, ann.id, 'bl')} />
+                                                                <div className={`${styles.resizeHandle} ${styles.br}`} onMouseDown={(e) => handleResizeStart(e, ann.id, 'br')} />
+                                                            </>
+                                                        )}
+                                                    </>
                                                 )}
                                             </div>
                                         );
