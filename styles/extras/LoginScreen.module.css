@@ -1,0 +1,271 @@
+/* LoginScreen.module.css */
+
+.loginWrapper {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    z-index: 99999;
+    background: var(--bg-input, #ffffff);
+    overflow: hidden;
+}
+
+/* =========================================
+   LEFT PANEL (BRANDING & DRIFTING ICONS)
+   ========================================= */
+.brandPanel {
+    flex: 1.1;
+    background-color: #070d1a;
+    color: #ffffff;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+
+.brandBackgroundPattern {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+    z-index: 0;
+}
+
+/* Drifting Icon Animations */
+.animationLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.driftingIconWrapper {
+    position: absolute;
+    animation: floatIcon ease-in-out infinite alternate;
+    opacity: 0.2;
+}
+
+.driftingIcon {
+    font-size: 42px;
+    color: #007aff;
+    filter: drop-shadow(0 0 10px rgba(0, 122, 255, 0.4));
+}
+
+@keyframes floatIcon {
+    0% { transform: translateY(0px) translateX(0px) rotate(0deg); }
+    100% { transform: translateY(-40px) translateX(25px) rotate(10deg); }
+}
+
+.brandHeader, .brandContent, .brandFooter {
+    position: relative;
+    z-index: 10;
+}
+
+.brandHeader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brandName {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.headline {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.15;
+    margin-bottom: 28px;
+    letter-spacing: -1px;
+    background: linear-gradient(to right, #ffffff, #94a3b8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    max-width: 540px;
+}
+
+.featureList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.featureList li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.05rem;
+    color: #cbd5e1;
+    font-weight: 500;
+}
+
+.featureList span {
+    color: #007aff;
+    background: rgba(0, 122, 255, 0.12);
+    padding: 6px;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+.brandFooter {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* =========================================
+   RIGHT PANEL (COMPACT FORM)
+   ========================================= */
+.formPanel {
+    flex: 0.9;
+    background: var(--bg-input, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    position: relative;
+    z-index: 20;
+}
+
+:global(.dark) .formPanel {
+    background: #1c1c1e;
+}
+
+/* Controlled, balanced form size */
+.formContainer {
+    width: 100%;
+    max-width: 400px; 
+}
+
+.mobileBrandHeader {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
+}
+
+.formContainer h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-main, #1d1d1f);
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+}
+
+.formSubtitle {
+    color: var(--text-muted, #64748b);
+    font-size: 0.95rem;
+    margin-bottom: 36px;
+}
+
+.inputGroup {
+    margin-bottom: 22px;
+}
+
+.inputLabel {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted, #64748b);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.inputWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.inputIcon {
+    position: absolute;
+    left: 16px;
+    color: var(--text-muted, #94a3b8);
+    font-size: 20px;
+}
+
+.dummyInput, .activeInput {
+    width: 100%;
+    padding: 14px 16px 14px 46px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-light, #e2e8f0);
+    background: var(--bg-glass, #f8fafc);
+    color: var(--text-main, #1d1d1f);
+    font-size: 1rem;
+    font-weight: 500;
+    outline: none;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+:global(.dark) .dummyInput, :global(.dark) .activeInput {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.dummyInput {
+    color: var(--text-muted, #94a3b8);
+    cursor: not-allowed;
+    user-select: none;
+    border-color: transparent !important;
+}
+
+.activeInput {
+    letter-spacing: 3px;
+}
+
+.activeInput:focus {
+    border-color: #007aff;
+    box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.15);
+    background: var(--bg-input, #ffffff);
+}
+
+.submitBtn {
+    width: 100%;
+    background: #007aff;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    transition: 0.2s ease;
+}
+
+.submitBtn:hover {
+    background: #0056b3;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 122, 255, 0.25);
+}
+
+.submitBtn:active {
+    transform: translateY(0);
+}
+
+/* Tablet & Mobile Breakpoints */
+@media (max-width: 900px) {
+    .brandPanel { display: none; }
+    .formPanel { 
+        flex: 1; 
+        max-width: 100%; 
+        padding: 24px;
+    }
+    .mobileBrandHeader { display: flex; }
+}
