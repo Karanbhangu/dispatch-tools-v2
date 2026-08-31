@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
 import { ChatContext } from './ChatContext'; 
-import styles from '../styles/Navbar.module.css';
+import styles from '../styles/extras/Navbar.module.css';
 
 const NAV_ITEMS = [
     { path: '/', label: 'Home', icon: 'home' }, 
