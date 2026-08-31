@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+// pages/load.js
+import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import NewLoadEngine from '../components/RateConParser';
+import NewLoadEngine from '../components/NewLoadParser'; // CRITICAL FIX: Restored original parser
 import styles from '../styles/NewLoad.module.css';
 
 // --- CORE HELPER: Generates the Tab-Separated Row ---
@@ -66,6 +67,7 @@ export default function NewLoad() {
 
     useEffect(() => { setSavedFormats(JSON.parse(localStorage.getItem("saved_load_formats")) || []); }, []);
     
+    // Memory leak cleanup
     useEffect(() => { 
         return () => { 
             if (pdfUrl) URL.revokeObjectURL(pdfUrl); 
@@ -117,10 +119,11 @@ export default function NewLoad() {
                 setBatchState(prev => ({ ...prev, current: curr, total: tot, statusText: text }));
             });
 
+            // CRITICAL FIX: Spread the item to flatten the object exactly like original code
             const finalResults = parsedArray.map((item, index) => ({
+                ...item,
                 id: Date.now() + index, // Unique ID to track items reliably
-                fileName: files[index]?.name || `Document_${index+1}.pdf`,
-                data: item,
+                fileName: files[index]?.name || item.fileName || `Document_${index+1}.pdf`,
                 rawString: generateLoadRowString(item),
                 pdfUrl: URL.createObjectURL(files[index])
             }));
@@ -136,14 +139,14 @@ export default function NewLoad() {
 
     const updateBatchItem = (index, field, value) => {
         const newResults = [...batchState.results];
-        newResults[index].data[field] = value;
-        if (field === 'delDate') newResults[index].data.delDay = getDayName(value); // Auto-update day
-        newResults[index].rawString = generateLoadRowString(newResults[index].data);
+        newResults[index][field] = value;
+        if (field === 'delDate') newResults[index].delDay = getDayName(value); 
+        newResults[index].rawString = generateLoadRowString(newResults[index]);
         setBatchState(prev => ({ ...prev, results: newResults }));
     };
 
     const groupedBatchLoads = batchState.results.reduce((acc, curr) => {
-        const dateKey = curr.data.puDate || "Unknown Date";
+        const dateKey = curr.puDate || "Unknown Date";
         if (!acc[dateKey]) acc[dateKey] = [];
         acc[dateKey].push(curr);
         return acc;
@@ -177,16 +180,19 @@ export default function NewLoad() {
             setBrokerLoad(""); setBroker(""); setRate(""); setTemp(""); setFromLocation(""); setPuDate(""); setPuTime(""); setDelDate(""); setDelDay(""); setDelTime(""); 
             setDestinations([{ id: Date.now(), value: "" }]); setGeneratedData(null); setClipboardRawData(""); 
             if (pdfUrl) URL.revokeObjectURL(pdfUrl); setPdfUrl(null); 
-            setBatchState(prev => ({...prev, results: []}));
+            setBatchState({ isProcessing: false, current: 0, total: 0, statusText: "", results: [] });
             setPreviewBatchIndex(null);
         } 
     };
+
+    // Determines if SINGLE split screen should be shown
+    const isSplitScreenActive = (pdfUrl && !isBatchMode);
 
     return (
         <>
         <Head>
             <title>New Load Entry</title>
-        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-rounded.svg?color=%23007aff" />
+            <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/add-rounded.svg?color=%23007aff" />
         </Head>
 
         {/* --- DUAL SPLIT-SCREEN BATCH EDIT MODAL --- */}
@@ -208,7 +214,7 @@ export default function NewLoad() {
                             </button>
                         </div>
                         <div className={styles.pdfCompareBody}>
-                            {/* LEFT: PDF Viewer */}
+                            {/* LEFT: PDF Viewer (view=Fit fixes massive zooming issue) */}
                             <div className={styles.pdfCompareLeft}>
                                 <iframe 
                                     src={`${batchState.results[previewBatchIndex].pdfUrl}#toolbar=0&navpanes=0&view=Fit`} 
@@ -223,21 +229,21 @@ export default function NewLoad() {
                                     <p style={{fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '16px'}}>Update fields safely to prevent spreadsheet formatting errors.</p>
                                     
                                     <div className={styles.gridCols2}>
-                                        <div className={styles.formGroup}><label className={styles.label}>Load #</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.brokerLoad || ''} onChange={e => updateBatchItem(previewBatchIndex, 'brokerLoad', e.target.value)} /></div>
-                                        <div className={styles.formGroup}><label className={styles.label}>Broker</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.broker || ''} onChange={e => updateBatchItem(previewBatchIndex, 'broker', e.target.value)} /></div>
-                                        <div className={styles.formGroup}><label className={styles.label}>Rate</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.rate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'rate', e.target.value)} /></div>
-                                        <div className={styles.formGroup}><label className={styles.label}>Temp</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.temp || ''} onChange={e => updateBatchItem(previewBatchIndex, 'temp', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Load #</label><input className={styles.input} value={batchState.results[previewBatchIndex].brokerLoad || ''} onChange={e => updateBatchItem(previewBatchIndex, 'brokerLoad', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Broker</label><input className={styles.input} value={batchState.results[previewBatchIndex].broker || ''} onChange={e => updateBatchItem(previewBatchIndex, 'broker', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Rate</label><input className={styles.input} value={batchState.results[previewBatchIndex].rate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'rate', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Temp</label><input className={styles.input} value={batchState.results[previewBatchIndex].temp || ''} onChange={e => updateBatchItem(previewBatchIndex, 'temp', e.target.value)} /></div>
                                         
-                                        <div className={styles.formGroup}><label className={styles.label}>PU Date</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.puDate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'puDate', e.target.value)} /></div>
-                                        <div className={styles.formGroup}><label className={styles.label}>PU Time</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.puTime || ''} onChange={e => updateBatchItem(previewBatchIndex, 'puTime', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>PU Date</label><input className={styles.input} value={batchState.results[previewBatchIndex].puDate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'puDate', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>PU Time</label><input className={styles.input} value={batchState.results[previewBatchIndex].puTime || ''} onChange={e => updateBatchItem(previewBatchIndex, 'puTime', e.target.value)} /></div>
                                         
-                                        <div className={styles.formGroup}><label className={styles.label}>Del Date</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.delDate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'delDate', e.target.value)} /></div>
-                                        <div className={styles.formGroup}><label className={styles.label}>Del Time</label><input className={styles.input} value={batchState.results[previewBatchIndex].data.delTime || ''} onChange={e => updateBatchItem(previewBatchIndex, 'delTime', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Del Date</label><input className={styles.input} value={batchState.results[previewBatchIndex].delDate || ''} onChange={e => updateBatchItem(previewBatchIndex, 'delDate', e.target.value)} /></div>
+                                        <div className={styles.formGroup}><label className={styles.label}>Del Time</label><input className={styles.input} value={batchState.results[previewBatchIndex].delTime || ''} onChange={e => updateBatchItem(previewBatchIndex, 'delTime', e.target.value)} /></div>
                                     </div>
                                     
                                     <div className={styles.formGroup}>
                                         <label className={styles.label}>Origin Location</label>
-                                        <input className={styles.input} value={batchState.results[previewBatchIndex].data.fromLocation || ''} onChange={e => updateBatchItem(previewBatchIndex, 'fromLocation', e.target.value)} />
+                                        <input className={styles.input} value={batchState.results[previewBatchIndex].fromLocation || ''} onChange={e => updateBatchItem(previewBatchIndex, 'fromLocation', e.target.value)} />
                                     </div>
 
                                     <div className={styles.formGroup} style={{ marginTop: '16px', background: 'var(--input-bg)', padding: '12px', borderRadius: '12px', border: '1px solid var(--border-hard)' }}>
@@ -251,7 +257,7 @@ export default function NewLoad() {
                                     </div>
 
                                     <button 
-                                        className={`${styles.mainBtn} ${styles.copyBtn}`} 
+                                        className={`${styles.btn} ${styles.btnAccent}`} 
                                         style={{ width: '100%', marginTop: 'auto' }} 
                                         onClick={() => { navigator.clipboard.writeText(batchState.results[previewBatchIndex].rawString); showToast("Row copied to clipboard!"); }}
                                     >
@@ -265,20 +271,21 @@ export default function NewLoad() {
             )}
         </AnimatePresence>
 
-        {/* AI Modal (Single) */}
+        {/* AI Modal (Single & Batch Upload) */}
         <AnimatePresence>
-            {isAiModalOpen && !isBatchMode && (
+            {isAiModalOpen && (
                 <div className={styles.modalOverlay} onClick={() => aiState === "idle" && setIsAiModalOpen(false)}>
                     <motion.div className={styles.aiModal} onClick={(e) => e.stopPropagation()} initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }}>
                         <button className={styles.closeModalBtn} onClick={() => setIsAiModalOpen(false)} disabled={aiState !== "idle"}><span className="material-icons-round">close</span></button>
                         <div className={styles.aiModalHeader}>
                             <span className={`material-icons-round ${styles.aiIconSparkle}`}>auto_awesome</span>
-                            <h2>Smart PDF Extraction</h2>
+                            <h2>{isBatchMode ? "Smart Batch Extraction" : "Smart PDF Extraction"}</h2>
+                            <p>{isBatchMode ? "Upload multiple Rate Cons at once." : "Upload any Rate Confirmation PDF."}</p>
                         </div>
                         {aiState === "idle" ? (
-                            <div className={styles.aiDropzone} onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={(e) => { e.preventDefault(); setIsDragging(false); handleSinglePdfUpload(e.dataTransfer.files[0]); }}>
-                                <input type="file" accept="application/pdf" className={styles.hiddenFile} onChange={(e) => handleSinglePdfUpload(e.target.files[0])} id="pdf-upload" />
-                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}><span className="material-icons-round">upload_file</span><h3>Drag & Drop Rate Con (PDF)</h3></label>
+                            <div className={styles.aiDropzone} onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }} onDragLeave={() => setIsDragging(false)} onDrop={(e) => { e.preventDefault(); setIsDragging(false); if(isBatchMode) handleBatchUpload({target:{files: e.dataTransfer.files}}); else handleSinglePdfUpload(e.dataTransfer.files[0]); }}>
+                                <input type="file" accept="application/pdf" multiple={isBatchMode} className={styles.hiddenFile} onChange={(e) => { if(isBatchMode) handleBatchUpload(e); else handleSinglePdfUpload(e.target.files[0]); }} id="pdf-upload" />
+                                <label htmlFor="pdf-upload" className={styles.aiDropzoneLabel}><span className="material-icons-round">{isBatchMode ? "library_books" : "upload_file"}</span><h3>Drag & Drop Rate Con{isBatchMode ? "s" : ""} (PDF)</h3></label>
                             </div>
                         ) : (
                             <div className={styles.aiProcessingState}><div className={styles.scanSpinner}></div><h3 className={styles.aiPulseText}>{aiState === "reading" ? "Decrypting PDF Layers..." : "Mapping Contextual Logistics Data..."}</h3></div>
@@ -289,7 +296,7 @@ export default function NewLoad() {
         </AnimatePresence>
 
         <div className={styles.pageWrapper}>
-            {/* --- HEADER TOGGLE --- */}
+            {/* --- NEW HEADER TOGGLE --- */}
             <div className={styles.appHeaderControls}>
                 <h1 className={styles.pageTitle} style={{ margin: 0 }}>
                     <span className={`material-icons-round ${styles.icon}`}>{isBatchMode ? "dynamic_feed" : "post_add"}</span>
@@ -307,16 +314,19 @@ export default function NewLoad() {
 
             {/* SINGLE MODE */}
             {!isBatchMode && (
-                <div className={`${styles.mainLayout} ${pdfUrl ? styles.isSplit : ''}`}>
-                    {pdfUrl && (
+                <div className={`${styles.mainLayout} ${isSplitScreenActive ? styles.isSplit : ''}`}>
+                    {/* LEFT: PDF VIEWER WIDGET (view=Fit stops crazy zooming) */}
+                    {isSplitScreenActive && (
                         <div className={styles.pdfViewerPane}>
                             <div className={styles.pdfHeader}>
                                 <h3><span className="material-icons-round">picture_as_pdf</span> Rate Confirmation Document</h3>
                                 <button onClick={() => { URL.revokeObjectURL(pdfUrl); setPdfUrl(null); }} className={styles.closePdfBtn}><span className="material-icons-round">close</span></button>
                             </div>
-                            <iframe src={`${pdfUrl}#toolbar=0&view=FitH`} className={styles.pdfIframe} />
+                            <iframe src={`${pdfUrl}#toolbar=0&view=Fit`} className={styles.pdfIframe} />
                         </div>
                     )}
+                    
+                    {/* RIGHT: SINGLE ENTRY FORM */}
                     <div className={styles.container}>
                         <div className={styles.pageHeaderGroup}>
                             <h2 style={{ fontSize: '1.2rem', margin: 0, fontWeight: 600 }}>Manual / Auto-Fill Form</h2>
@@ -352,7 +362,6 @@ export default function NewLoad() {
                                         {index > 0 && <button className={styles.removeDestBtn} onClick={() => removeDestination(dest.id)}><span className="material-icons-round">close</span></button>}
                                     </div>
                                 ))}
-                                {/* ADDED DEL TIME TO SINGLE LOAD VIEW */}
                                 <div className={styles.gridCols2}>
                                     <div className={styles.formGroup}><label className={styles.label}>Del Date</label><input type="text" className={styles.input} value={delDate} onChange={(e) => { setDelDate(e.target.value); setDelDay(getDayName(e.target.value)); }} /></div>
                                     <div className={styles.formGroup}><label className={styles.label}>Del Time</label><input type="text" className={`${styles.input} ${styles.uppercase}`} value={delTime} onChange={(e) => setDelTime(e.target.value)} /></div>
@@ -374,7 +383,7 @@ export default function NewLoad() {
                 <div className={styles.batchContainer}>
                     <div className={styles.batchHeaderCard}>
                         <h2>Bulk Rate Con Extraction</h2>
-                        <p>Select multiple PDFs. Extract and format them directly for Google Sheets.</p>
+                        <p>Select multiple PDFs. Extracted and formatted directly for Google Sheets.</p>
                         
                         {!batchState.isProcessing && (
                             <div className={styles.batchDropzone}>
@@ -401,6 +410,12 @@ export default function NewLoad() {
 
                     {Object.keys(groupedBatchLoads).length > 0 && !batchState.isProcessing && (
                         <div className={styles.batchResultsArea}>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+                                <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleClear}>
+                                    <span className="material-icons-round">refresh</span> Clear All Batch Data
+                                </button>
+                            </div>
+                            
                             {Object.entries(groupedBatchLoads).map(([dateKey, loads]) => (
                                 <div key={dateKey} className={styles.dateGroupCard}>
                                     <div className={styles.dateGroupHeader}>
@@ -419,12 +434,11 @@ export default function NewLoad() {
                                             </thead>
                                             <tbody>
                                                 {loads.map((load) => {
-                                                    // Find exact index in main batchResults array for the preview modal
                                                     const masterIndex = batchState.results.findIndex(r => r.id === load.id);
                                                     return (
                                                         <tr key={load.id}>
                                                             <td style={{ fontWeight: 600, color: 'var(--primary)' }}>{load.fileName}</td>
-                                                            <td>{load.data.brokerLoad}</td><td>{load.data.broker}</td><td>{load.data.rate}</td><td>{load.data.fromLocation}</td><td>{load.data.puDate}</td>
+                                                            <td>{load.brokerLoad}</td><td>{load.broker}</td><td>{load.rate}</td><td>{load.fromLocation}</td><td>{load.puDate}</td>
                                                             <td style={{textAlign:'right'}}>
                                                                 <button className={styles.btnIconSmall} onClick={() => setPreviewBatchIndex(masterIndex)} title="Compare & Edit">
                                                                     <span className="material-icons-round" style={{color: '#a855f7'}}>compare</span>
