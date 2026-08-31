@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { PDFDocument, rgb } from 'pdf-lib';
-import styles from '../../styles/PdfAnnotate.module.css';
+import styles from '../../styles/pdf/PdfAnnotate.module.css';
 
 const COLORS = [
     { name: 'Black', hex: '#0f172a', rgb: [15/255, 23/255, 42/255] },
