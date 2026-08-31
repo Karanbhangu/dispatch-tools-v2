@@ -376,7 +376,7 @@ export default function SignAndStamp() {
                     PDF Sign & Stamp
                 </h1>
                 <Link href="/pdf" passHref legacyBehavior>
-    <a className={styles.btnSecondary}><span className="material-icons-round">arrow_back</span> Back to Tools</a>
+    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back to Tools</a>
 </Link>
             </div>
 
