@@ -1,9 +1,8 @@
-// pages/load.js
 import React, { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import NewLoadEngine from '../components/NewLoadParser'; // CRITICAL FIX: Restored original parser
+import NewLoadEngine from '../components/NewLoadParser';
 import styles from '../styles/NewLoad.module.css';
 
 // --- CORE HELPER: Generates the Tab-Separated Row ---
@@ -15,6 +14,7 @@ const generateLoadRowString = (data) => {
         if (val) { routeString += index === 0 ? ` -------->>>>>>>> ${val}` : ` ----->>> ${val}`; }
     });
 
+    // Fallback to drops array if root date/time is missing
     let delDate = data.delDate || (drops.length > 0 ? drops[0].date : "") || "";
     let delTime = data.delTime || (drops.length > 0 ? drops[0].time : "") || "";
     let delDay = data.delDay || "";
@@ -44,15 +44,13 @@ export default function NewLoad() {
     const [puTime, setPuTime] = useState("");
     const [delDate, setDelDate] = useState("");
     const [delDay, setDelDay] = useState("");
-    const [delTime, setDelTime] = useState(""); // Ensures Del Time is present
+    const [delTime, setDelTime] = useState(""); 
     const [destinations, setDestinations] = useState([{ id: Date.now(), value: "" }]);
 
     const [generatedData, setGeneratedData] = useState(null);
     const [clipboardRawData, setClipboardRawData] = useState("");
-    const [savedFormats, setSavedFormats] = useState([]);
     
     const [pdfUrl, setPdfUrl] = useState(null);
-
     const [isAiModalOpen, setIsAiModalOpen] = useState(false);
     const [aiState, setAiState] = useState("idle"); 
     const [isDragging, setIsDragging] = useState(false);
@@ -64,8 +62,6 @@ export default function NewLoad() {
     
     // Tracks WHICH batch item is being previewed for edit
     const [previewBatchIndex, setPreviewBatchIndex] = useState(null);
-
-    useEffect(() => { setSavedFormats(JSON.parse(localStorage.getItem("saved_load_formats")) || []); }, []);
     
     // Memory leak cleanup
     useEffect(() => { 
@@ -119,14 +115,25 @@ export default function NewLoad() {
                 setBatchState(prev => ({ ...prev, current: curr, total: tot, statusText: text }));
             });
 
-            // CRITICAL FIX: Spread the item to flatten the object exactly like original code
-            const finalResults = parsedArray.map((item, index) => ({
-                ...item,
-                id: Date.now() + index, // Unique ID to track items reliably
-                fileName: files[index]?.name || item.fileName || `Document_${index+1}.pdf`,
-                rawString: generateLoadRowString(item),
-                pdfUrl: URL.createObjectURL(files[index])
-            }));
+            // Map and hoist properties to root level so the editor inputs populate automatically
+            const finalResults = parsedArray.map((item, index) => {
+                const hoistedDelDate = item.delDate || (item.drops && item.drops.length > 0 ? item.drops[0].date : "");
+                const hoistedDelTime = item.delTime || (item.drops && item.drops.length > 0 ? item.drops[0].time : "");
+                const hoistedDelDay = item.delDay || getDayName(hoistedDelDate);
+                
+                const flattenedItem = {
+                    ...item,
+                    delDate: hoistedDelDate,
+                    delTime: hoistedDelTime,
+                    delDay: hoistedDelDay,
+                    id: Date.now() + index,
+                    fileName: files[index]?.name || item.fileName || `Document_${index+1}.pdf`,
+                    pdfUrl: URL.createObjectURL(files[index])
+                };
+
+                flattenedItem.rawString = generateLoadRowString(flattenedItem);
+                return flattenedItem;
+            });
 
             setBatchState(prev => ({ ...prev, isProcessing: false, results: finalResults }));
             showToast(`Batch processed ${finalResults.length} loads!`);
@@ -168,12 +175,13 @@ export default function NewLoad() {
         const rawTab = generateLoadRowString(formData);
         let routeString = fromLocation.trim().toUpperCase();
         destinations.forEach((dest, index) => { if (dest.value.trim()) routeString += index === 0 ? ` -------->>>>>>>> ${dest.value.trim().toUpperCase()}` : ` ----->>> ${dest.value.trim().toUpperCase()}`; });
+        
         setClipboardRawData(rawTab);
         setGeneratedData({ brokerLoad, broker: broker.toUpperCase(), rate, routeString, puDate, puTime: puTime.toUpperCase(), delDate, delDay: delDay.toUpperCase(), delTime: delTime.toUpperCase(), temp: temp.toUpperCase() });
-        showToast("String generated successfully!");
+        showToast("Row string generated successfully!");
     };
     
-    const handleCopy = () => { if (!clipboardRawData) return showToast("Generate first!", "error"); navigator.clipboard.writeText(clipboardRawData).then(() => showToast("Copied!")); };
+    const handleCopy = () => { if (!clipboardRawData) return showToast("Generate first!", "error"); navigator.clipboard.writeText(clipboardRawData).then(() => showToast("Copied to clipboard!")); };
     
     const handleClear = () => { 
         if (window.confirm("Clear form?")) { 
@@ -185,7 +193,6 @@ export default function NewLoad() {
         } 
     };
 
-    // Determines if SINGLE split screen should be shown
     const isSplitScreenActive = (pdfUrl && !isBatchMode);
 
     return (
@@ -214,7 +221,7 @@ export default function NewLoad() {
                             </button>
                         </div>
                         <div className={styles.pdfCompareBody}>
-                            {/* LEFT: PDF Viewer (view=Fit fixes massive zooming issue) */}
+                            {/* LEFT: PDF Viewer */}
                             <div className={styles.pdfCompareLeft}>
                                 <iframe 
                                     src={`${batchState.results[previewBatchIndex].pdfUrl}#toolbar=0&navpanes=0&view=Fit`} 
@@ -222,7 +229,7 @@ export default function NewLoad() {
                                     title="PDF Viewer" 
                                 />
                             </div>
-                            {/* RIGHT: Structured Fields Editor to protect Tab Formatting */}
+                            {/* RIGHT: Structured Fields Editor */}
                             <div className={styles.pdfCompareRight}>
                                 <div className={styles.scrollableEditor}>
                                     <h3 style={{fontSize: '1rem', marginTop: 0, color: 'var(--text-main)'}}>Edit Extracted Data</h3>
@@ -296,7 +303,7 @@ export default function NewLoad() {
         </AnimatePresence>
 
         <div className={styles.pageWrapper}>
-            {/* --- NEW HEADER TOGGLE --- */}
+            {/* --- HEADER TOGGLE --- */}
             <div className={styles.appHeaderControls}>
                 <h1 className={styles.pageTitle} style={{ margin: 0 }}>
                     <span className={`material-icons-round ${styles.icon}`}>{isBatchMode ? "dynamic_feed" : "post_add"}</span>
@@ -374,6 +381,30 @@ export default function NewLoad() {
                             <button className={`${styles.btn} ${styles.btnDark}`} onClick={handleCopy} disabled={!generatedData}><span className="material-icons-round">content_copy</span> Copy to Sheets</button>
                             <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={handleClear}><span className="material-icons-round">refresh</span> Clear Form</button>
                         </div>
+
+                        {/* --- SINGLE MODE PREVIEW OUTPUT --- */}
+                        <AnimatePresence>
+                            {clipboardRawData && (
+                                <motion.div 
+                                    className={styles.outputContainer}
+                                    initial={{ opacity: 0, y: 10, height: 0 }}
+                                    animate={{ opacity: 1, y: 0, height: 'auto' }}
+                                    exit={{ opacity: 0, y: 10, height: 0 }}
+                                    style={{ marginTop: '30px' }}
+                                >
+                                    <div className={styles.headerWithBtn}>
+                                        <h2 className={styles.sectionTitle} style={{ border: 'none', margin: 0 }}><span className="material-icons-round" style={{color: '#10b981'}}>grid_on</span> Generated Sheet Output</h2>
+                                        <button className={styles.btnIconSmall} onClick={() => setClipboardRawData("")}><span className="material-icons-round">close</span></button>
+                                    </div>
+                                    <textarea 
+                                        className={styles.input} 
+                                        style={{ height: '70px', resize: 'none', background: 'var(--card-bg)', fontSize: '0.85rem', color: 'var(--text-muted)' }} 
+                                        readOnly 
+                                        value={clipboardRawData} 
+                                    />
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </div>
             )}
@@ -383,7 +414,7 @@ export default function NewLoad() {
                 <div className={styles.batchContainer}>
                     <div className={styles.batchHeaderCard}>
                         <h2>Bulk Rate Con Extraction</h2>
-                        <p>Select multiple PDFs. Extracted and formatted directly for Google Sheets.</p>
+                        <p>Select multiple PDFs. Extract and format them directly for Google Sheets.</p>
                         
                         {!batchState.isProcessing && (
                             <div className={styles.batchDropzone}>
