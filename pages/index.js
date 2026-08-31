@@ -408,7 +408,7 @@ export default function LoadDispatchPro() {
                             {/* LEFT: PDF Viewer */}
                             <div className={styles.pdfCompareLeft}>
                                 <iframe 
-                                    src={`${batchResults[previewBatchIndex].pdfUrl}#toolbar=0&navpanes=0&view=FitH`} 
+                                    src={`${batchResults[previewBatchIndex].pdfUrl}#toolbar=0&navpanes=0&FitH`} 
                                     className={styles.pdfIframeFullScreen} 
                                     title="PDF Viewer" 
                                 />
@@ -514,7 +514,7 @@ export default function LoadDispatchPro() {
                         </div>
                         <div className={styles.iframeContainer}>
                             <iframe 
-                                src={`${pdfUrl}#toolbar=1&navpanes=0&view=FitH`} 
+                                src={`${pdfUrl}#toolbar=1&navpanes=0&view=Fit`} 
                                 className={styles.pdfIframe} 
                                 title="Rate Con Viewer" 
                             />
