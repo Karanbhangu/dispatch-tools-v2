@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
-import styles from '../../styles/PdfMerge.module.css';
+import styles from '../../styles/pdf/PdfMerge.module.css';
 
 const FILE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#14b8a6'];
 
