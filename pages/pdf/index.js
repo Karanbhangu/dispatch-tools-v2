@@ -3,7 +3,7 @@ import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import styles from '../../styles/PdfHub.module.css';
+import styles from '../../styles/pdf/PdfHub.module.css';
 
 const PDF_TOOLS = [
     { 
