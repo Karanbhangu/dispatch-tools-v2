@@ -1,4 +1,3 @@
-// pages/pdf/sign.js
 import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -52,10 +51,12 @@ export default function SignAndStamp() {
     const [selectedColor, setSelectedColor] = useState(COLORS[0]);
     
     const [activeSignatures, setActiveSignatures] = useState([]);
-    
     const [selectedSigId, setSelectedSigId] = useState(null);
+    
+    // Drag & Resize State
     const [draggingId, setDraggingId] = useState(null);
     const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+    const [resizing, setResizing] = useState(null);
     
     const sigCanvasRef = useRef(null);
     const scrollContainerRef = useRef(null);
@@ -131,33 +132,73 @@ export default function SignAndStamp() {
         if (currentPage !== closestPage) setCurrentPage(closestPage);
     };
 
+    // Unified Mouse Movement for Dragging & Resizing
     useEffect(() => {
         const handleMouseMove = (e) => {
-            if (!draggingId) return;
-            
-            const sig = activeSignatures.find(s => s.id === draggingId);
-            if (!sig) return;
-            
-            const pageContainer = pageRefs.current[sig.pageIndex];
-            if (!pageContainer) return;
-            
-            const rect = pageContainer.getBoundingClientRect();
-            let newX = e.clientX - rect.left - dragOffset.x;
-            let newY = e.clientY - rect.top - dragOffset.y;
-            
-            const currentWidth = sig.baseWidth * sig.scale;
-            const currentHeight = (sig.baseWidth * sig.scale) * sig.aspect;
-            
-            if (newX < 0) newX = 0;
-            if (newY < 0) newY = 0;
-            if (newX + currentWidth > rect.width) newX = rect.width - currentWidth;
-            if (newY + currentHeight > rect.height) newY = rect.height - currentHeight;
-            
-            setActiveSignatures(prev => prev.map(s => s.id === draggingId ? { ...s, x: newX, y: newY } : s));
-        };
-        const handleMouseUp = () => setDraggingId(null);
+            if (resizing) {
+                const sig = activeSignatures.find(s => s.id === resizing.id);
+                if (!sig) return;
 
-        if (draggingId) {
+                const deltaX = e.clientX - resizing.startX;
+                let newWidth = resizing.startWidth;
+
+                // Scale based on which handle is pulled
+                if (resizing.handle === 'br' || resizing.handle === 'tr') {
+                    newWidth = resizing.startWidth + deltaX;
+                } else {
+                    newWidth = resizing.startWidth - deltaX;
+                }
+
+                if (newWidth < 60) newWidth = 60; // Hard minimum width limit
+
+                const newScale = newWidth / sig.baseWidth;
+                const newHeight = sig.baseWidth * newScale * sig.aspect;
+                const oldHeight = resizing.startWidth * sig.aspect;
+                
+                let newX = resizing.sigX;
+                let newY = resizing.sigY;
+
+                // Adjust X/Y to keep opposite corner anchored
+                if (resizing.handle === 'bl' || resizing.handle === 'tl') {
+                    newX = resizing.sigX + (resizing.startWidth - newWidth);
+                }
+                if (resizing.handle === 'tr' || resizing.handle === 'tl') {
+                    newY = resizing.sigY + (oldHeight - newHeight);
+                }
+
+                setActiveSignatures(prev => prev.map(s => s.id === resizing.id ? { ...s, scale: newScale, x: newX, y: newY } : s));
+                return;
+            }
+
+            if (draggingId) {
+                const sig = activeSignatures.find(s => s.id === draggingId);
+                if (!sig) return;
+                
+                const pageContainer = pageRefs.current[sig.pageIndex];
+                if (!pageContainer) return;
+                
+                const rect = pageContainer.getBoundingClientRect();
+                let newX = e.clientX - rect.left - dragOffset.x;
+                let newY = e.clientY - rect.top - dragOffset.y;
+                
+                const currentWidth = sig.baseWidth * sig.scale;
+                const currentHeight = (sig.baseWidth * sig.scale) * sig.aspect;
+                
+                if (newX < 0) newX = 0;
+                if (newY < 0) newY = 0;
+                if (newX + currentWidth > rect.width) newX = rect.width - currentWidth;
+                if (newY + currentHeight > rect.height) newY = rect.height - currentHeight;
+                
+                setActiveSignatures(prev => prev.map(s => s.id === draggingId ? { ...s, x: newX, y: newY } : s));
+            }
+        };
+
+        const handleMouseUp = () => {
+            setDraggingId(null);
+            setResizing(null);
+        };
+
+        if (draggingId || resizing) {
             window.addEventListener('mousemove', handleMouseMove);
             window.addEventListener('mouseup', handleMouseUp);
         }
@@ -165,12 +206,38 @@ export default function SignAndStamp() {
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [draggingId, dragOffset, activeSignatures]);
+    }, [draggingId, dragOffset, resizing, activeSignatures]);
+
+    const handleResizeStart = (e, sigId, handle) => {
+        e.stopPropagation();
+        const sig = activeSignatures.find(s => s.id === sigId);
+        setResizing({
+            id: sigId,
+            handle,
+            startX: e.clientX,
+            startY: e.clientY,
+            startWidth: sig.baseWidth * sig.scale,
+            sigX: sig.x,
+            sigY: sig.y
+        });
+        setSelectedSigId(sigId);
+    };
+
+    const getCenterCoordinates = (aspectRatio, defaultWidth = 200) => {
+        const pageContainer = pageRefs.current[currentPage - 1];
+        let x = 50, y = 50; // Fallback
+        if (pageContainer) {
+            const rect = pageContainer.getBoundingClientRect();
+            x = (rect.width / 2) - (defaultWidth / 2);
+            y = (rect.height / 2) - ((defaultWidth * aspectRatio) / 2);
+        }
+        return { x, y };
+    };
 
     const generateTypedCanvasUrl = (text, font, colorHex, thickness) => {
         const fontSize = 80;
         const ctx = document.createElement('canvas').getContext('2d');
-        const isBold = thickness > 2;
+        const isBold = thickness > 1; // Normal weight default
         ctx.font = `${isBold ? 'bold' : 'normal'} ${fontSize}px ${font.family}`;
         
         const textWidth = ctx.measureText(text).width;
@@ -200,10 +267,12 @@ export default function SignAndStamp() {
         const canvas = sigCanvasRef.current.getTrimmedCanvas();
         const aspect = canvas.height / canvas.width;
         
+        const { x, y } = getCenterCoordinates(aspect, 180);
+        
         const newId = Date.now();
         setActiveSignatures(prev => [...prev, {
             id: newId, url: canvas.toDataURL('image/png'), pageIndex: currentPage - 1, 
-            x: 50, y: 50, baseWidth: 180, scale: 1, aspect: aspect,
+            x, y, baseWidth: 180, scale: 1, aspect: aspect,
             meta: { mode: 'draw' } 
         }]);
         setSelectedSigId(newId);
@@ -212,13 +281,16 @@ export default function SignAndStamp() {
 
     const saveTypedSignature = () => {
         if (!typedText.trim()) return alert('Please type a signature first.');
-        const { url, aspect } = generateTypedCanvasUrl(typedText, selectedFont, selectedColor.hex, 2);
+        // DEFAULT TO THICKNESS 1 (Not Bold)
+        const { url, aspect } = generateTypedCanvasUrl(typedText, selectedFont, selectedColor.hex, 1);
         
+        const { x, y } = getCenterCoordinates(aspect, 200);
+
         const newId = Date.now();
         setActiveSignatures(prev => [...prev, {
             id: newId, url: url, pageIndex: currentPage - 1, 
-            x: 50, y: 50, baseWidth: 200, scale: 1, aspect: aspect,
-            meta: { mode: 'type', text: typedText, font: selectedFont, colorHex: selectedColor.hex, thickness: 2 }
+            x, y, baseWidth: 200, scale: 1, aspect: aspect,
+            meta: { mode: 'type', text: typedText, font: selectedFont, colorHex: selectedColor.hex, thickness: 1 }
         }]);
         setSelectedSigId(newId);
     };
@@ -226,11 +298,6 @@ export default function SignAndStamp() {
     const removeSignature = (id) => {
         setActiveSignatures(prev => prev.filter(s => s.id !== id));
         if (selectedSigId === id) setSelectedSigId(null);
-    };
-
-    const handleScaleChange = (e) => {
-        const newScale = parseFloat(e.target.value);
-        setActiveSignatures(prev => prev.map(sig => sig.id === selectedSigId ? { ...sig, scale: newScale } : sig));
     };
 
     const handleThicknessChange = (e) => {
@@ -299,145 +366,27 @@ export default function SignAndStamp() {
     return (
         <div className={styles.pageWrapper}>
             <Head>
-    <title>Sign & Stamp | Dispatch Pro</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/draw-rounded.svg?color=%23007aff" /></Head>
+                <title>Sign & Stamp | Dispatch Pro</title>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/draw-rounded.svg?color=%23007aff" />
+            </Head>
 
-            <div className={styles.header}>
+            <div className={styles.headerGroup}>
+                <h1 className={styles.pageTitle}>
+                    <span className={`material-icons-round ${styles.icon}`}>draw</span>
+                    PDF Sign & Stamp
+                </h1>
                 <Link href="/pdf" passHref legacyBehavior>
-                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back</a>
+                    <a className={styles.btnSecondary}><span className="material-icons-round">arrow_back</span> Back to Tools</a>
                 </Link>
-                <h2>Sign & Stamp</h2>
             </div>
 
-            <div className={styles.mainGrid}>
-                
-                <div className={styles.panelLeft}>
-                    {selectedSig ? (
-                        <div className={styles.editMenuActive}>
-                            <div className={styles.editMenuHeader}>
-                                <h3 className={styles.panelTitle} style={{border: 'none', padding: 0}}>Edit Selected</h3>
-                                <button className={styles.iconBtn} onClick={() => setSelectedSigId(null)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            
-                            <div className={styles.controlsGroup}>
-                                <div className={styles.sliderRow}>
-                                    <div className={styles.sliderHeader}>
-                                        <span>Size Scale</span>
-                                        <span>{Math.round(selectedSig.scale * 100)}%</span>
-                                    </div>
-                                    <input 
-                                        type="range" min="0.5" max="2.5" step="0.1" 
-                                        value={selectedSig.scale} 
-                                        onChange={handleScaleChange}
-                                        className={styles.rangeSlider}
-                                    />
-                                </div>
-
-                                {selectedSig.meta.mode === 'type' && (
-                                    <div className={styles.sliderRow}>
-                                        <div className={styles.sliderHeader}>
-                                            <span>Boldness</span>
-                                            <span>Level {selectedSig.meta.thickness}</span>
-                                        </div>
-                                        <input 
-                                            type="range" min="1" max="5" 
-                                            value={selectedSig.meta.thickness} 
-                                            onChange={handleThicknessChange}
-                                            className={styles.rangeSlider}
-                                        />
-                                    </div>
-                                )}
-                                
-                                <button className={styles.dangerBtn} onClick={() => removeSignature(selectedSig.id)}>
-                                    <span className="material-icons-round">delete</span> Remove Signature
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <h3 className={styles.panelTitle}>1. Create Signature</h3>
-                            <div className={styles.modeToggle}>
-                                <button className={signMode === 'type' ? styles.activeMode : ''} onClick={() => setSignMode('type')}>Type</button>
-                                <button className={signMode === 'draw' ? styles.activeMode : ''} onClick={() => setSignMode('draw')}>Draw</button>
-                            </div>
-
-                            <div className={styles.colorSelector}>
-                                <span className={styles.colorLabel}>Ink Color:</span>
-                                <div className={styles.colorDots}>
-                                    {COLORS.map(color => (
-                                        <button 
-                                            key={color.name}
-                                            className={`${styles.colorDot} ${selectedColor.name === color.name ? styles.activeColor : ''}`}
-                                            style={{ backgroundColor: color.hex }}
-                                            onClick={() => setSelectedColor(color)}
-                                            title={color.name}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-
-                            {signMode === 'draw' ? (
-                                <div className={styles.drawContainer}>
-                                    <SignatureCanvas 
-                                        ref={sigCanvasRef} 
-                                        penColor={selectedColor.hex} 
-                                        canvasProps={{ className: styles.sigPad }} 
-                                    />
-                                    <div className={styles.sigActions}>
-                                        <button onClick={() => sigCanvasRef.current?.clear()} className={styles.secondaryBtn}>Clear Pad</button>
-                                        <button onClick={saveDrawnSignature} className={styles.primaryBtn}>Generate</button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className={styles.typeContainer}>
-                                    <input type="text" placeholder="Type name..." value={typedText} onChange={(e) => setTypedText(e.target.value)} className={styles.textInput}/>
-                                    <div className={styles.fontGrid}>
-                                        {FONTS.map(font => (
-                                            <button 
-                                                key={font.name} 
-                                                className={`${styles.fontBtn} ${selectedFont.name === font.name ? styles.activeFont : ''}`} 
-                                                style={{ fontFamily: font.family, color: selectedColor.hex }} 
-                                                onClick={() => setSelectedFont(font)}
-                                            >
-                                                {font.name}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    <div className={styles.sigActions}>
-                                        <button onClick={saveTypedSignature} className={styles.primaryBtn} style={{width: '100%'}}>Generate</button>
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </div>
-
-                <div className={styles.panelRight}>
-                    <div className={styles.rightHeader}>
-                        <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>
-                            {pdfFile ? pdfFile.name : '2. Document Workspace'}
-                        </h3>
-                        
+            <div className={styles.mainLayout}>
+                {/* LEFT: PDF VIEWER PANE */}
+                <div className={styles.pdfViewerPane}>
+                    <div className={styles.paneHeader}>
+                        <h3><span className="material-icons-round">visibility</span> Document Workspace</h3>
                         {renderedPages.length > 0 && (
-                            <div className={styles.pagination}>
-                                <span className={styles.pageText}>Viewing Page {currentPage} of {renderedPages.length}</span>
-                            </div>
-                        )}
-
-                        {pdfFile && activeSignatures.length > 0 && (
-                            <div className={styles.saveActions}>
-                                <input 
-                                    type="text" 
-                                    className={styles.fileNameInput} 
-                                    value={customFileName} 
-                                    onChange={(e) => setCustomFileName(e.target.value)} 
-                                    placeholder="File Name"
-                                />
-                                <button className={styles.stampBtn} onClick={applySignature} disabled={isProcessing}>
-                                    {isProcessing ? 'Processing...' : `Save ${activeSignatures.length} Signature(s)`}
-                                </button>
-                            </div>
+                            <span className={styles.pageText}>Page {currentPage} of {renderedPages.length}</span>
                         )}
                     </div>
                     
@@ -460,7 +409,7 @@ export default function SignAndStamp() {
                         </div>
                     ) : (
                         <div className={styles.scrollWrapper} ref={scrollContainerRef} onScroll={handleScroll} onClick={(e) => { if (e.target === e.currentTarget) setSelectedSigId(null); }}>
-                            {activeSignatures.length === 0 && <div className={styles.hintBannerSticky}>Generate a signature on the left. You can add as many as you need.</div>}
+                            {activeSignatures.length === 0 && <div className={styles.hintBannerSticky}>Generate a signature on the right. You can add as many as you need.</div>}
                             
                             {renderedPages.map((pageDataUrl, index) => (
                                 <div key={index} className={styles.pageContainer} ref={el => pageRefs.current[index] = el} onClick={() => setSelectedSigId(null)}>
@@ -491,9 +440,15 @@ export default function SignAndStamp() {
                                                     draggable={false}
                                                 />
                                                 {isSelected && (
-                                                    <button className={styles.deleteSigBtn} onClick={(e) => { e.stopPropagation(); removeSignature(sig.id); }}>
-                                                        <span className="material-icons-round">close</span>
-                                                    </button>
+                                                    <>
+                                                        <div className={`${styles.resizeHandle} ${styles.tl}`} onMouseDown={(e) => handleResizeStart(e, sig.id, 'tl')} />
+                                                        <div className={`${styles.resizeHandle} ${styles.tr}`} onMouseDown={(e) => handleResizeStart(e, sig.id, 'tr')} />
+                                                        <div className={`${styles.resizeHandle} ${styles.bl}`} onMouseDown={(e) => handleResizeStart(e, sig.id, 'bl')} />
+                                                        <div className={`${styles.resizeHandle} ${styles.br}`} onMouseDown={(e) => handleResizeStart(e, sig.id, 'br')} />
+                                                        <button className={styles.deleteSigBtn} onClick={(e) => { e.stopPropagation(); removeSignature(sig.id); }}>
+                                                            <span className="material-icons-round">close</span>
+                                                        </button>
+                                                    </>
                                                 )}
                                             </div>
                                         );
@@ -503,7 +458,120 @@ export default function SignAndStamp() {
                         </div>
                     )}
                 </div>
-                
+
+                {/* RIGHT: TOOLS PANE */}
+                <div className={styles.formPane}>
+                    
+                    {/* EXPORT PANEL */}
+                    <div className={styles.container} style={{ marginBottom: '24px' }}>
+                        <h2 className={styles.sectionTitle} style={{ borderBottom: 'none', marginBottom: '16px' }}>
+                            <span className={`material-icons-round ${styles.icon}`}>save</span> Export Settings
+                        </h2>
+                        <div className={styles.formGroup}>
+                            <label className={styles.label}>Save As File Name</label>
+                            <input 
+                                type="text" 
+                                className={styles.input} 
+                                value={customFileName} 
+                                onChange={(e) => setCustomFileName(e.target.value)} 
+                                placeholder="Signed_Document.pdf"
+                                disabled={!pdfFile}
+                            />
+                        </div>
+                        <button 
+                            className={`${styles.btn} ${styles.btnAccent}`} 
+                            style={{ width: '100%', padding: '14px' }}
+                            onClick={applySignature} 
+                            disabled={!pdfFile || activeSignatures.length === 0 || isProcessing}
+                        >
+                            {isProcessing ? 'Processing...' : `Apply ${activeSignatures.length} Signature(s) & Save PDF`}
+                        </button>
+                    </div>
+
+                    {/* SIGNATURE GENERATOR */}
+                    <div className={styles.container}>
+                        <h2 className={styles.sectionTitle} style={{ borderBottom: 'none', marginBottom: '16px' }}>
+                            <span className={`material-icons-round ${styles.icon}`}>draw</span> Generate Signature
+                        </h2>
+                        
+                        {selectedSig && selectedSig.meta.mode === 'type' ? (
+                            <div className={styles.editMenuActive}>
+                                <div className={styles.headerWithBtn}>
+                                    <h3 style={{fontSize:'1rem', margin:0, color:'var(--text-main)'}}>Edit Boldness</h3>
+                                    <button className={styles.btnIconSmall} onClick={() => setSelectedSigId(null)}><span className="material-icons-round">close</span></button>
+                                </div>
+                                <div className={styles.formGroup}>
+                                    <div style={{display:'flex', justifyContent:'space-between', marginBottom:'8px'}}>
+                                        <label className={styles.label} style={{margin:0}}>Thickness Level</label>
+                                        <span style={{fontSize:'0.85rem', fontWeight:'600', color:'var(--primary)'}}>{selectedSig.meta.thickness}</span>
+                                    </div>
+                                    <input 
+                                        type="range" min="1" max="5" 
+                                        value={selectedSig.meta.thickness} 
+                                        onChange={handleThicknessChange}
+                                        className={styles.rangeSlider}
+                                    />
+                                </div>
+                                <button className={`${styles.btn} ${styles.btnDangerSolid}`} onClick={() => removeSignature(selectedSig.id)} style={{width:'100%'}}>
+                                    Remove Selected Signature
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                <div className={styles.modeToggle}>
+                                    <button className={signMode === 'type' ? styles.activeMode : ''} onClick={() => setSignMode('type')}>Type Name</button>
+                                    <button className={signMode === 'draw' ? styles.activeMode : ''} onClick={() => setSignMode('draw')}>Draw</button>
+                                </div>
+
+                                <div className={styles.formGroup} style={{ marginTop: '16px' }}>
+                                    <label className={styles.label}>Ink Color</label>
+                                    <div className={styles.colorDots}>
+                                        {COLORS.map(color => (
+                                            <button 
+                                                key={color.name}
+                                                className={`${styles.colorDot} ${selectedColor.name === color.name ? styles.activeColor : ''}`}
+                                                style={{ backgroundColor: color.hex }}
+                                                onClick={() => setSelectedColor(color)}
+                                                title={color.name}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {signMode === 'draw' ? (
+                                    <div className={styles.drawContainer}>
+                                        <SignatureCanvas 
+                                            ref={sigCanvasRef} 
+                                            penColor={selectedColor.hex} 
+                                            canvasProps={{ className: styles.sigPad }} 
+                                        />
+                                        <div className={styles.sigActions}>
+                                            <button onClick={() => sigCanvasRef.current?.clear()} className={`${styles.btn} ${styles.btnSecondary}`} style={{flex: 1}}>Clear Pad</button>
+                                            <button onClick={saveDrawnSignature} className={`${styles.btn} ${styles.btnPrimary}`} style={{flex: 2}}>Add to PDF</button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className={styles.typeContainer}>
+                                        <input type="text" placeholder="Type name..." value={typedText} onChange={(e) => setTypedText(e.target.value)} className={styles.input} style={{fontSize:'1.1rem', padding:'16px'}}/>
+                                        <div className={styles.fontGrid}>
+                                            {FONTS.map(font => (
+                                                <button 
+                                                    key={font.name} 
+                                                    className={`${styles.fontBtn} ${selectedFont.name === font.name ? styles.activeFont : ''}`} 
+                                                    style={{ fontFamily: font.family, color: selectedColor.hex }} 
+                                                    onClick={() => setSelectedFont(font)}
+                                                >
+                                                    {font.name}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <button onClick={saveTypedSignature} className={`${styles.btn} ${styles.btnPrimary}`} style={{width: '100%', padding:'14px', marginTop:'16px'}}>Add to PDF</button>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );
