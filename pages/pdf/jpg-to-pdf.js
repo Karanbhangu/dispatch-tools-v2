@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { PDFDocument } from 'pdf-lib';
 import ReactCrop from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
-import styles from '../../styles/PdfJpg.module.css';
+import styles from '../../styles/pdf/PdfJpg.module.css';
 
 // Standard US Letter Size in Points (8.5 x 11 inches)
 const PAGE_WIDTH = 612;
