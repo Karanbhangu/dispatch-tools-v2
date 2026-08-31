@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import styles from '../../styles/PdfToJpg.module.css';
+import styles from '../../styles/pdf/PdfToJpg.module.css';
 
 export default function PdfToJpg() {
     const [pdfFile, setPdfFile] = useState(null);
