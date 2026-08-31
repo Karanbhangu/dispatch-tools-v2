@@ -251,3 +251,103 @@
 .sliderBackground:not(.batchActive) .sliderLabel:first-child { color: var(--primary); }
 .sliderBackground.batchActive .sliderLabel:last-child { color: var(--primary); }
 
+/* ========================================================================= */
+/* --- DUAL SPLIT-SCREEN BATCH EDIT MODAL --- */
+/* ========================================================================= */
+
+.pdfCompareModal {
+    background: var(--bg-main);
+    width: 95vw;
+    height: 90vh;
+    border-radius: 20px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    border: 1px solid var(--border-hard);
+    overflow: hidden;
+}
+
+.pdfCompareHeader {
+    background: var(--card-bg);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-hard);
+}
+
+.pdfCompareHeader h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.pdfCompareHeader h2 .material-icons-round {
+    color: #a855f7;
+}
+
+.closeCompareBtn {
+    background: var(--input-bg);
+    border: 1px solid var(--border-hard);
+    color: var(--text-muted);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.closeCompareBtn:hover {
+    background: var(--danger-light);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.pdfCompareBody {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+}
+
+.pdfCompareLeft {
+    flex: 1; 
+    border-right: 1px solid var(--border-hard);
+    background: #525659;
+}
+
+.pdfIframeFullScreen {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+.pdfCompareRight {
+    width: 480px; 
+    flex-shrink: 0;
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+}
+
+.scrollableEditor {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (max-width: 900px) {
+    .pdfCompareBody { flex-direction: column; }
+    .pdfCompareRight { width: 100%; height: 50vh; flex-shrink: 1; }
+    .pdfCompareLeft { border-right: none; border-bottom: 1px solid var(--border-hard); }
+}
