@@ -11,7 +11,7 @@ const NAV_ITEMS = [
     { path: '/drivers', label: 'Drivers', icon: 'local_shipping' }, 
     { path: '/delivery', label: 'Delivery', icon: 'route' }, 
     { 
-        path: '/notes', 
+        path: '/signature', 
         label: 'Notes & Sign', 
         icon: 'edit', 
         subItems: [
