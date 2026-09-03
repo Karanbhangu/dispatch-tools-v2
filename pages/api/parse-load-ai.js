@@ -32,7 +32,7 @@ export default async function handler(req, res) {
         Your job is to analyze the text and extract the exact load specifications for our spreadsheet system.
 
         RULES for EXTRACTION:
-        1. Broker Name: Identify the freight brokerage company issuing the load. 
+        1. Broker Name: Identify the freight brokerage company issuing the load.  If broker name has any fillers like "Logistics", "Logistics LLC", "LLC" dont use that.
         2. Broker Load #: Look for the PRO#, PO#, LOAD#, or ORDER#.
         3. Rate: Find the total rate, price, or amount for the load (e.g., "$4,000.00"). Include the dollar sign.
         4. Pickup Location: Identify the origin. Format STRICTLY as "CITY, ST". DO NOT include street addresses or zip codes.
