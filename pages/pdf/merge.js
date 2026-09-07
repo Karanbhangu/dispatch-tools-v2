@@ -54,7 +54,6 @@ export default function MergePdf() {
                 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-                    // Render high enough quality for a good crop preview
                     const viewport = page.getViewport({ scale: 1.5 }); 
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
@@ -70,8 +69,8 @@ export default function MergePdf() {
                         displayNumber: i,
                         previewUrl: canvas.toDataURL('image/jpeg', 0.8),
                         color: colorHex,
-                        rotation: 0, // 0, 90, 180, 270
-                        cropBox: null // { x, y, width, height } in percentages (0-100)
+                        rotation: 0, 
+                        cropBox: null 
                     });
                 }
             }
@@ -86,7 +85,6 @@ export default function MergePdf() {
         e.target.value = null; 
     };
 
-    // --- Action Methods ---
     const removeFile = (fileId) => {
         setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
         setStoryboard(prev => prev.filter(p => p.fileId !== fileId));
@@ -115,7 +113,6 @@ export default function MergePdf() {
     const handleDragStart = (e, index) => {
         dragItem.current = index;
         e.dataTransfer.effectAllowed = 'move';
-        // Delay opacity change so drag ghost image looks normal
         setTimeout(() => { if (e.target) e.target.style.opacity = '0.4'; }, 0);
     };
 
@@ -155,7 +152,6 @@ export default function MergePdf() {
         const rect = cropContainerRef.current.getBoundingClientRect();
         let x = ((e.clientX - rect.left) / rect.width) * 100;
         let y = ((e.clientY - rect.top) / rect.height) * 100;
-        // Clamp to edges
         x = Math.max(0, Math.min(100, x));
         y = Math.max(0, Math.min(100, y));
         setCropCurrent({ x, y });
@@ -163,11 +159,8 @@ export default function MergePdf() {
 
     const handleCropMouseUp = () => {
         if (!cropStart || !cropCurrent) return;
-        // Don't save if click was a tiny micro-drag
         if (Math.abs(cropStart.x - cropCurrent.x) < 2 || Math.abs(cropStart.y - cropCurrent.y) < 2) {
-            setCropStart(null);
-            setCropCurrent(null);
-            return; 
+            setCropStart(null); setCropCurrent(null); return; 
         }
         
         const x = Math.min(cropStart.x, cropCurrent.x);
@@ -189,10 +182,8 @@ export default function MergePdf() {
     const getCropRect = () => {
         if (!cropStart || !cropCurrent) return null;
         return {
-            left: `${Math.min(cropStart.x, cropCurrent.x)}%`,
-            top: `${Math.min(cropStart.y, cropCurrent.y)}%`,
-            width: `${Math.abs(cropStart.x - cropCurrent.x)}%`,
-            height: `${Math.abs(cropStart.y - cropCurrent.y)}%`
+            left: `${Math.min(cropStart.x, cropCurrent.x)}%`, top: `${Math.min(cropStart.y, cropCurrent.y)}%`,
+            width: `${Math.abs(cropStart.x - cropCurrent.x)}%`, height: `${Math.abs(cropStart.y - cropCurrent.y)}%`
         };
     };
 
@@ -205,7 +196,6 @@ export default function MergePdf() {
             const mergedPdf = await PDFDocument.create();
             const loadedDocs = {};
             
-            // Load required original PDFs into memory
             const uniqueFileIds = [...new Set(storyboard.map(p => p.fileId))];
             for (const fId of uniqueFileIds) {
                 const fileObj = uploadedFiles.find(f => f.id === fId);
@@ -216,27 +206,41 @@ export default function MergePdf() {
 
             for (const page of storyboard) {
                 const sourcePdf = loadedDocs[page.fileId];
-                const [copiedPage] = await mergedPdf.copyPages(sourcePdf, [page.originalPageIndex]);
+                const srcPage = sourcePdf.getPage(page.originalPageIndex);
+                const { width, height } = srcPage.getSize();
                 
-                // 1. Apply Rotation
-                if (page.rotation > 0) {
-                    const currentRotation = copiedPage.getRotation().angle;
-                    copiedPage.setRotation(degrees(currentRotation + page.rotation));
-                }
+                // Keep the document standardized by creating a new blank page of the original size
+                const newPage = mergedPdf.addPage([width, height]);
 
-                // 2. Apply Precision Cropping
                 if (page.cropBox) {
-                    const { width, height } = copiedPage.getSize();
-                    // Convert % coordinates from Top-Left HTML space to Bottom-Left PDF space
-                    const pdfX = (page.cropBox.x / 100) * width;
+                    // Extract precise crop coordinates
                     const pdfW = (page.cropBox.width / 100) * width;
                     const pdfH = (page.cropBox.height / 100) * height;
+                    const pdfX = (page.cropBox.x / 100) * width;
                     const pdfY = height - ((page.cropBox.y / 100) * height) - pdfH;
 
-                    copiedPage.setCropBox(pdfX, pdfY, pdfW, pdfH);
+                    // Embed only the cropped area
+                    const embeddedPage = await mergedPdf.embedPage(srcPage, {
+                        left: pdfX, bottom: pdfY, right: pdfX + pdfW, top: pdfY + pdfH
+                    });
+
+                    // Draw the cropped segment exactly in the center of the standard page
+                    newPage.drawPage(embeddedPage, {
+                        x: (width / 2) - (pdfW / 2),
+                        y: (height / 2) - (pdfH / 2),
+                        width: pdfW, height: pdfH
+                    });
+                } else {
+                    const embeddedPage = await mergedPdf.embedPage(srcPage);
+                    newPage.drawPage(embeddedPage, {
+                        x: 0, y: 0, width: width, height: height
+                    });
                 }
 
-                mergedPdf.addPage(copiedPage);
+                // Apply rotation
+                if (page.rotation > 0) {
+                    newPage.setRotation(degrees(page.rotation));
+                }
             }
 
             const pdfBytesSaved = await mergedPdf.save();
@@ -246,10 +250,7 @@ export default function MergePdf() {
             const finalName = customFileName.toLowerCase().endsWith('.pdf') ? customFileName : `${customFileName || 'Merged_Document'}.pdf`;
 
             const link = document.createElement('a');
-            link.href = url;
-            link.download = finalName;
-            link.click();
-            URL.revokeObjectURL(url);
+            link.href = url; link.download = finalName; link.click(); URL.revokeObjectURL(url);
         } catch (error) {
             console.error("Merge Error:", error);
             alert(`Failed to merge PDFs: ${error.message}`);
@@ -288,7 +289,7 @@ export default function MergePdf() {
                             </div>
                         ) : (
                             <>
-                                <span className="material-icons-round">note_add</span>
+                                <span className="material-icons-round">cloud_upload</span>
                                 <p>Drag & Drop PDFs here</p>
                                 <input type="file" accept="application/pdf" multiple onChange={handleFileUpload} />
                             </>
@@ -303,7 +304,7 @@ export default function MergePdf() {
                                     <span className={styles.fileName}>{file.name}</span>
                                 </div>
                                 <button className={styles.iconBtnDanger} onClick={() => removeFile(file.id)} title="Remove File">
-                                    <span className="material-icons-round">delete</span>
+                                    <span className="material-icons-round">close</span>
                                 </button>
                             </div>
                         ))}
@@ -348,14 +349,16 @@ export default function MergePdf() {
                     <div className={styles.storyboardWrapper}>
                         {storyboard.length === 0 ? (
                             <div className={styles.emptyStoryboard}>
-                                <span className="material-icons-round">dashboard_customize</span>
-                                <p>Upload PDFs to view and organize pages here.</p>
-                                <span>Drag to reorder, duplicate, rotate, or crop individual pages.</span>
+                                <div className={styles.emptyIconBg}>
+                                    <span className="material-icons-round">view_carousel</span>
+                                </div>
+                                <h4>Your Storyboard is Empty</h4>
+                                <p>Upload PDFs on the left to view and organize pages here.</p>
+                                <span>Drag to reorder • Duplicate • Rotate • Crop</span>
                             </div>
                         ) : (
                             <div className={styles.pageGrid}>
                                 {storyboard.map((page, index) => {
-                                    // Generate clip-path for visual crop preview
                                     let clipStyle = {};
                                     if (page.cropBox) {
                                         const { x, y, width, height } = page.cropBox;
@@ -415,11 +418,11 @@ export default function MergePdf() {
                 <div className={styles.cropModalOverlay}>
                     <div className={styles.cropModalHeader}>
                         <div style={{display: 'flex', flexDirection: 'column'}}>
-                            <h3>Crop Page {cropTargetPage.displayNumber}</h3>
-                            <span style={{fontSize: '0.85rem', color: '#94a3b8'}}>Click and drag to select the area you want to keep.</span>
+                            <h3>Precision Crop: Page {cropTargetPage.displayNumber}</h3>
+                            <span style={{fontSize: '0.9rem', color: '#cbd5e1'}}>Draw a box over the area you want to keep. The content will be centered on a full-size page.</span>
                         </div>
                         <div style={{display: 'flex', gap: '12px'}}>
-                            <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={cancelCrop}>Cancel</button>
+                            <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={cancelCrop}>Close Editor</button>
                         </div>
                     </div>
                     
@@ -441,20 +444,16 @@ export default function MergePdf() {
                             />
                             <div className={styles.cropDarkenOverlay} />
                             
-                            {/* If an existing crop exists, show it before they start drawing a new one */}
                             {!cropStart && cropTargetPage.cropBox && (
                                 <div 
                                     className={styles.cropSelectionFixed} 
                                     style={{
-                                        left: `${cropTargetPage.cropBox.x}%`, 
-                                        top: `${cropTargetPage.cropBox.y}%`,
-                                        width: `${cropTargetPage.cropBox.width}%`, 
-                                        height: `${cropTargetPage.cropBox.height}%`
+                                        left: `${cropTargetPage.cropBox.x}%`, top: `${cropTargetPage.cropBox.y}%`,
+                                        width: `${cropTargetPage.cropBox.width}%`, height: `${cropTargetPage.cropBox.height}%`
                                     }}
                                 />
                             )}
 
-                            {/* Active Dragging Crop Box */}
                             {cropOverlayRect && (
                                 <div className={styles.cropSelectionActive} style={cropOverlayRect}>
                                     <div className={styles.cropHandle} style={{top: -5, left: -5, cursor: 'nwse-resize'}}/>
