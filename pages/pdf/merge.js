@@ -1,8 +1,7 @@
-// pages/pdf/merge.js
 import React, { useState, useRef, useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 import styles from '../../styles/pdf/PdfMerge.module.css';
 
 const FILE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#14b8a6'];
@@ -10,9 +9,15 @@ const FILE_COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#14
 export default function MergePdf() {
     const [uploadedFiles, setUploadedFiles] = useState([]);
     const [storyboard, setStoryboard] = useState([]);
-    const [customFileName, setCustomFileName] = useState('Merged_Manifest');
+    const [customFileName, setCustomFileName] = useState('');
     const [isProcessing, setIsProcessing] = useState(false);
     const [isRendering, setIsRendering] = useState(false);
+
+    // Cropping Engine State
+    const [cropTargetId, setCropTargetId] = useState(null);
+    const [cropStart, setCropStart] = useState(null);
+    const [cropCurrent, setCropCurrent] = useState(null);
+    const cropContainerRef = useRef(null);
 
     const dragItem = useRef();
     const dragOverItem = useRef();
@@ -41,10 +46,7 @@ export default function MergePdf() {
                 const arrayBuffer = await file.arrayBuffer();
                 
                 newUploadedFiles.push({
-                    id: fileId,
-                    name: file.name,
-                    bytes: arrayBuffer,
-                    color: colorHex
+                    id: fileId, name: file.name, bytes: arrayBuffer, color: colorHex
                 });
 
                 const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer.slice(0) });
@@ -52,7 +54,8 @@ export default function MergePdf() {
                 
                 for (let i = 1; i <= pdf.numPages; i++) {
                     const page = await pdf.getPage(i);
-                    const viewport = page.getViewport({ scale: 0.5 });
+                    // Render high enough quality for a good crop preview
+                    const viewport = page.getViewport({ scale: 1.5 }); 
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
                     canvas.height = viewport.height;
@@ -61,16 +64,18 @@ export default function MergePdf() {
                     await page.render({ canvasContext: ctx, viewport }).promise;
                     
                     newStoryboard.push({
-                        id: `page_${fileId}_${i}`,
+                        id: `page_${fileId}_${i}_${Date.now()}`,
                         fileId: fileId,
                         originalPageIndex: i - 1,
                         displayNumber: i,
-                        previewUrl: canvas.toDataURL('image/jpeg', 0.7),
-                        color: colorHex
+                        previewUrl: canvas.toDataURL('image/jpeg', 0.8),
+                        color: colorHex,
+                        rotation: 0, // 0, 90, 180, 270
+                        cropBox: null // { x, y, width, height } in percentages (0-100)
                     });
                 }
             }
-
+            if (!customFileName) setCustomFileName('Merged_Manifest');
             setUploadedFiles(newUploadedFiles);
             setStoryboard(newStoryboard);
         } catch (error) {
@@ -81,6 +86,7 @@ export default function MergePdf() {
         e.target.value = null; 
     };
 
+    // --- Action Methods ---
     const removeFile = (fileId) => {
         setUploadedFiles(prev => prev.filter(f => f.id !== fileId));
         setStoryboard(prev => prev.filter(p => p.fileId !== fileId));
@@ -90,19 +96,35 @@ export default function MergePdf() {
         setStoryboard(prev => prev.filter(p => p.id !== pageId));
     };
 
+    const rotatePage = (pageId) => {
+        setStoryboard(prev => prev.map(p => p.id === pageId ? { ...p, rotation: (p.rotation + 90) % 360 } : p));
+    };
+
+    const duplicatePage = (pageId) => {
+        const idx = storyboard.findIndex(p => p.id === pageId);
+        if (idx === -1) return;
+        const pageToCopy = storyboard[idx];
+        const newPage = { ...pageToCopy, id: `page_dup_${Date.now()}_${Math.random().toString(36).substr(2, 5)}` };
+        
+        const newStoryboard = [...storyboard];
+        newStoryboard.splice(idx + 1, 0, newPage);
+        setStoryboard(newStoryboard);
+    };
+
+    // --- Drag & Drop Methods ---
     const handleDragStart = (e, index) => {
         dragItem.current = index;
         e.dataTransfer.effectAllowed = 'move';
-        e.target.style.opacity = '0.4';
+        // Delay opacity change so drag ghost image looks normal
+        setTimeout(() => { if (e.target) e.target.style.opacity = '0.4'; }, 0);
     };
 
-    const handleDragEnter = (e, index) => {
-        dragOverItem.current = index;
-    };
+    const handleDragEnter = (e, index) => { dragOverItem.current = index; };
 
     const handleDragEnd = (e) => {
         e.target.style.opacity = '1';
         if (dragItem.current === undefined || dragOverItem.current === undefined) return;
+        if (dragItem.current === dragOverItem.current) return;
         
         const newStoryboard = [...storyboard];
         const draggedItemContent = newStoryboard[dragItem.current];
@@ -115,6 +137,66 @@ export default function MergePdf() {
         setStoryboard(newStoryboard);
     };
 
+    // --- Cropping Engine ---
+    const startCropping = (pageId) => { setCropTargetId(pageId); };
+    const cancelCrop = () => { setCropTargetId(null); setCropStart(null); setCropCurrent(null); };
+
+    const handleCropMouseDown = (e) => {
+        if (!cropContainerRef.current) return;
+        const rect = cropContainerRef.current.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        setCropStart({ x, y });
+        setCropCurrent({ x, y });
+    };
+
+    const handleCropMouseMove = (e) => {
+        if (!cropStart || !cropContainerRef.current) return;
+        const rect = cropContainerRef.current.getBoundingClientRect();
+        let x = ((e.clientX - rect.left) / rect.width) * 100;
+        let y = ((e.clientY - rect.top) / rect.height) * 100;
+        // Clamp to edges
+        x = Math.max(0, Math.min(100, x));
+        y = Math.max(0, Math.min(100, y));
+        setCropCurrent({ x, y });
+    };
+
+    const handleCropMouseUp = () => {
+        if (!cropStart || !cropCurrent) return;
+        // Don't save if click was a tiny micro-drag
+        if (Math.abs(cropStart.x - cropCurrent.x) < 2 || Math.abs(cropStart.y - cropCurrent.y) < 2) {
+            setCropStart(null);
+            setCropCurrent(null);
+            return; 
+        }
+        
+        const x = Math.min(cropStart.x, cropCurrent.x);
+        const y = Math.min(cropStart.y, cropCurrent.y);
+        const width = Math.abs(cropStart.x - cropCurrent.x);
+        const height = Math.abs(cropStart.y - cropCurrent.y);
+
+        setStoryboard(prev => prev.map(p => p.id === cropTargetId ? { ...p, cropBox: { x, y, width, height } } : p));
+        setCropTargetId(null);
+        setCropStart(null);
+        setCropCurrent(null);
+    };
+
+    const resetCrop = (e, pageId) => {
+        e.stopPropagation();
+        setStoryboard(prev => prev.map(p => p.id === pageId ? { ...p, cropBox: null } : p));
+    };
+
+    const getCropRect = () => {
+        if (!cropStart || !cropCurrent) return null;
+        return {
+            left: `${Math.min(cropStart.x, cropCurrent.x)}%`,
+            top: `${Math.min(cropStart.y, cropCurrent.y)}%`,
+            width: `${Math.abs(cropStart.x - cropCurrent.x)}%`,
+            height: `${Math.abs(cropStart.y - cropCurrent.y)}%`
+        };
+    };
+
+    // --- Final Build Engine ---
     const mergeDocuments = async () => {
         if (storyboard.length === 0) return alert('No pages to merge.');
         
@@ -123,13 +205,37 @@ export default function MergePdf() {
             const mergedPdf = await PDFDocument.create();
             const loadedDocs = {};
             
-            for (const file of uploadedFiles) {
-                loadedDocs[file.id] = await PDFDocument.load(file.bytes.slice(0));
+            // Load required original PDFs into memory
+            const uniqueFileIds = [...new Set(storyboard.map(p => p.fileId))];
+            for (const fId of uniqueFileIds) {
+                const fileObj = uploadedFiles.find(f => f.id === fId);
+                if (fileObj) {
+                    loadedDocs[fId] = await PDFDocument.load(fileObj.bytes.slice(0));
+                }
             }
 
             for (const page of storyboard) {
                 const sourcePdf = loadedDocs[page.fileId];
                 const [copiedPage] = await mergedPdf.copyPages(sourcePdf, [page.originalPageIndex]);
+                
+                // 1. Apply Rotation
+                if (page.rotation > 0) {
+                    const currentRotation = copiedPage.getRotation().angle;
+                    copiedPage.setRotation(degrees(currentRotation + page.rotation));
+                }
+
+                // 2. Apply Precision Cropping
+                if (page.cropBox) {
+                    const { width, height } = copiedPage.getSize();
+                    // Convert % coordinates from Top-Left HTML space to Bottom-Left PDF space
+                    const pdfX = (page.cropBox.x / 100) * width;
+                    const pdfW = (page.cropBox.width / 100) * width;
+                    const pdfH = (page.cropBox.height / 100) * height;
+                    const pdfY = height - ((page.cropBox.y / 100) * height) - pdfH;
+
+                    copiedPage.setCropBox(pdfX, pdfY, pdfW, pdfH);
+                }
+
                 mergedPdf.addPage(copiedPage);
             }
 
@@ -151,22 +257,26 @@ export default function MergePdf() {
         setIsProcessing(false);
     };
 
+    const cropTargetPage = storyboard.find(p => p.id === cropTargetId);
+    const cropOverlayRect = getCropRect();
+
     return (
         <div className={styles.pageWrapper}>
             <Head>
-    <title>Merge PDFs | Dispatch Pro</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/call-merge-rounded.svg?color=%23007aff" /></Head>
+                <title>Advanced Merge & Build | Dispatch Pro</title>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/call-merge-rounded.svg?color=%23007aff" />
+            </Head>
 
             <div className={styles.header}>
                 <Link href="/pdf" passHref legacyBehavior>
-                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back</a>
+                    <a className={styles.backBtn}><span className="material-icons-round">arrow_back</span> Back to Tools</a>
                 </Link>
-                <h2>Document Merger</h2>
+                <h2>Advanced Document Merger</h2>
             </div>
 
             <div className={styles.mainGrid}>
                 
+                {/* LEFT: FILE INGESTION */}
                 <div className={styles.panelLeft}>
                     <h3 className={styles.panelTitle}>1. Upload Files</h3>
                     
@@ -179,7 +289,7 @@ export default function MergePdf() {
                         ) : (
                             <>
                                 <span className="material-icons-round">note_add</span>
-                                <p>Click to add PDFs</p>
+                                <p>Drag & Drop PDFs here</p>
                                 <input type="file" accept="application/pdf" multiple onChange={handleFileUpload} />
                             </>
                         )}
@@ -192,7 +302,7 @@ export default function MergePdf() {
                                     <span className={styles.fileBadge} style={{ backgroundColor: file.color }}>{idx + 1}</span>
                                     <span className={styles.fileName}>{file.name}</span>
                                 </div>
-                                <button className={styles.iconBtnDanger} onClick={() => removeFile(file.id)}>
+                                <button className={styles.iconBtnDanger} onClick={() => removeFile(file.id)} title="Remove File">
                                     <span className="material-icons-round">delete</span>
                                 </button>
                             </div>
@@ -203,6 +313,7 @@ export default function MergePdf() {
                     </div>
                 </div>
 
+                {/* RIGHT: THE STORYBOARD */}
                 <div className={styles.panelRight}>
                     <div className={styles.rightHeader}>
                         <h3 className={styles.panelTitle} style={{ border: 'none', padding: 0 }}>
@@ -210,7 +321,7 @@ export default function MergePdf() {
                         </h3>
                         
                         <div className={styles.headerActions}>
-                            <span className={styles.pageCount}>{storyboard.length} Total Pages</span>
+                            <span className={styles.pageCount}>{storyboard.length} Pages</span>
                             
                             {storyboard.length > 0 && (
                                 <div className={styles.saveActions}>
@@ -219,14 +330,15 @@ export default function MergePdf() {
                                         className={styles.fileNameInput} 
                                         value={customFileName} 
                                         onChange={(e) => setCustomFileName(e.target.value)} 
-                                        placeholder="File Name"
+                                        placeholder="Merged_Manifest.pdf"
                                     />
                                     <button 
                                         className={styles.mergeBtn} 
                                         onClick={mergeDocuments} 
                                         disabled={isProcessing}
                                     >
-                                        {isProcessing ? 'Merging...' : 'Compile & Download'}
+                                        <span className="material-icons-round">build</span>
+                                        {isProcessing ? 'Merging...' : 'Compile Document'}
                                     </button>
                                 </div>
                             )}
@@ -236,38 +348,125 @@ export default function MergePdf() {
                     <div className={styles.storyboardWrapper}>
                         {storyboard.length === 0 ? (
                             <div className={styles.emptyStoryboard}>
-                                <span className="material-icons-round">grid_view</span>
+                                <span className="material-icons-round">dashboard_customize</span>
                                 <p>Upload PDFs to view and organize pages here.</p>
-                                <span>Drag and drop to reorder. Click 'X' to remove blank pages.</span>
+                                <span>Drag to reorder, duplicate, rotate, or crop individual pages.</span>
                             </div>
                         ) : (
                             <div className={styles.pageGrid}>
-                                {storyboard.map((page, index) => (
-                                    <div 
-                                        key={page.id} 
-                                        className={styles.pageCard}
-                                        draggable
-                                        onDragStart={(e) => handleDragStart(e, index)}
-                                        onDragEnter={(e) => handleDragEnter(e, index)}
-                                        onDragEnd={handleDragEnd}
-                                        onDragOver={(e) => e.preventDefault()}
-                                    >
-                                        <div className={styles.pageHeader} style={{ backgroundColor: page.color }}>
-                                            <span className={styles.pageLabel}>Pg {page.displayNumber}</span>
-                                            <button className={styles.pageDeleteBtn} onClick={() => removePage(page.id)}>
-                                                <span className="material-icons-round">close</span>
-                                            </button>
+                                {storyboard.map((page, index) => {
+                                    // Generate clip-path for visual crop preview
+                                    let clipStyle = {};
+                                    if (page.cropBox) {
+                                        const { x, y, width, height } = page.cropBox;
+                                        clipStyle = { clipPath: `inset(${y}% ${100 - (x + width)}% ${100 - (y + height)}% ${x}%)` };
+                                    }
+
+                                    return (
+                                        <div 
+                                            key={page.id} 
+                                            className={styles.pageCard}
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, index)}
+                                            onDragEnter={(e) => handleDragEnter(e, index)}
+                                            onDragEnd={handleDragEnd}
+                                            onDragOver={(e) => e.preventDefault()}
+                                        >
+                                            <div className={styles.pageHeader} style={{ backgroundColor: page.color }}>
+                                                <span className={styles.pageLabel}>Pg {page.displayNumber}</span>
+                                                <button className={styles.pageDeleteBtn} onClick={() => removePage(page.id)} title="Remove Page">
+                                                    <span className="material-icons-round">close</span>
+                                                </button>
+                                            </div>
+                                            
+                                            <div className={styles.thumbnailContainer}>
+                                                <img 
+                                                    src={page.previewUrl} 
+                                                    alt={`Page ${page.displayNumber}`} 
+                                                    className={styles.pageThumbnail} 
+                                                    style={{ transform: `rotate(${page.rotation}deg)`, ...clipStyle }}
+                                                    draggable={false} 
+                                                />
+                                                {page.cropBox && (
+                                                    <button className={styles.cropResetBadge} onClick={(e) => resetCrop(e, page.id)} title="Remove Crop">
+                                                        <span className="material-icons-round">crop_free</span> Cropped
+                                                    </button>
+                                                )}
+                                                <div className={styles.pageIndexBadge}>{index + 1}</div>
+                                                
+                                                {/* Hover Action Menu */}
+                                                <div className={styles.cardActionsHover}>
+                                                    <button onClick={() => rotatePage(page.id)} title="Rotate 90°"><span className="material-icons-round">rotate_right</span></button>
+                                                    <button onClick={() => duplicatePage(page.id)} title="Duplicate Page"><span className="material-icons-round">content_copy</span></button>
+                                                    <button onClick={() => startCropping(page.id)} title="Crop Page"><span className="material-icons-round">crop</span></button>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <img src={page.previewUrl} alt={`Page ${page.displayNumber}`} className={styles.pageThumbnail} draggable={false} />
-                                        <div className={styles.pageIndexBadge}>{index + 1}</div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
                 </div>
-                
             </div>
+
+            {/* FULL SCREEN CROP MODAL */}
+            {cropTargetPage && (
+                <div className={styles.cropModalOverlay}>
+                    <div className={styles.cropModalHeader}>
+                        <div style={{display: 'flex', flexDirection: 'column'}}>
+                            <h3>Crop Page {cropTargetPage.displayNumber}</h3>
+                            <span style={{fontSize: '0.85rem', color: '#94a3b8'}}>Click and drag to select the area you want to keep.</span>
+                        </div>
+                        <div style={{display: 'flex', gap: '12px'}}>
+                            <button className={`${styles.btn} ${styles.btnSecondary}`} onClick={cancelCrop}>Cancel</button>
+                        </div>
+                    </div>
+                    
+                    <div className={styles.cropModalBody}>
+                        <div 
+                            className={styles.cropWorkspace}
+                            ref={cropContainerRef}
+                            onMouseDown={handleCropMouseDown}
+                            onMouseMove={handleCropMouseMove}
+                            onMouseUp={handleCropMouseUp}
+                            onMouseLeave={handleCropMouseUp}
+                        >
+                            <img 
+                                src={cropTargetPage.previewUrl} 
+                                alt="Crop target" 
+                                className={styles.cropTargetImg}
+                                style={{ transform: `rotate(${cropTargetPage.rotation}deg)` }}
+                                draggable={false}
+                            />
+                            <div className={styles.cropDarkenOverlay} />
+                            
+                            {/* If an existing crop exists, show it before they start drawing a new one */}
+                            {!cropStart && cropTargetPage.cropBox && (
+                                <div 
+                                    className={styles.cropSelectionFixed} 
+                                    style={{
+                                        left: `${cropTargetPage.cropBox.x}%`, 
+                                        top: `${cropTargetPage.cropBox.y}%`,
+                                        width: `${cropTargetPage.cropBox.width}%`, 
+                                        height: `${cropTargetPage.cropBox.height}%`
+                                    }}
+                                />
+                            )}
+
+                            {/* Active Dragging Crop Box */}
+                            {cropOverlayRect && (
+                                <div className={styles.cropSelectionActive} style={cropOverlayRect}>
+                                    <div className={styles.cropHandle} style={{top: -5, left: -5, cursor: 'nwse-resize'}}/>
+                                    <div className={styles.cropHandle} style={{top: -5, right: -5, cursor: 'nesw-resize'}}/>
+                                    <div className={styles.cropHandle} style={{bottom: -5, left: -5, cursor: 'nesw-resize'}}/>
+                                    <div className={styles.cropHandle} style={{bottom: -5, right: -5, cursor: 'nwse-resize'}}/>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
