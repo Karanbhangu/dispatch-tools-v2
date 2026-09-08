@@ -29,7 +29,6 @@ export default function DriverConversion() {
           if (saved) {
               setHighwayTrucks(JSON.parse(saved));
           } else {
-              // Initial fallback just so it's not totally empty on first boot
               setHighwayTrucks(["1301", "1319", "1395", "1416", "1419", "1423"]);
           }
       } catch (e) {
@@ -66,10 +65,17 @@ export default function DriverConversion() {
 
     const firstLine = lines[0].trim();
     let firstNum = "";
-    const m = firstLine.match(/^(\d+)\s*\//);
 
-    if (m) firstNum = m[1];
-    else firstNum = firstLine.replace(/[^\d]/g, "").substr(0, 4);
+    // --- NEW ROBUST TRUCK EXTRACTION (Handles Swaps like 1433>1460) ---
+    if (firstLine.includes('/')) {
+        let partBeforeSlash = firstLine.split('/')[0];
+        let truckParts = partBeforeSlash.split('>');
+        // Always grab the last part in case of a swap, and strip out non-digits
+        firstNum = truckParts[truckParts.length - 1].replace(/[^\d]/g, "");
+    } else {
+        // Fallback for weird formatting
+        firstNum = firstLine.replace(/[^\d]/g, "").substr(0, 4);
+    }
 
     let cityLineIdx = lines.findIndex((line) => line.includes("@"));
     let cityLine, cityStateRaw, timeOut = "";
@@ -91,7 +97,6 @@ export default function DriverConversion() {
       cityStateRaw = cityLine || "";
     }
 
-    // Scrub commas into spaces to fix double-name city formatting (e.g. "M TOWNSHIP,NJ")
     let cleanCity = cityStateRaw.replace(/,/g, " ").replace(/\s+/g, " ").trim();
     
     let parts = cleanCity.split(" ");
@@ -117,12 +122,10 @@ export default function DriverConversion() {
     let emptyCol = "";
     let highwayStatus = "";
     
-    // DYNAMIC Highway Logic Check
     if (checkHighway && highwayTrucks.includes(firstNum)) {
         highwayStatus = "ON HIGHWAY";
     }
 
-    // Dynamic Row Construction
     let rawStrArr = [firstNum, cityState, tempType, emptyCol, timeOut];
     if (checkHighway) rawStrArr.push(highwayStatus);
     const rawStr = rawStrArr.join("\t");
@@ -130,7 +133,6 @@ export default function DriverConversion() {
     return { num: firstNum, city: cityState, temp: tempType, empty: emptyCol, time: timeOut, status: highwayStatus, rawStr };
   };
 
-  // ZERO-CLICK AUTO SCANNER
   const handlePasteOrInput = (e) => {
     const val = e.target.value;
     setInputData(val);
@@ -195,14 +197,12 @@ export default function DriverConversion() {
     setUiState("input");
   };
 
-  // Modal Handlers
   const openSettings = () => {
       setTruckInputText(highwayTrucks.join(", "));
       setIsSettingsOpen(true);
   };
 
   const saveTruckSettings = () => {
-      // Splits by commas, tabs, or newlines. Removes empty space and duplicates.
       const cleanedArray = Array.from(
           new Set(truckInputText.split(/[\n,\t\s]+/).map(t => t.trim()).filter(Boolean))
       );
@@ -211,13 +211,11 @@ export default function DriverConversion() {
       setIsSettingsOpen(false);
       toast.success(`Saved ${cleanedArray.length} highway trucks!`);
       
-      // If we are already displaying results and the user edits the list, auto-refresh the data
       if (uiState === 'results') {
           executeConversion(inputData);
       }
   };
 
-  // Framer Motion Variants
   const tableVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.03 } } };
   const rowVariants = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } } };
 
