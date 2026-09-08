@@ -1,77 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-/* --- DYNAMIC THEME VARIABLES --- */
-/* --- DYNAMIC THEME VARIABLES --- */
-:root {
-    --bg-page: #f8fafc;
-    --bg-card: #ffffff;
-    --bg-sidebar: #ffffff;
-    --bg-hover: #f1f5f9;
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --text-inverse: #ffffff;
-    --border-light: #e2e8f0;
-    
-    /* Chat Bubble Colors */
-    --their-bubble-bg: #ffffff;
-    --their-bubble-text: #0f172a;
-    --their-bubble-border: #f1f5f9;
-    --their-quote-bg: rgba(0, 0, 0, 0.05);
-    --their-quote-border: #1d4ed8;
-
-    --my-bubble-bg: #1d4ed8;
-    --my-bubble-text: #ffffff;
-    --my-quote-bg: rgba(0, 0, 0, 0.2);
-    --my-quote-border: rgba(255, 255, 255, 0.6);
-}
-
-/* This targets the global dark class added by your navbar toggle */
-:global(.dark), :global([data-theme="dark"]) {
-    --bg-page: #0f172a;
-    --bg-card: #1e293b;
-    --bg-sidebar: #1e293b;
-    --bg-hover: #334155;
-    --text-main: #f8fafc;
-    --text-muted: #94a3b8;
-    --text-inverse: #ffffff;
-    --border-light: #334155;
-    
-    /* Chat Bubble Colors */
-    --their-bubble-bg: #334155;
-    --their-bubble-text: #f8fafc;
-    --their-bubble-border: #475569;
-    --their-quote-bg: rgba(0, 0, 0, 0.25);
-    --their-quote-border: #60a5fa;
-
-    --my-bubble-bg: #3b82f6; 
-    --my-bubble-text: #ffffff;
-    --my-quote-bg: rgba(0, 0, 0, 0.25);
-    --my-quote-border: rgba(255, 255, 255, 0.6);
-}
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg-page: #0f172a;
-        --bg-card: #1e293b;
-        --bg-sidebar: #1e293b;
-        --bg-hover: #334155;
-        --text-main: #f8fafc;
-        --text-muted: #94a3b8;
-        --text-inverse: #ffffff;
-        --border-light: #334155;
-        
-        /* Chat Bubble Colors */
-        --their-bubble-bg: #334155;
-        --their-bubble-text: #f8fafc;
-        --their-bubble-border: #475569;
-        --their-quote-bg: rgba(0, 0, 0, 0.25);
-        --their-quote-border: #60a5fa;
-
-        --my-bubble-bg: #3b82f6; /* Slightly brighter for dark mode */
-        --my-bubble-text: #ffffff;
-        --my-quote-bg: rgba(0, 0, 0, 0.25);
-        --my-quote-border: rgba(255, 255, 255, 0.6);
-    }
-}
+/* 
+  NOTE: Removed the isolated :root and .dark variables. 
+  This file now inherits everything directly from your globals.css
+*/
 
 .pageWrapper { 
     display: flex; 
@@ -80,10 +12,10 @@
     min-height: 100vh; 
     padding: 100px 20px 20px; 
     box-sizing: border-box;
-    background-color: var(--bg-page);
+    background-color: var(--bg-main);
     font-family: 'Inter', sans-serif;
     color: var(--text-main);
-    transition: background-color 0.3s ease;
+    transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 .chatWindow { 
@@ -92,20 +24,20 @@
     max-width: 1300px; 
     height: 82vh; 
     min-height: 600px; 
-    background: var(--bg-card); 
+    background: var(--card-bg); 
     border-radius: 24px; 
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); 
-    border: 1px solid var(--border-light); 
+    box-shadow: var(--shadow-float); 
+    border: 1px solid var(--border-hard); 
     overflow: hidden; 
 }
 
 /* --- SIDEBAR --- */
 .sidebar {
     width: 340px;
-    border-right: 1px solid var(--border-light);
+    border-right: 1px solid var(--border-hard);
     display: flex;
     flex-direction: column;
-    background: var(--bg-sidebar);
+    background: var(--card-bg);
 }
 
 .sidebarHeader {
@@ -118,7 +50,7 @@
 .sidebarHeader h2 {
     margin: 0;
     font-size: 1.5rem;
-    color: #3b82f6; 
+    color: var(--primary); 
     font-weight: 700;
 }
 
@@ -152,7 +84,7 @@
 }
 
 .chatListItem:hover, .activeChat {
-    background: var(--bg-hover);
+    background: var(--input-bg);
 }
 
 .chatAvatar {
@@ -175,8 +107,8 @@
     right: 2px;
     width: 12px;
     height: 12px;
-    background: #10b981;
-    border: 2px solid var(--bg-card);
+    background: var(--success);
+    border: 2px solid var(--card-bg);
     border-radius: 50%;
 }
 
@@ -188,31 +120,31 @@
 
 .chatSnippetRow { display: flex; justify-content: space-between; align-items: center; }
 .chatSnippet { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.typingTextGreen { color: #10b981; font-weight: 500; }
+.typingTextGreen { color: var(--success); font-weight: 500; }
 
-.unreadBadge { background: #ef4444; color: #ffffff; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; min-width: 20px; text-align: center; box-shadow: 0 2px 5px rgba(239, 68, 68, 0.3); }
+.unreadBadge { background: var(--danger); color: #ffffff; font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; min-width: 20px; text-align: center; box-shadow: 0 2px 5px var(--danger-light); }
 .noUsers { text-align: center; font-size: 0.85rem; color: var(--text-muted); padding: 20px 0; }
 
 /* --- MAIN CHAT AREA --- */
-.mainChat { flex: 1; display: flex; flex-direction: column; background: var(--bg-card); }
+.mainChat { flex: 1; display: flex; flex-direction: column; background: var(--card-bg); }
 
-.chatTopBar { padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-light); }
+.chatTopBar { padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard); }
 .topBarLeft { display: flex; align-items: center; gap: 16px; }
 .topBarLeft h3 { margin: 0 0 4px 0; font-size: 1.25rem; color: var(--text-main); font-weight: 700; }
-.topBarStatus { margin: 0; font-size: 0.85rem; color: #10b981; font-weight: 500; }
+.topBarStatus { margin: 0; font-size: 0.85rem; color: var(--success); font-weight: 500; }
 
 .topBarRight { display: flex; align-items: center; gap: 16px; }
 .memberAvatars { display: flex; margin-right: 16px; }
-.miniAvatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--bg-card); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.7rem; font-weight: 700; margin-left: -8px; }
-.miniAvatarCount { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--bg-card); background: var(--bg-hover); color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; margin-left: -8px; }
+.miniAvatar { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--card-bg); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.7rem; font-weight: 700; margin-left: -8px; }
+.miniAvatarCount { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--card-bg); background: var(--input-bg); color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; margin-left: -8px; }
 
 .clearBtn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; transition: 0.2s; }
-.clearBtn:hover { background: #fee2e2; color: #ef4444; }
+.clearBtn:hover { background: var(--danger-light); color: var(--danger); }
 
 /* MESSAGES */
 .messagesArea { flex: 1; padding: 0 40px 20px; overflow-y: auto; display: flex; flex-direction: column; }
 .dateDivider { text-align: center; margin: 24px 0; position: relative; }
-.dateDivider span { background: var(--bg-card); padding: 6px 16px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border-light); }
+.dateDivider span { background: var(--card-bg); padding: 6px 16px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); border: 1px solid var(--border-hard); }
 
 .messageWrapper { display: flex; margin-bottom: 20px; gap: 12px; align-items: flex-end; }
 .myMessage { justify-content: flex-end; }
@@ -233,10 +165,11 @@
 
 .bubble { padding: 12px 16px; font-size: 0.95rem; line-height: 1.5; word-wrap: break-word; }
 
-.theirBubble { background: var(--their-bubble-bg); color: var(--their-bubble-text); border: 1px solid var(--their-bubble-border); border-radius: 16px 16px 16px 4px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
-.myBubble { background: var(--my-bubble-bg); color: var(--my-bubble-text); border-radius: 16px 16px 4px 16px; box-shadow: 0 4px 15px rgba(29, 78, 216, 0.2); }
+/* Adapting Bubbles to Globals */
+.theirBubble { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-hard); border-radius: 16px 16px 16px 4px; box-shadow: var(--shadow-sm); }
+.myBubble { background: var(--primary); color: #ffffff; border-radius: 16px 16px 4px 16px; box-shadow: 0 4px 15px var(--primary-light); }
 
-/* --- REVISED QUOTE BLOCK (REPLY FIX) --- */
+/* --- QUOTE BLOCK --- */
 .quoteBlock {
     padding: 8px 12px;
     border-radius: 4px 8px 8px 4px;
@@ -248,16 +181,14 @@
 .quoteAuthor { font-weight: 700; margin-bottom: 4px; font-size: 0.8rem; }
 .quoteBlock p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.9; }
 
-.myBubble .quoteBlock { background: var(--my-quote-bg); border-left: 4px solid var(--my-quote-border); }
-.theirBubble .quoteBlock { background: var(--their-quote-bg); border-left: 4px solid var(--their-quote-border); }
-
-/* --------------------------------------- */
+.myBubble .quoteBlock { background: rgba(0, 0, 0, 0.2); border-left: 4px solid rgba(255, 255, 255, 0.6); }
+.theirBubble .quoteBlock { background: var(--card-bg); border-left: 4px solid var(--primary); }
 
 .chatImage { max-width: 280px; border-radius: 8px; display: block; cursor: zoom-in; margin-top: 8px; }
 
 /* --- IMAGE ZOOM MODAL --- */
 .imageZoomOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100000; display: flex; justify-content: center; align-items: center; cursor: zoom-out; backdrop-filter: blur(4px); }
-.zoomedImg { max-width: 90vw; max-height: 90vh; border-radius: 12px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); object-fit: contain; cursor: default; }
+.zoomedImg { max-width: 90vw; max-height: 90vh; border-radius: 12px; box-shadow: var(--shadow-float); object-fit: contain; cursor: default; }
 .zoomCloseBtn { position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.2); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.2s; }
 
 /* --- REACTIONS & OPTIONS --- */
@@ -266,66 +197,66 @@
 .menuOpen { opacity: 1 !important; z-index: 100; } 
 
 .dotsBtn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
-.dotsBtn:hover { background: var(--bg-hover); color: var(--text-main); }
+.dotsBtn:hover { background: var(--input-bg); color: var(--text-main); }
 .dotsBtn .material-icons-round { font-size: 18px; }
 
-.dropdownMenu { position: absolute; top: calc(100% + 4px); background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); padding: 6px; z-index: 101; width: 160px; display: flex; flex-direction: column; animation: popIn 0.2s; }
+.dropdownMenu { position: absolute; top: calc(100% + 4px); background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 12px; box-shadow: var(--shadow-md); padding: 6px; z-index: 101; width: 160px; display: flex; flex-direction: column; animation: popIn 0.2s; }
 .dropdownLeft { right: 0; }
 .dropdownRight { left: 0; right: auto; }
 
 .dropdownMenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: transparent; border: none; border-radius: 8px; text-align: left; font-size: 0.85rem; font-weight: 500; color: var(--text-main); cursor: pointer; transition: 0.15s; }
-.dropdownMenu button:hover { background: var(--bg-hover); }
+.dropdownMenu button:hover { background: var(--input-bg); }
 .dropdownMenu button .material-icons-round { font-size: 16px; color: var(--text-muted); }
-.dropdownDivider { height: 1px; background: var(--border-light); margin: 4px 0; }
-.deleteAction:hover { background: #fee2e2 !important; color: #ef4444 !important; }
+.dropdownDivider { height: 1px; background: var(--border-hard); margin: 4px 0; }
+.deleteAction:hover { background: var(--danger-light) !important; color: var(--danger) !important; }
 
 /* REACTION BARS */
-.reactionBar { position: absolute; top: -28px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 999px; padding: 2px 8px; display: flex; gap: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); opacity: 0; transform: translateY(10px) scale(0.9); pointer-events: none; transition: 0.2s; z-index: 20; }
+.reactionBar { position: absolute; top: -28px; background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 999px; padding: 2px 8px; display: flex; gap: 4px; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(10px) scale(0.9); pointer-events: none; transition: 0.2s; z-index: 20; }
 .reactionBarRight { right: 0; }
 .reactionBarLeft { left: 0; }
 .messageWrapper:hover .reactionBar { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 .reactionBtn { background: transparent; border: none; cursor: pointer; border-radius: 50%; padding: 4px; display: flex; align-items: center; justify-content: center; transition: 0.15s; }
-.reactionBtn:hover { background: var(--bg-hover); transform: scale(1.2); }
-.reactionBtnActive { background: rgba(59, 130, 246, 0.15); }
+.reactionBtn:hover { background: var(--input-bg); transform: scale(1.2); }
+.reactionBtnActive { background: var(--primary-light); }
 .animatedEmojiSmall { width: 24px; height: 24px; object-fit: contain; }
 .animatedEmojiBadge { width: 18px; height: 18px; object-fit: contain; }
 
 .activeReactions { display: flex; gap: 6px; margin-top: -8px; margin-bottom: 4px; z-index: 2; position: relative; flex-wrap: wrap; }
 .reactionsEnd { justify-content: flex-end; padding-right: 8px; }
 .reactionsStart { justify-content: flex-start; padding-left: 8px; }
-.reactionBadge { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 2px 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 4px; cursor: pointer; transition: 0.2s; }
-.reactionBadge:hover { background: var(--bg-hover); transform: translateY(-1px); }
+.reactionBadge { background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 12px; padding: 2px 6px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 4px; cursor: pointer; transition: 0.2s; }
+.reactionBadge:hover { background: var(--input-bg); transform: translateY(-1px); }
 .reactionCount { font-size: 0.75rem; font-weight: 800; color: var(--text-main); font-family: "Inter", sans-serif; }
 
 /* --- INPUT AREA --- */
-.inputAreaWrapper { padding: 10px 40px 30px; background: var(--bg-card); position: relative; }
-.inputForm { display: flex; align-items: center; background: var(--bg-hover); border-radius: 999px; padding: 8px 16px; position: relative; border: 1px solid var(--border-light); transition: border-color 0.2s;}
-.inputForm:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+.inputAreaWrapper { padding: 10px 40px 30px; background: var(--card-bg); position: relative; }
+.inputForm { display: flex; align-items: center; background: var(--input-bg); border-radius: 999px; padding: 8px 16px; position: relative; border: 1.5px solid var(--border-hard); transition: border-color 0.2s;}
+.inputForm:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
 
 .iconBtnText, .iconBtnTextActive { background: transparent; border: none; padding: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
 .iconBtnText { color: var(--text-muted); }
 .iconBtnText:hover { color: var(--text-main); }
-.iconBtnTextActive { color: #3b82f6; }
+.iconBtnTextActive { color: var(--primary); }
 .iconBtnTextActive:disabled { color: var(--text-muted); cursor: not-allowed; }
 
 .textInput { flex: 1; background: transparent; border: none; padding: 12px 16px; font-size: 0.95rem; color: var(--text-main); outline: none; font-family: inherit; }
 .textInput::placeholder { color: var(--text-muted); }
 .inputRightActions { display: flex; align-items: center; gap: 4px; }
 .emojiWrapper { position: relative; }
-.emojiPickerContainer { position: absolute; bottom: 50px; right: 0; z-index: 100; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-radius: 12px; overflow: hidden; }
+.emojiPickerContainer { position: absolute; bottom: 50px; right: 0; z-index: 100; box-shadow: var(--shadow-lg); border-radius: 12px; overflow: hidden; }
 
 /* --- DRAFT & PREVIEWS --- */
 .draftZone { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.replyingToBar { display: flex; justify-content: space-between; align-items: center; background: var(--bg-hover); padding: 10px 16px; border-radius: 12px; border-left: 4px solid #3b82f6; font-size: 0.85rem; color: var(--text-main); }
+.replyingToBar { display: flex; justify-content: space-between; align-items: center; background: var(--input-bg); padding: 10px 16px; border-radius: 12px; border-left: 4px solid var(--primary); font-size: 0.85rem; color: var(--text-main); border-top: 1px solid var(--border-hard); border-right: 1px solid var(--border-hard); border-bottom: 1px solid var(--border-hard); }
 .replyingToBar button { background: transparent; border: none; cursor: pointer; color: var(--text-muted); }
 
 /* --- SAVE TO NOTES MODAL --- */
 .modalOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
-.noteModal { border-radius: 16px; padding: 24px; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); color: #0f172a; display: flex; flex-direction: column; gap: 20px; }
+.noteModal { border-radius: 16px; padding: 24px; width: 100%; max-width: 400px; box-shadow: var(--shadow-float); color: #0f172a; display: flex; flex-direction: column; gap: 20px; }
 .modalHeader { display: flex; justify-content: space-between; align-items: center; }
 .modalHeader h3 { margin: 0; font-size: 1.2rem; font-weight: 700; color: #0f172a;}
 .colorPickerContainer { display: flex; gap: 8px; }
-.colorSwatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+.colorSwatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: 0.2s; box-shadow: var(--shadow-sm); }
 .colorSwatch:hover { transform: scale(1.1); }
 .activeSwatch { border-color: rgba(0,0,0,0.5); transform: scale(1.15); }
 .notePreviewBlock { background: rgba(255,255,255,0.4); padding: 16px; border-radius: 8px; font-size: 0.95rem; font-weight: 500; font-style: italic; max-height: 150px; overflow-y: auto; border-left: 4px solid rgba(0,0,0,0.2); }
@@ -333,6 +264,6 @@
 .btnCancel { background: rgba(255,255,255,0.5); border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; color: #0f172a; transition: 0.2s; }
 .btnCancel:hover { background: rgba(255,255,255,0.8); }
 .btnSave { background: #0f172a; color: white; border: none; padding: 8px 20px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s; }
-.btnSave:hover { background: #1e293b; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+.btnSave:hover { background: #1e293b; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 
 @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
