@@ -267,3 +267,44 @@
 .btnSave:hover { background: #1e293b; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 
 @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+/* --- FRAMER MOTION WRAPPER (Smooth Swapping) --- */
+.chatScrollContent {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%; /* Pushes the messagesEndRef to the actual bottom */
+}
+
+/* --- PREMIUM EMPTY STATE --- */
+.emptyStateWrapper {
+    margin: auto; /* Centers perfectly when combined with flex-direction: column on the parent */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    opacity: 0.4; /* Faint watermark effect */
+    user-select: none;
+    padding: 40px;
+}
+
+.emptyStateIcon {
+    font-size: 56px !important;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0.8;
+}
+
+.emptyStateText {
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+
+.emptyStateText strong {
+    color: var(--text-main);
+    font-weight: 700;
+}
