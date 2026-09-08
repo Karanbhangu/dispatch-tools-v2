@@ -4,6 +4,7 @@ import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
 import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner'; // Added for note saving notifications
 import styles from '../styles/Chat.module.css';
 
 const ANIMATED_EMOJIS = [
@@ -16,6 +17,9 @@ const ANIMATED_EMOJIS = [
     { name: 'rocket', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.webp' },
     { name: 'mind_blown', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.webp' }
 ];
+
+// Premium Pastel Palette for Notes
+const NOTE_COLORS = ["#FDE047", "#FCA5A5", "#A7F3D0", "#C4B5FD", "#93C5FD"];
 
 const getInitials = (name) => {
     if (!name) return "U";
@@ -39,7 +43,7 @@ const getGradient = (name) => {
 export default function Chat() {
     const { 
         messages, setUnreadCount, username, clearHistory, deleteMessage, 
-        saveToNotes, onlineUsers, typingUsers, sendTypingEvent,
+        onlineUsers, typingUsers, sendTypingEvent,
         globalReactions, sendReaction 
     } = useContext(ChatContext);
     
@@ -56,6 +60,10 @@ export default function Chat() {
     
     const [mentionQuery, setMentionQuery] = useState(null);
     const [unreadMap, setUnreadMap] = useState({}); 
+
+    // Save to Notes State
+    const [noteToSave, setNoteToSave] = useState(null);
+    const [noteColor, setNoteColor] = useState(NOTE_COLORS[0]);
 
     const messagesEndRef = useRef(null);
     const emojiPickerRef = useRef(null);
@@ -143,8 +151,30 @@ export default function Chat() {
     const handleAction = (action, msg) => {
         setActiveMenuId(null);
         if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); inputRef.current?.focus(); }
-        if (action === 'note' && msg.text) saveToNotes(msg.text);
+        // Intercept Note logic to open our color picker modal
+        if (action === 'note' && msg.text) {
+            setNoteToSave(msg.text);
+            setNoteColor(NOTE_COLORS[0]);
+        }
         if (action === 'delete') deleteMessage(msg.id);
+    };
+
+    const confirmSaveNote = () => {
+        if (!noteToSave) return;
+        try {
+            let rawNotes = JSON.parse(localStorage.getItem("m_notes") || "[]");
+            rawNotes.unshift({
+                text: noteToSave,
+                collapsed: true,
+                id: crypto.randomUUID(),
+                color: noteColor
+            });
+            localStorage.setItem("m_notes", JSON.stringify(rawNotes));
+            if(toast) toast.success("Saved to Notes");
+        } catch (error) {
+            console.error("Failed to save note:", error);
+        }
+        setNoteToSave(null);
     };
 
     const handleFileSelect = (e) => {
@@ -258,6 +288,45 @@ export default function Chat() {
                 <title>Messages | Dispatch Pro</title>
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
             </Head>
+
+            {/* --- SAVE TO NOTES MODAL --- */}
+            <AnimatePresence>
+                {noteToSave && (
+                    <div className={styles.modalOverlay} onClick={() => setNoteToSave(null)}>
+                        <motion.div 
+                            className={styles.noteModal}
+                            style={{ backgroundColor: noteColor }}
+                            onClick={e => e.stopPropagation()}
+                            initial={{ opacity: 0, y: 15 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 15 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h3>Save to Notes</h3>
+                                <div className={styles.colorPickerContainer}>
+                                    {NOTE_COLORS.map(c => (
+                                        <button 
+                                            key={c}
+                                            className={`${styles.colorSwatch} ${noteColor === c ? styles.activeSwatch : ''}`}
+                                            style={{ backgroundColor: c }}
+                                            onClick={() => setNoteColor(c)}
+                                            type="button"
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                            <div className={styles.notePreviewBlock}>
+                                "{noteToSave}"
+                            </div>
+                            <div className={styles.modalActions}>
+                                <button className={styles.btnCancel} onClick={() => setNoteToSave(null)}>Cancel</button>
+                                <button className={styles.btnSave} onClick={confirmSaveNote}>Save Note</button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
             <AnimatePresence>
                 {zoomedImage && (
@@ -467,7 +536,7 @@ export default function Chat() {
 
                         {currentlyTyping.length > 0 && (
                             <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
-                                <div className={styles.msgAvatar} style={{ background: '#cbd5e1' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
+                                <div className={styles.msgAvatar} style={{ background: 'var(--text-muted)' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
                                 <div className={styles.messageContent}>
                                     <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
                                         <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
@@ -537,7 +606,7 @@ export default function Chat() {
                                     </button>
                                     {showEmojiPicker && (
                                         <div className={styles.emojiPickerContainer}>
-                                            <EmojiPicker onEmojiClick={(e) => { setInputText(p => p + e.emoji); inputRef.current?.focus(); }} theme="light" />
+                                            <EmojiPicker onEmojiClick={(e) => { setInputText(p => p + e.emoji); inputRef.current?.focus(); }} theme="auto" />
                                         </div>
                                     )}
                                 </div>
