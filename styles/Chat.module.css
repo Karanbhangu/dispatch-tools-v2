@@ -1,598 +1,624 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-.pageWrapper { 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    min-height: 100vh; 
-    padding: 100px 20px 20px; 
-    box-sizing: border-box;
-    background-color: #f8fafc;
-    font-family: 'Inter', sans-serif;
+// pages/chat.js
+import React, { useState, useEffect, useContext, useRef } from 'react';
+import Head from 'next/head';
+import { ChatContext } from '../components/ChatContext';
+import EmojiPicker from 'emoji-picker-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'sonner'; // Added for note saving notifications
+import styles from '../styles/Chat.module.css';
+
+const ANIMATED_EMOJIS = [
+    { name: 'thumbs_up', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp' },
+    { name: 'heart', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp' },
+    { name: 'laughing', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f602/512.webp' },
+    { name: 'fire', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp' },
+    { name: 'party', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp' },
+    { name: 'hundred', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f4af/512.webp' },
+    { name: 'rocket', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.webp' },
+    { name: 'mind_blown', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.webp' }
+];
+
+// Premium Pastel Palette for Notes
+const NOTE_COLORS = ["#FDE047", "#FCA5A5", "#A7F3D0", "#C4B5FD", "#93C5FD"];
+
+const getInitials = (name) => {
+    if (!name) return "U";
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.substring(0, 2).toUpperCase();
+};
+
+const getGradient = (name) => {
+    const colors = [
+        'linear-gradient(135deg, #f97316 0%, #fb923c 100%)', 
+        'linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)', 
+        'linear-gradient(135deg, #10b981 0%, #34d399 100%)', 
+        'linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%)', 
+    ];
+    let hash = 0;
+    for (let i = 0; i < (name || "").length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return colors[Math.abs(hash) % colors.length];
+};
+
+export default function Chat() {
+    const { 
+        messages, setUnreadCount, username, clearHistory, deleteMessage, 
+        onlineUsers, typingUsers, sendTypingEvent,
+        globalReactions, sendReaction 
+    } = useContext(ChatContext);
+    
+    const [activeChat, setActiveChat] = useState('Team');
+    const [inputText, setInputText] = useState("");
+    const [isSending, setIsSending] = useState(false);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    
+    const [activeMenuId, setActiveMenuId] = useState(null);
+    const [replyingTo, setReplyingTo] = useState(null);
+    const [selectedImage, setSelectedImage] = useState(null);
+    const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
+    const [zoomedImage, setZoomedImage] = useState(null);
+    
+    const [mentionQuery, setMentionQuery] = useState(null);
+    const [unreadMap, setUnreadMap] = useState({}); 
+
+    // Save to Notes State
+    const [noteToSave, setNoteToSave] = useState(null);
+    const [noteColor, setNoteColor] = useState(NOTE_COLORS[0]);
+
+    const messagesEndRef = useRef(null);
+    const emojiPickerRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const typingTimeoutRef = useRef(null);
+    const inputRef = useRef(null);
+    const activeChatRef = useRef(activeChat);
+
+    useEffect(() => {
+        activeChatRef.current = activeChat;
+        setUnreadMap(prev => ({ ...prev, [activeChat]: 0 }));
+        inputRef.current?.focus();
+    }, [activeChat]);
+
+    useEffect(() => {
+        if (messages.length === 0) return;
+        const lastMsg = messages[messages.length - 1];
+        if (lastMsg.username === username) return; 
+
+        const chatOrigin = lastMsg.recipient ? lastMsg.username : 'Team';
+
+        if (activeChatRef.current !== chatOrigin) {
+            setUnreadMap(prev => ({
+                ...prev,
+                [chatOrigin]: (prev[chatOrigin] || 0) + 1
+            }));
+        }
+    }, [messages, username]);
+
+    useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers, globalReactions]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target)) setShowEmojiPicker(false);
+            if (!e.target.closest(`.${styles.msgOptions}`)) setActiveMenuId(null);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleInputChange = (e) => {
+        const val = e.target.value;
+        setInputText(val);
+        
+        sendTypingEvent(true, activeChat === 'Team' ? null : activeChat);
+
+        const cursorPosition = e.target.selectionStart;
+        const textBeforeCursor = val.slice(0, cursorPosition);
+        const lastWord = textBeforeCursor.split(/\s+/).pop();
+
+        if (lastWord.startsWith('@')) setMentionQuery(lastWord.slice(1).toLowerCase());
+        else setMentionQuery(null);
+
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => { 
+            sendTypingEvent(false, activeChat === 'Team' ? null : activeChat); 
+        }, 2000);
+    };
+
+    const handlePaste = (e) => {
+        const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") === 0) {
+                const file = items[i].getAsFile();
+                if (file) {
+                    setSelectedImage(file);
+                    setImagePreviewUrl(URL.createObjectURL(file));
+                    e.preventDefault();
+                    break;
+                }
+            }
+        }
+    };
+
+    const handleMentionSelect = (targetUser) => {
+        const words = inputText.split(" ");
+        words.pop();
+        setInputText([...words, `@${targetUser} `].join(" "));
+        setMentionQuery(null);
+        setTimeout(() => inputRef.current?.focus(), 10);
+    };
+
+    const handleAction = (action, msg) => {
+        setActiveMenuId(null);
+        if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); inputRef.current?.focus(); }
+        // Intercept Note logic to open our color picker modal
+        if (action === 'note' && msg.text) {
+            setNoteToSave(msg.text);
+            setNoteColor(NOTE_COLORS[0]);
+        }
+        if (action === 'delete') deleteMessage(msg.id);
+    };
+
+    const confirmSaveNote = () => {
+        if (!noteToSave) return;
+        try {
+            let rawNotes = JSON.parse(localStorage.getItem("m_notes") || "[]");
+            rawNotes.unshift({
+                text: noteToSave,
+                collapsed: true,
+                id: crypto.randomUUID(),
+                color: noteColor
+            });
+            localStorage.setItem("m_notes", JSON.stringify(rawNotes));
+            if(toast) toast.success("Saved to Notes");
+        } catch (error) {
+            console.error("Failed to save note:", error);
+        }
+        setNoteToSave(null);
+    };
+
+    const handleFileSelect = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        setSelectedImage(file);
+        setImagePreviewUrl(URL.createObjectURL(file));
+        setShowEmojiPicker(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+    };
+
+    const clearAttachment = () => {
+        setSelectedImage(null);
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        setImagePreviewUrl(null);
+    };
+
+    const sendMessage = async (e) => {
+        e.preventDefault();
+        if ((!inputText.trim() && !selectedImage) || isSending) return;
+
+        setIsSending(true);
+        sendTypingEvent(false, activeChat === 'Team' ? null : activeChat); 
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+        const textToSend = inputText;
+        const imageToSend = selectedImage;
+        const replyData = replyingTo;
+        const targetRecipient = activeChat === 'Team' ? null : activeChat;
+        
+        setInputText(""); 
+        clearAttachment();
+        setReplyingTo(null);
+        setShowEmojiPicker(false);
+
+        let uploadedUrl = null;
+        if (imageToSend) {
+            const formData = new FormData();
+            formData.append("image", imageToSend);
+            try {
+                const imgbbRes = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_KEY}&expiration=3600`, { method: "POST", body: formData });
+                const imgData = await imgbbRes.json();
+                if (imgData.success) uploadedUrl = imgData.data.url;
+            } catch (error) { console.error("ImgBB Upload Failed"); }
+        }
+
+        try {
+            await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    action: 'message', 
+                    username, 
+                    text: textToSend, 
+                    imageUrl: uploadedUrl, 
+                    replyTo: replyData,
+                    recipient: targetRecipient 
+                })
+            });
+        } catch (error) {}
+        
+        setIsSending(false);
+        setTimeout(() => inputRef.current?.focus(), 20);
+    };
+
+    const displayMessages = messages.filter(msg => {
+        if (activeChat === 'Team') return !msg.recipient; 
+        return msg.recipient === activeChat || (msg.username === activeChat && msg.recipient === username);
+    });
+
+    const otherUsers = Array.from(new Set(onlineUsers.map(u => typeof u === 'string' ? u : (u.username || u.name))))
+                             .filter(u => u && u !== username);
+
+    const renderMessageText = (text) => {
+        const regex = /(@\w[\w\s]*)/gi;
+        return text.split(regex).map((part, i) => {
+            if (part.toLowerCase() === '@urgent') return <strong key={i} className={styles.urgentText}>{part}</strong>;
+            if (part.startsWith('@')) return <span key={i} className={styles.mentionText}>{part}</span>;
+            return part;
+        });
+    };
+
+    const isTypingInChat = (chatName) => {
+        const typists = Object.entries(typingUsers).filter(([u, rec]) => chatName === 'Team' ? rec === null : rec === username && u === chatName);
+        return typists.length > 0;
+    };
+
+    const currentlyTyping = Object.entries(typingUsers)
+        .filter(([u, rec]) => activeChat === 'Team' ? rec === null : rec === username && u === activeChat)
+        .map(([u]) => u);
+
+    const renderOptions = (msg, isMe) => (
+        <div className={`${styles.msgOptions} ${activeMenuId === msg.id ? styles.menuOpen : ''}`}>
+            <button className={styles.dotsBtn} onClick={() => setActiveMenuId(activeMenuId === msg.id ? null : msg.id)}>
+                <span className="material-icons-round">more_vert</span>
+            </button>
+            {activeMenuId === msg.id && (
+                <div className={`${styles.dropdownMenu} ${isMe ? styles.dropdownLeft : styles.dropdownRight}`}>
+                    <button onClick={() => handleAction('reply', msg)}><span className="material-icons-round">reply</span> Reply</button>
+                    {msg.text && <button onClick={() => handleAction('note', msg)}><span className="material-icons-round">note_add</span> Save to Notes</button>}
+                    <div className={styles.dropdownDivider}></div>
+                    <button className={styles.deleteAction} onClick={() => handleAction('delete', msg)}><span className="material-icons-round">delete</span> Delete</button>
+                </div>
+            )}
+        </div>
+    );
+
+    return (
+        <div className={styles.pageWrapper}>
+            <Head>
+                <title>Messages | Dispatch Pro</title>
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
+            </Head>
+
+            {/* --- SAVE TO NOTES MODAL --- */}
+            <AnimatePresence>
+                {noteToSave && (
+                    <div className={styles.modalOverlay} onClick={() => setNoteToSave(null)}>
+                        <motion.div 
+                            className={styles.noteModal}
+                            style={{ backgroundColor: noteColor }}
+                            onClick={e => e.stopPropagation()}
+                            initial={{ opacity: 0, y: 15 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 15 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className={styles.modalHeader}>
+                                <h3>Save to Notes</h3>
+                                <div className={styles.colorPickerContainer}>
+                                    {NOTE_COLORS.map(c => (
+                                        <button 
+                                            key={c}
+                                            className={`${styles.colorSwatch} ${noteColor === c ? styles.activeSwatch : ''}`}
+                                            style={{ backgroundColor: c }}
+                                            onClick={() => setNoteColor(c)}
+                                            type="button"
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                            <div className={styles.notePreviewBlock}>
+                                "{noteToSave}"
+                            </div>
+                            <div className={styles.modalActions}>
+                                <button className={styles.btnCancel} onClick={() => setNoteToSave(null)}>Cancel</button>
+                                <button className={styles.btnSave} onClick={confirmSaveNote}>Save Note</button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {zoomedImage && (
+                    <motion.div 
+                        className={styles.imageZoomOverlay} 
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
+                        onClick={() => setZoomedImage(null)}
+                    >
+                        <button className={styles.zoomCloseBtn} onClick={() => setZoomedImage(null)}>
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        <motion.img 
+                            src={zoomedImage} alt="Zoomed" className={styles.zoomedImg} 
+                            initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} 
+                            onClick={(e) => e.stopPropagation()} 
+                        />
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            
+            <div className={styles.chatWindow}>
+                <div className={styles.sidebar}>
+                    <div className={styles.sidebarHeader}>
+                        <h2>Messages</h2>
+                    </div>
+
+                    <div className={styles.chatList}>
+                        <div className={styles.sectionLabel}>Pinned Message</div>
+                        
+                        <div 
+                            className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`}
+                            onClick={() => setActiveChat('Team')}
+                        >
+                            <div className={styles.chatAvatar} style={{ background: getGradient('Team') }}>T</div>
+                            <div className={styles.chatInfo}>
+                                <div className={styles.chatNameRow}>
+                                    <h4>Team Chat</h4>
+                                    <span className={styles.chatTime}>Just now</span>
+                                </div>
+                                <div className={styles.chatSnippetRow}>
+                                    <div className={styles.chatSnippet}>
+                                        {isTypingInChat('Team') ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
+                                    </div>
+                                    {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className={styles.sectionLabel} style={{ marginTop: '20px' }}>All Message</div>
+                        
+                        {otherUsers.map(user => (
+                            <div 
+                                key={user}
+                                className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`}
+                                onClick={() => setActiveChat(user)}
+                            >
+                                <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>
+                                    {getInitials(user)}
+                                    <div className={styles.onlineIndicator}></div>
+                                </div>
+                                <div className={styles.chatInfo}>
+                                    <div className={styles.chatNameRow}>
+                                        <h4>{user}</h4>
+                                        <span className={styles.chatTime}>Online</span>
+                                    </div>
+                                    <div className={styles.chatSnippetRow}>
+                                        <div className={styles.chatSnippet}>
+                                            {isTypingInChat(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
+                                        </div>
+                                        {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                        
+                        {otherUsers.length === 0 && (
+                            <div className={styles.noUsers}>No other users online</div>
+                        )}
+                    </div>
+                </div>
+
+                <div className={styles.mainChat}>
+                    <div className={styles.chatTopBar}>
+                        <div className={styles.topBarLeft}>
+                            <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>
+                                {activeChat === 'Team' ? 'T' : getInitials(activeChat)}
+                            </div>
+                            <div>
+                                <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
+                                <p className={styles.topBarStatus}>
+                                    {currentlyTyping.length > 0 && activeChat === 'Team' 
+                                        ? `${currentlyTyping.join(', ')} typing...` 
+                                        : currentlyTyping.length > 0 
+                                            ? "Typing..." 
+                                            : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}
+                                </p>
+                            </div>
+                        </div>
+                        <div className={styles.topBarRight}>
+                            {activeChat === 'Team' && (
+                                <div className={styles.memberAvatars}>
+                                    {otherUsers.slice(0, 3).map((u, i) => (
+                                        <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>
+                                    ))}
+                                    {otherUsers.length > 3 && <div className={styles.miniAvatarCount}>+{otherUsers.length - 3}</div>}
+                                </div>
+                            )}
+                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History">
+                                <span className="material-icons-round">delete_sweep</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className={styles.messagesArea}>
+                        <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
+
+                        {displayMessages.length === 0 ? (
+                            <div className={styles.emptyState}>Start a secure conversation with {activeChat}</div>
+                        ) : (
+                            displayMessages.map((msg, index) => {
+                                const isMe = msg.username === username;
+                                const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
+                                const msgReactionsMap = globalReactions[msg.id] || {};
+                                const finalReactions = Object.values(msgReactionsMap);
+
+                                return (
+                                    <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
+                                        {isMe && renderOptions(msg, isMe)}
+
+                                        {!isMe && !isConsecutive && (
+                                            <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>
+                                                {getInitials(msg.username)}
+                                            </div>
+                                        )}
+                                        {!isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
+
+                                        <div className={styles.messageContent}>
+                                            {!isMe && !isConsecutive && (
+                                                <span className={styles.senderName}>{msg.username} <span className={styles.msgTime}>{msg.timestamp}</span></span>
+                                            )}
+                                            {isMe && !isConsecutive && (
+                                                <span className={styles.senderNameMe}><span className={styles.msgTime}>{msg.timestamp}</span> You</span>
+                                            )}
+
+                                            <div className={styles.bubbleWrapper}>
+                                                <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
+                                                    {ANIMATED_EMOJIS.map(item => {
+                                                        const hasReacted = msgReactionsMap[item.name]?.users.includes(username);
+                                                        return (
+                                                            <motion.button 
+                                                                key={item.name} className={`${styles.reactionBtn} ${hasReacted ? styles.reactionBtnActive : ''}`}
+                                                                whileHover={{ scale: 1.3 }}
+                                                                onClick={() => sendReaction(msg.id, item, username, hasReacted)}
+                                                                type="button"
+                                                            >
+                                                                <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
+                                                            </motion.button>
+                                                        )
+                                                    })}
+                                                </div>
+
+                                                <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
+                                                    {msg.replyTo && (
+                                                        <div className={styles.quoteBlock}>
+                                                            <span className={styles.quoteAuthor}>{msg.replyTo.username}</span>
+                                                            <p>{msg.replyTo.text}</p>
+                                                        </div>
+                                                    )}
+                                                    {msg.imageUrl && (
+                                                        <img 
+                                                            src={msg.imageUrl} 
+                                                            alt="Attachment" 
+                                                            className={styles.chatImage} 
+                                                            onClick={() => setZoomedImage(msg.imageUrl)} 
+                                                        />
+                                                    )}
+                                                    {msg.text && <span>{renderMessageText(msg.text)}</span>}
+                                                </div>
+
+                                                {finalReactions.length > 0 && (
+                                                    <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
+                                                        {finalReactions.map((r, i) => {
+                                                            const iHaveReacted = r.users.includes(username);
+                                                            const tooltipText = r.users.join(', ');
+                                                            return (
+                                                                <button 
+                                                                    key={i} type="button" 
+                                                                    className={`${styles.reactionBadge} ${styles.tooltip} ${iHaveReacted ? styles.reactionBadgeActive : ''}`} 
+                                                                    data-tooltip={tooltipText}
+                                                                    onClick={() => sendReaction(msg.id, r.emoji, username, iHaveReacted)}
+                                                                >
+                                                                    <img src={r.emoji.url} alt={r.emoji.name} className={styles.animatedEmojiBadge} />
+                                                                    {r.users.length > 1 && <span className={styles.reactionCount}>{r.users.length}</span>}
+                                                                </button>
+                                                            )
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                        
+                                        {!isMe && renderOptions(msg, isMe)}
+                                    </div>
+                                );
+                            })
+                        )}
+
+                        {currentlyTyping.length > 0 && (
+                            <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
+                                <div className={styles.msgAvatar} style={{ background: 'var(--text-muted)' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
+                                <div className={styles.messageContent}>
+                                    <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
+                                        <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        <div ref={messagesEndRef} />
+                    </div>
+
+                    <div className={styles.inputAreaWrapper}>
+                        <AnimatePresence>
+                            {mentionQuery !== null && (
+                                <motion.div 
+                                    className={styles.mentionPopup}
+                                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
+                                >
+                                    {onlineUsers
+                                        .map(u => (typeof u === 'string' ? u : (u.username || u.name)))
+                                        .filter(Boolean)
+                                        .filter(u => u.toLowerCase().includes(mentionQuery))
+                                        .map((user, i) => (
+                                            <button key={i} type="button" className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
+                                                <div className={styles.avatarSmall} style={{ background: getGradient(user) }}>{getInitials(user)}</div>
+                                                <span>{user}</span>
+                                            </button>
+                                        ))
+                                    }
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        {(imagePreviewUrl || replyingTo) && (
+                            <div className={styles.draftZone}>
+                                {replyingTo && (
+                                    <div className={styles.replyingToBar}>
+                                        <div><span className="material-icons-round">reply</span> Replying to <strong>{replyingTo.username}</strong>: {replyingTo.text}</div>
+                                        <button onClick={() => setReplyingTo(null)} type="button"><span className="material-icons-round">close</span></button>
+                                    </div>
+                                )}
+                                {imagePreviewUrl && (
+                                    <div className={styles.imagePreviewContainer}>
+                                        <img src={imagePreviewUrl} alt="Preview" className={styles.imagePreview} />
+                                        <button className={styles.removePreviewBtn} onClick={clearAttachment} type="button"><span className="material-icons-round">close</span></button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <form className={styles.inputForm} onSubmit={sendMessage}>
+                            <input 
+                                id="chatInput" ref={inputRef} type="text" 
+                                placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
+                                value={inputText}
+                                onChange={handleInputChange}
+                                onPaste={handlePaste}
+                                className={styles.textInput} autoComplete="off"
+                            />
+                            
+                            <div className={styles.inputRightActions}>
+                                <button type="button" className={styles.iconBtnText} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">image</span></button>
+                                <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
+                                
+                                <div className={styles.emojiWrapper} ref={emojiPickerRef}>
+                                    <button type="button" className={`${styles.iconBtnText} ${showEmojiPicker ? styles.iconBtnTextActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
+                                        <span className="material-icons-round">sentiment_satisfied</span>
+                                    </button>
+                                    {showEmojiPicker && (
+                                        <div className={styles.emojiPickerContainer}>
+                                            <EmojiPicker onEmojiClick={(e) => { setInputText(p => p + e.emoji); inputRef.current?.focus(); }} theme="auto" />
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.iconBtnTextActive}>
+                                    <span className="material-icons-round">near_me</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
 }
-
-.chatWindow { 
-    display: flex; 
-    width: 100%; 
-    max-width: 1300px; 
-    height: 82vh; 
-    min-height: 600px; 
-    background: #ffffff; 
-    border-radius: 24px; 
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); 
-    border: 1px solid #e2e8f0; 
-    overflow: hidden; 
-}
-
-/* --- SIDEBAR --- */
-.sidebar {
-    width: 340px;
-    border-right: 1px solid #f1f5f9;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-}
-
-.sidebarHeader {
-    padding: 30px 24px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.sidebarHeader h2 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: #1d4ed8; 
-    font-weight: 700;
-}
-
-.chatList {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px 16px;
-}
-
-.sectionLabel {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #cbd5e1;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
-    padding-left: 8px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.sectionLabel::before {
-    content: '';
-    display: block;
-    width: 12px;
-    height: 12px;
-    background-image: url('https://api.iconify.design/material-symbols/push-pin-rounded.svg?color=%23cbd5e1');
-    background-size: contain;
-}
-
-.chatListItem {
-    display: flex;
-    align-items: center;
-    padding: 12px 16px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: background 0.2s;
-    margin-bottom: 4px;
-}
-
-.chatListItem:hover, .activeChat {
-    background: #f8fafc;
-}
-
-.chatAvatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 700;
-    font-size: 1.1rem;
-    flex-shrink: 0;
-    position: relative;
-}
-
-.onlineIndicator {
-    position: absolute;
-    bottom: 2px;
-    right: 2px;
-    width: 12px;
-    height: 12px;
-    background: #10b981;
-    border: 2px solid #ffffff;
-    border-radius: 50%;
-}
-
-.chatInfo {
-    margin-left: 14px;
-    flex: 1;
-    min-width: 0;
-}
-
-.chatNameRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 4px;
-}
-
-.chatNameRow h4 {
-    margin: 0;
-    font-size: 0.95rem;
-    color: #0f172a;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.chatTime {
-    font-size: 0.7rem;
-    color: #94a3b8;
-    font-weight: 500;
-}
-
-.chatSnippetRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.chatSnippet {
-    font-size: 0.85rem;
-    color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.typingTextGreen {
-    color: #10b981;
-    font-weight: 500;
-}
-
-.unreadBadge {
-    background: #ef4444;
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 999px;
-    min-width: 20px;
-    text-align: center;
-    box-shadow: 0 2px 5px rgba(239, 68, 68, 0.3);
-}
-
-.noUsers {
-    text-align: center;
-    font-size: 0.85rem;
-    color: #94a3b8;
-    padding: 20px 0;
-}
-
-/* --- MAIN CHAT AREA --- */
-.mainChat {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-    border-left: 1px solid #f1f5f9;
-}
-
-.chatTopBar {
-    padding: 24px 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid transparent; 
-}
-
-.topBarLeft {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.topBarLeft h3 {
-    margin: 0 0 4px 0;
-    font-size: 1.25rem;
-    color: #0f172a;
-    font-weight: 700;
-}
-
-.topBarStatus {
-    margin: 0;
-    font-size: 0.85rem;
-    color: #10b981;
-    font-weight: 500;
-}
-
-.topBarRight {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.memberAvatars {
-    display: flex;
-    margin-right: 16px;
-}
-
-.miniAvatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-size: 0.7rem;
-    font-weight: 700;
-    margin-left: -8px;
-}
-
-.miniAvatarCount {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid #ffffff;
-    background: #f1f5f9;
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.7rem;
-    font-weight: 700;
-    margin-left: -8px;
-}
-
-.clearBtn { 
-    background: transparent; border: none; color: #94a3b8; cursor: pointer; 
-    display: flex; align-items: center; justify-content: center;
-    width: 36px; height: 36px; border-radius: 50%; transition: 0.2s;
-}
-.clearBtn:hover { background: #fee2e2; color: #ef4444; }
-
-
-/* MESSAGES */
-.messagesArea {
-    flex: 1;
-    padding: 0 40px 20px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-}
-
-.dateDivider {
-    text-align: center;
-    margin: 24px 0;
-    position: relative;
-}
-.dateDivider span {
-    background: #ffffff;
-    padding: 6px 16px;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #0f172a;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
-}
-
-.messageWrapper {
-    display: flex;
-    margin-bottom: 20px;
-    gap: 12px;
-    align-items: flex-end;
-}
-.myMessage { justify-content: flex-end; }
-.theirMessage { justify-content: flex-start; }
-.consecutive { margin-top: -12px; margin-bottom: 20px; }
-
-.msgAvatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 600;
-    font-size: 0.8rem;
-    flex-shrink: 0;
-}
-
-.messageContent {
-    max-width: 60%;
-    display: flex;
-    flex-direction: column;
-}
-.myMessage .messageContent { align-items: flex-end; }
-.theirMessage .messageContent { align-items: flex-start; }
-
-.senderName {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #0f172a;
-    margin-bottom: 6px;
-    margin-left: 4px;
-}
-.senderNameMe {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #0f172a;
-    margin-bottom: 6px;
-    margin-right: 4px;
-}
-.msgTime {
-    font-weight: 400;
-    color: #94a3b8;
-    font-size: 0.75rem;
-    margin: 0 6px;
-}
-
-.bubbleWrapper { position: relative; display: flex; flex-direction: column; }
-
-.bubble {
-    padding: 14px 18px;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    word-wrap: break-word;
-}
-
-.theirBubble {
-    background: #ffffff;
-    color: #0f172a;
-    border: 1px solid #f1f5f9;
-    border-radius: 16px 16px 16px 4px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-}
-
-.myBubble {
-    background: #1d4ed8; 
-    color: #ffffff;
-    border-radius: 16px 16px 4px 16px;
-    box-shadow: 0 4px 15px rgba(29, 78, 216, 0.2);
-}
-
-.chatImage {
-    max-width: 280px;
-    border-radius: 8px;
-    display: block;
-    cursor: zoom-in;
-}
-
-/* --- IMAGE ZOOM MODAL --- */
-.imageZoomOverlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100000;
-    display: flex; justify-content: center; align-items: center; cursor: zoom-out;
-    backdrop-filter: blur(4px);
-}
-.zoomedImg {
-    max-width: 90vw; max-height: 90vh; border-radius: 12px;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.5); object-fit: contain; cursor: default;
-}
-.zoomCloseBtn {
-    position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.2); border: none;
-    color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center;
-    cursor: pointer; transition: 0.2s;
-}
-.zoomCloseBtn:hover { background: rgba(255,255,255,0.4); }
-
-/* --- REACTIONS & OPTIONS --- */
-.msgOptions { 
-    opacity: 0; transition: opacity 0.2s; position: relative; display: flex; align-items: center; margin-bottom: 18px; margin: 0 8px;
-}
-.messageWrapper:hover .msgOptions { opacity: 1; }
-/* Elevate z-index so dropdown renders above everything */
-.menuOpen { opacity: 1 !important; z-index: 100; } 
-
-.dotsBtn { 
-    background: transparent; border: none; color: #94a3b8; cursor: pointer; 
-    width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s;
-}
-.dotsBtn:hover { background: rgba(0,0,0,0.05); color: #0f172a; }
-.dotsBtn .material-icons-round { font-size: 18px; }
-
-/* FIX: Top parameter changed to 100% so it opens downwards and doesn't get clipped. Added high z-index. */
-.dropdownMenu {
-    position: absolute; top: calc(100% + 4px); background: #fff; 
-    border: 1px solid #e2e8f0; border-radius: 12px; 
-    box-shadow: 0 10px 25px rgba(0,0,0,0.15); padding: 6px; z-index: 101; width: 160px;
-    display: flex; flex-direction: column; animation: popIn 0.2s;
-}
-.dropdownLeft { right: 0; }
-.dropdownRight { left: 0; right: auto; }
-
-.dropdownMenu button {
-    display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
-    background: transparent; border: none; border-radius: 8px; text-align: left;
-    font-size: 0.85rem; font-weight: 500; color: #0f172a; cursor: pointer; transition: 0.15s;
-}
-.dropdownMenu button:hover { background: #f1f5f9; }
-.dropdownMenu button .material-icons-round { font-size: 16px; color: #64748b; }
-.dropdownDivider { height: 1px; background: #e2e8f0; margin: 4px 0; }
-.deleteAction:hover { background: #fee2e2 !important; color: #ef4444 !important; }
-.deleteAction:hover .material-icons-round { color: #ef4444 !important; }
-
-/* REACTION BARS */
-.reactionBar {
-    position: absolute; top: -28px; background: #ffffff;
-    border: 1px solid #e2e8f0; border-radius: 999px; padding: 2px 8px;
-    display: flex; gap: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-    opacity: 0; transform: translateY(10px) scale(0.9); pointer-events: none;
-    transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 20;
-}
-.reactionBarRight { right: 0; }
-.reactionBarLeft { left: 0; }
-.messageWrapper:hover .reactionBar { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-
-.reactionBtn {
-    background: transparent; border: none; cursor: pointer;
-    border-radius: 50%; padding: 4px; display: flex; align-items: center; justify-content: center;
-    transition: 0.15s;
-}
-.reactionBtn:hover { background: #f1f5f9; transform: scale(1.2); }
-.reactionBtnActive { background: rgba(0, 122, 255, 0.1); }
-
-.animatedEmojiSmall { width: 24px; height: 24px; object-fit: contain; }
-.animatedEmojiBadge { width: 18px; height: 18px; object-fit: contain; }
-
-.activeReactions { display: flex; gap: 6px; margin-top: -8px; margin-bottom: 4px; z-index: 2; position: relative; flex-wrap: wrap; }
-.reactionsEnd { justify-content: flex-end; padding-right: 8px; }
-.reactionsStart { justify-content: flex-start; padding-left: 8px; }
-
-.reactionBadge { 
-    background: #ffffff; border: 1px solid #e2e8f0; 
-    border-radius: 12px; padding: 2px 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); 
-    display: flex; align-items: center; gap: 4px; cursor: pointer; transition: 0.2s; 
-}
-.reactionBadge:hover { background: #f1f5f9; border-color: #cbd5e1; transform: translateY(-1px); }
-.reactionBadgeActive { background: rgba(29, 78, 216, 0.08); border-color: rgba(29, 78, 216, 0.3); }
-.reactionCount { font-size: 0.75rem; font-weight: 800; color: #0f172a; font-family: "Inter", sans-serif; }
-
-
-/* URGENT & MENTIONS */
-.urgentBubble { border: 2px solid #ef4444 !important; animation: shake 0.5s; box-shadow: 0 0 15px rgba(239, 68, 68, 0.3) !important; }
-.urgentText { color: #ef4444; background: rgba(255,255,255,0.9); padding: 2px 6px; border-radius: 4px; font-weight: 800; }
-.myBubble .urgentText { color: #dc2626; }
-@keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-3px);} 75% {transform: translateX(3px);} }
-
-.mentionText { color: #8b5cf6; background: rgba(139, 92, 246, 0.12); padding: 2px 6px; border-radius: 6px; font-weight: 700; }
-.myBubble .mentionText { color: #ffffff; background: rgba(255, 255, 255, 0.25); }
-
-
-/* --- INPUT AREA --- */
-.inputAreaWrapper {
-    padding: 10px 40px 30px;
-    background: #ffffff;
-    position: relative;
-}
-
-.inputForm {
-    display: flex;
-    align-items: center;
-    background: #f8fafc;
-    border-radius: 999px;
-    padding: 8px 16px;
-    position: relative;
-    border: 1px solid #e2e8f0;
-}
-.inputForm:focus-within { border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
-
-.iconBtnText {
-    background: transparent;
-    border: none;
-    color: #94a3b8;
-    cursor: pointer;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: 0.2s;
-}
-.iconBtnText:hover { color: #0f172a; }
-
-.iconBtnTextActive {
-    background: transparent;
-    border: none;
-    color: #1d4ed8;
-    cursor: pointer;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: 0.2s;
-}
-.iconBtnTextActive:disabled { color: #cbd5e1; cursor: not-allowed; }
-
-.textInput {
-    flex: 1;
-    background: transparent;
-    border: none;
-    padding: 12px 16px;
-    font-size: 0.95rem;
-    color: #0f172a;
-    outline: none;
-    font-family: inherit;
-}
-.textInput::placeholder { color: #94a3b8; }
-
-.inputRightActions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.emojiWrapper { position: relative; }
-.emojiPickerContainer {
-    position: absolute;
-    bottom: 50px;
-    right: 0;
-    z-index: 100;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-    border-radius: 12px;
-    overflow: hidden;
-}
-
-.emptyState {
-    margin: auto;
-    color: #94a3b8;
-    font-weight: 500;
-}
-
-/* FLOATING MENTION POPUP */
-.mentionPopup {
-    position: absolute; bottom: calc(100% + 8px); left: 40px; background: #ffffff;
-    border: 1px solid #e2e8f0; border-radius: 16px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.15); padding: 8px; z-index: 1000;
-    display: flex; flex-direction: column; gap: 4px;
-    max-height: 200px; overflow-y: auto; min-width: 220px;
-}
-.mentionItem {
-    padding: 8px 12px; border-radius: 10px; border: none; background: transparent;
-    display: flex; align-items: center; gap: 10px;
-    text-align: left; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: #0f172a; transition: 0.15s;
-}
-.mentionItem:hover { background: #f1f5f9; color: #1d4ed8; transform: translateX(2px); }
-
-.avatarSmall {
-    width: 26px; height: 24px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: white; font-weight: 800; font-size: 0.65rem;
-}
-
-.draftZone { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.replyingToBar { 
-    display: flex; justify-content: space-between; align-items: center; background: #f8fafc; 
-    padding: 10px 16px; border-radius: 12px; border-left: 4px solid #1d4ed8; font-size: 0.85rem; color: #0f172a;
-}
-.replyingToBar div { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.replyingToBar button { background: transparent; border: none; cursor: pointer; color: #64748b; display: flex; align-items: center; }
-
-.imagePreviewContainer { position: relative; width: fit-content; animation: popIn 0.2s; }
-.imagePreview { height: 100px; width: auto; border-radius: 12px; border: 2px solid #1d4ed8; object-fit: cover; }
-.removePreviewBtn { position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; background: #ef4444; color: white; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-
-@keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-
-/* --- TYPING INDICATORS --- */
-.typingBubble { display: flex; align-items: center; gap: 8px; padding: 10px 16px; }
-.typingDots { display: flex; align-items: center; gap: 2px; margin-top: -6px; margin-bottom: 4px; }
-.typingDots span { font-size: 1.4rem; line-height: 0.5; color: #94a3b8; animation: typing 1.4s infinite; opacity: 0.3; }
-.typingDots span:nth-child(1) { animation-delay: 0s; }
-.typingDots span:nth-child(2) { animation-delay: 0.2s; }
-.typingDots span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typing { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
