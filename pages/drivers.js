@@ -14,18 +14,30 @@ export default function DriverConversion() {
   const [uiState, setUiState] = useState("input");
   const [isFocused, setIsFocused] = useState(false);
   
-  // THE NEW MASTER TOGGLE
+  // TOGGLES & DYNAMIC DATA
   const [checkHighway, setCheckHighway] = useState(false);
+  const [highwayTrucks, setHighwayTrucks] = useState([]);
+  
+  // MODAL STATE
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [truckInputText, setTruckInputText] = useState("");
+
+  // Load saved trucks on mount
+  useEffect(() => {
+      try {
+          const saved = localStorage.getItem("dispatch_highway_trucks");
+          if (saved) {
+              setHighwayTrucks(JSON.parse(saved));
+          } else {
+              // Initial fallback just so it's not totally empty on first boot
+              setHighwayTrucks(["1301", "1319", "1395", "1416", "1419", "1423"]);
+          }
+      } catch (e) {
+          console.error("Failed to load trucks");
+      }
+  }, []);
 
   // --- LOGIC ENGINE ---
-  const highwayTrucks = [
-    "1301", "1319", "1395", "1416", "1419", "1423", "1429", "1430", "1431", "1434",
-    "1435", "1437", "1441", "1443", "1444", "1445", "1446", "1448", "1449", "1452",
-    "1454", "1457", "1459", "1460", "1461", "1462", "1464", "1465", "1466", "1472",
-    "1478", "1479", "1485", "1486", "1489", "1490", "1493", "1494", "1497", "1500",
-    "1501", "5101", "5103", "5105", "5110", "5112"
-  ];
-
   const extractBlocks = (raw) => {
     let blocks = [];
     const re = /"([^"]+)"/g;
@@ -105,12 +117,12 @@ export default function DriverConversion() {
     let emptyCol = "";
     let highwayStatus = "";
     
-    // Highway Logic Check
+    // DYNAMIC Highway Logic Check
     if (checkHighway && highwayTrucks.includes(firstNum)) {
         highwayStatus = "ON HIGHWAY";
     }
 
-    // Dynamic Row Construction (5 columns vs 6 columns)
+    // Dynamic Row Construction
     let rawStrArr = [firstNum, cityState, tempType, emptyCol, timeOut];
     if (checkHighway) rawStrArr.push(highwayStatus);
     const rawStr = rawStrArr.join("\t");
@@ -183,15 +195,31 @@ export default function DriverConversion() {
     setUiState("input");
   };
 
+  // Modal Handlers
+  const openSettings = () => {
+      setTruckInputText(highwayTrucks.join(", "));
+      setIsSettingsOpen(true);
+  };
+
+  const saveTruckSettings = () => {
+      // Splits by commas, tabs, or newlines. Removes empty space and duplicates.
+      const cleanedArray = Array.from(
+          new Set(truckInputText.split(/[\n,\t\s]+/).map(t => t.trim()).filter(Boolean))
+      );
+      setHighwayTrucks(cleanedArray);
+      localStorage.setItem("dispatch_highway_trucks", JSON.stringify(cleanedArray));
+      setIsSettingsOpen(false);
+      toast.success(`Saved ${cleanedArray.length} highway trucks!`);
+      
+      // If we are already displaying results and the user edits the list, auto-refresh the data
+      if (uiState === 'results') {
+          executeConversion(inputData);
+      }
+  };
+
   // Framer Motion Variants
-  const tableVariants = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.03 } }
-  };
-  const rowVariants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } }
-  };
+  const tableVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.03 } } };
+  const rowVariants = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } } };
 
   return (
     <>
@@ -199,6 +227,7 @@ export default function DriverConversion() {
          <title>Delivery to Driver | Dispatch Pro</title>
           <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/local-shipping-rounded.svg?color=%23007aff" />
        </Head>
+      
       <div className={styles.pageWrapper}>
         
         <div className={styles.topHeader}>
@@ -323,6 +352,66 @@ export default function DriverConversion() {
                 )}
             </AnimatePresence>
         </div>
+
+        {/* --- DYNAMIC FLEET SETTINGS FAB --- */}
+        <motion.button 
+            className={styles.fabButton}
+            onClick={openSettings}
+            whileHover={{ scale: 1.1, translateY: -4 }}
+            whileTap={{ scale: 0.9 }}
+            title="Configure Highway Fleet"
+        >
+            <span className="material-icons-round">local_shipping</span>
+        </motion.button>
+
+        {/* --- SETTINGS MODAL --- */}
+        <AnimatePresence>
+            {isSettingsOpen && (
+                <div className={styles.modalOverlay} onClick={() => setIsSettingsOpen(false)}>
+                    <motion.div 
+                        className={styles.settingsModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    >
+                        <div className={styles.modalHeader}>
+                            <div className={styles.modalHeaderTitle}>
+                                <span className={`material-icons-round ${styles.modalIcon}`}>settings</span>
+                                <h2>Highway Fleet Configuration</h2>
+                            </div>
+                            <button className={styles.closeIconBtn} onClick={() => setIsSettingsOpen(false)}>
+                                <span className="material-icons-round">close</span>
+                            </button>
+                        </div>
+
+                        <div className={styles.modalBody}>
+                            <p className={styles.modalSubtext}>
+                                Enter your highway truck numbers below. You can paste them separated by commas, spaces, or newlines.
+                            </p>
+                            <textarea
+                                className={styles.highwayTextarea}
+                                value={truckInputText}
+                                onChange={(e) => setTruckInputText(e.target.value)}
+                                placeholder="e.g. 1301, 1319, 1395&#10;1416&#10;1419"
+                            ></textarea>
+                            <div className={styles.truckCountBadge}>
+                                {truckInputText.split(/[\n,\t\s]+/).filter(Boolean).length} Trucks Recognized
+                            </div>
+                        </div>
+
+                        <div className={styles.modalFooter}>
+                            <button className={styles.btnSecondary} onClick={() => setIsSettingsOpen(false)}>Cancel</button>
+                            <button className={styles.btnPrimary} onClick={saveTruckSettings}>
+                                <span className="material-icons-round">save</span> Save Configuration
+                            </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
+
       </div>
     </>
   );
