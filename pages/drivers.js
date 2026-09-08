@@ -29,7 +29,7 @@ export default function DriverConversion() {
           if (saved) {
               setHighwayTrucks(JSON.parse(saved));
           } else {
-              setHighwayTrucks(["1301", "1319", "1395", "1416", "1419", "1423"]);
+              setHighwayTrucks(["1234", "5678"]);
           }
       } catch (e) {
           console.error("Failed to load trucks");
