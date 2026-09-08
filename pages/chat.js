@@ -4,7 +4,7 @@ import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
 import EmojiPicker from 'emoji-picker-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'sonner'; // Added for note saving notifications
+import { toast } from 'sonner';
 import styles from '../styles/Chat.module.css';
 
 const ANIMATED_EMOJIS = [
@@ -18,7 +18,6 @@ const ANIMATED_EMOJIS = [
     { name: 'mind_blown', url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/1f92f/512.webp' }
 ];
 
-// Premium Pastel Palette for Notes
 const NOTE_COLORS = ["#FDE047", "#FCA5A5", "#A7F3D0", "#C4B5FD", "#93C5FD"];
 
 const getInitials = (name) => {
@@ -61,7 +60,6 @@ export default function Chat() {
     const [mentionQuery, setMentionQuery] = useState(null);
     const [unreadMap, setUnreadMap] = useState({}); 
 
-    // Save to Notes State
     const [noteToSave, setNoteToSave] = useState(null);
     const [noteColor, setNoteColor] = useState(NOTE_COLORS[0]);
 
@@ -94,7 +92,7 @@ export default function Chat() {
     }, [messages, username]);
 
     useEffect(() => { setUnreadCount(0); }, [setUnreadCount, messages]);
-    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers, globalReactions]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, typingUsers, globalReactions, activeChat]);
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -151,7 +149,6 @@ export default function Chat() {
     const handleAction = (action, msg) => {
         setActiveMenuId(null);
         if (action === 'reply') { setReplyingTo({ id: msg.id, text: msg.text, username: msg.username }); inputRef.current?.focus(); }
-        // Intercept Note logic to open our color picker modal
         if (action === 'note' && msg.text) {
             setNoteToSave(msg.text);
             setNoteColor(NOTE_COLORS[0]);
@@ -289,7 +286,6 @@ export default function Chat() {
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/forum-rounded.svg?color=%23007aff" />
             </Head>
 
-            {/* --- SAVE TO NOTES MODAL --- */}
             <AnimatePresence>
                 {noteToSave && (
                     <div className={styles.modalOverlay} onClick={() => setNoteToSave(null)}>
@@ -297,28 +293,17 @@ export default function Chat() {
                             className={styles.noteModal}
                             style={{ backgroundColor: noteColor }}
                             onClick={e => e.stopPropagation()}
-                            initial={{ opacity: 0, y: 15 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 15 }}
-                            transition={{ duration: 0.2 }}
+                            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} transition={{ duration: 0.2 }}
                         >
                             <div className={styles.modalHeader}>
                                 <h3>Save to Notes</h3>
                                 <div className={styles.colorPickerContainer}>
                                     {NOTE_COLORS.map(c => (
-                                        <button 
-                                            key={c}
-                                            className={`${styles.colorSwatch} ${noteColor === c ? styles.activeSwatch : ''}`}
-                                            style={{ backgroundColor: c }}
-                                            onClick={() => setNoteColor(c)}
-                                            type="button"
-                                        />
+                                        <button key={c} className={`${styles.colorSwatch} ${noteColor === c ? styles.activeSwatch : ''}`} style={{ backgroundColor: c }} onClick={() => setNoteColor(c)} type="button" />
                                     ))}
                                 </div>
                             </div>
-                            <div className={styles.notePreviewBlock}>
-                                "{noteToSave}"
-                            </div>
+                            <div className={styles.notePreviewBlock}>"{noteToSave}"</div>
                             <div className={styles.modalActions}>
                                 <button className={styles.btnCancel} onClick={() => setNoteToSave(null)}>Cancel</button>
                                 <button className={styles.btnSave} onClick={confirmSaveNote}>Save Note</button>
@@ -330,19 +315,9 @@ export default function Chat() {
 
             <AnimatePresence>
                 {zoomedImage && (
-                    <motion.div 
-                        className={styles.imageZoomOverlay} 
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} 
-                        onClick={() => setZoomedImage(null)}
-                    >
-                        <button className={styles.zoomCloseBtn} onClick={() => setZoomedImage(null)}>
-                            <span className="material-icons-round">close</span>
-                        </button>
-                        <motion.img 
-                            src={zoomedImage} alt="Zoomed" className={styles.zoomedImg} 
-                            initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} 
-                            onClick={(e) => e.stopPropagation()} 
-                        />
+                    <motion.div className={styles.imageZoomOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoomedImage(null)}>
+                        <button className={styles.zoomCloseBtn} onClick={() => setZoomedImage(null)}><span className="material-icons-round">close</span></button>
+                        <motion.img src={zoomedImage} alt="Zoomed" className={styles.zoomedImg} initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={(e) => e.stopPropagation()} />
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -355,21 +330,12 @@ export default function Chat() {
 
                     <div className={styles.chatList}>
                         <div className={styles.sectionLabel}>Pinned Message</div>
-                        
-                        <div 
-                            className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`}
-                            onClick={() => setActiveChat('Team')}
-                        >
+                        <div className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`} onClick={() => setActiveChat('Team')}>
                             <div className={styles.chatAvatar} style={{ background: getGradient('Team') }}>T</div>
                             <div className={styles.chatInfo}>
-                                <div className={styles.chatNameRow}>
-                                    <h4>Team Chat</h4>
-                                    <span className={styles.chatTime}>Just now</span>
-                                </div>
+                                <div className={styles.chatNameRow}><h4>Team Chat</h4><span className={styles.chatTime}>Just now</span></div>
                                 <div className={styles.chatSnippetRow}>
-                                    <div className={styles.chatSnippet}>
-                                        {isTypingInChat('Team') ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}
-                                    </div>
+                                    <div className={styles.chatSnippet}>{isTypingInChat('Team') ? <span className={styles.typingTextGreen}>Someone is typing...</span> : "General team discussion"}</div>
                                     {unreadMap['Team'] > 0 && <div className={styles.unreadBadge}>{unreadMap['Team']}</div>}
                                 </div>
                             </div>
@@ -378,193 +344,146 @@ export default function Chat() {
                         <div className={styles.sectionLabel} style={{ marginTop: '20px' }}>All Message</div>
                         
                         {otherUsers.map(user => (
-                            <div 
-                                key={user}
-                                className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`}
-                                onClick={() => setActiveChat(user)}
-                            >
-                                <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>
-                                    {getInitials(user)}
-                                    <div className={styles.onlineIndicator}></div>
-                                </div>
+                            <div key={user} className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`} onClick={() => setActiveChat(user)}>
+                                <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>{getInitials(user)}<div className={styles.onlineIndicator}></div></div>
                                 <div className={styles.chatInfo}>
-                                    <div className={styles.chatNameRow}>
-                                        <h4>{user}</h4>
-                                        <span className={styles.chatTime}>Online</span>
-                                    </div>
+                                    <div className={styles.chatNameRow}><h4>{user}</h4><span className={styles.chatTime}>Online</span></div>
                                     <div className={styles.chatSnippetRow}>
-                                        <div className={styles.chatSnippet}>
-                                            {isTypingInChat(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}
-                                        </div>
+                                        <div className={styles.chatSnippet}>{isTypingInChat(user) ? <span className={styles.typingTextGreen}>Typing...</span> : "Click to chat"}</div>
                                         {unreadMap[user] > 0 && <div className={styles.unreadBadge}>{unreadMap[user]}</div>}
                                     </div>
                                 </div>
                             </div>
                         ))}
-                        
-                        {otherUsers.length === 0 && (
-                            <div className={styles.noUsers}>No other users online</div>
-                        )}
+                        {otherUsers.length === 0 && <div className={styles.noUsers}>No other users online</div>}
                     </div>
                 </div>
 
                 <div className={styles.mainChat}>
                     <div className={styles.chatTopBar}>
                         <div className={styles.topBarLeft}>
-                            <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>
-                                {activeChat === 'Team' ? 'T' : getInitials(activeChat)}
-                            </div>
+                            <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>{activeChat === 'Team' ? 'T' : getInitials(activeChat)}</div>
                             <div>
                                 <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
-                                <p className={styles.topBarStatus}>
-                                    {currentlyTyping.length > 0 && activeChat === 'Team' 
-                                        ? `${currentlyTyping.join(', ')} typing...` 
-                                        : currentlyTyping.length > 0 
-                                            ? "Typing..." 
-                                            : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}
-                                </p>
+                                <p className={styles.topBarStatus}>{currentlyTyping.length > 0 && activeChat === 'Team' ? `${currentlyTyping.join(', ')} typing...` : currentlyTyping.length > 0 ? "Typing..." : activeChat === 'Team' ? `${otherUsers.length + 1} members` : "Online"}</p>
                             </div>
                         </div>
                         <div className={styles.topBarRight}>
                             {activeChat === 'Team' && (
                                 <div className={styles.memberAvatars}>
-                                    {otherUsers.slice(0, 3).map((u, i) => (
-                                        <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>
-                                    ))}
+                                    {otherUsers.slice(0, 3).map((u, i) => <div key={i} className={styles.miniAvatar} style={{ background: getGradient(u) }} title={u}>{getInitials(u)}</div>)}
                                     {otherUsers.length > 3 && <div className={styles.miniAvatarCount}>+{otherUsers.length - 3}</div>}
                                 </div>
                             )}
-                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History">
-                                <span className="material-icons-round">delete_sweep</span>
-                            </button>
+                            <button className={styles.clearBtn} onClick={() => window.confirm("Clear all history?") && clearHistory()} title="Clear History"><span className="material-icons-round">delete_sweep</span></button>
                         </div>
                     </div>
 
                     <div className={styles.messagesArea}>
-                        <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
+                        {/* Smooth Transition when swapping active chats */}
+                        <AnimatePresence mode="wait">
+                            <motion.div 
+                                key={activeChat}
+                                className={styles.chatScrollContent}
+                                initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.15, ease: "easeOut" }}
+                            >
+                                <div className={styles.dateDivider}><span>Today, {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span></div>
 
-                        {displayMessages.length === 0 ? (
-                            <div className={styles.emptyState}>Start a secure conversation with {activeChat}</div>
-                        ) : (
-                            displayMessages.map((msg, index) => {
-                                const isMe = msg.username === username;
-                                const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
-                                const msgReactionsMap = globalReactions[msg.id] || {};
-                                const finalReactions = Object.values(msgReactionsMap);
+                                {displayMessages.length === 0 ? (
+                                    <div className={styles.emptyStateWrapper}>
+                                        <span className={`material-icons-round ${styles.emptyStateIcon}`}>forum</span>
+                                        <h3 className={styles.emptyStateText}>Start a secure conversation with <strong>{activeChat}</strong></h3>
+                                    </div>
+                                ) : (
+                                    displayMessages.map((msg, index) => {
+                                        const isMe = msg.username === username;
+                                        const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
+                                        const msgReactionsMap = globalReactions[msg.id] || {};
+                                        const finalReactions = Object.values(msgReactionsMap);
 
-                                return (
-                                    <div key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}>
-                                        {isMe && renderOptions(msg, isMe)}
+                                        return (
+                                            <motion.div 
+                                                layout
+                                                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                                                key={msg.id} className={`${styles.messageWrapper} ${isMe ? styles.myMessage : styles.theirMessage} ${isConsecutive ? styles.consecutive : ''}`}
+                                            >
+                                                {isMe && renderOptions(msg, isMe)}
 
-                                        {!isMe && !isConsecutive && (
-                                            <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>
-                                                {getInitials(msg.username)}
-                                            </div>
-                                        )}
-                                        {!isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
+                                                {!isMe && !isConsecutive && <div className={styles.msgAvatar} style={{ background: getGradient(msg.username) }}>{getInitials(msg.username)}</div>}
+                                                {!isMe && isConsecutive && <div style={{width: 36, flexShrink: 0}}></div>}
 
-                                        <div className={styles.messageContent}>
-                                            {!isMe && !isConsecutive && (
-                                                <span className={styles.senderName}>{msg.username} <span className={styles.msgTime}>{msg.timestamp}</span></span>
-                                            )}
-                                            {isMe && !isConsecutive && (
-                                                <span className={styles.senderNameMe}><span className={styles.msgTime}>{msg.timestamp}</span> You</span>
-                                            )}
+                                                <div className={styles.messageContent}>
+                                                    {!isMe && !isConsecutive && <span className={styles.senderName}>{msg.username} <span className={styles.msgTime}>{msg.timestamp}</span></span>}
+                                                    {isMe && !isConsecutive && <span className={styles.senderNameMe}><span className={styles.msgTime}>{msg.timestamp}</span> You</span>}
 
-                                            <div className={styles.bubbleWrapper}>
-                                                <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
-                                                    {ANIMATED_EMOJIS.map(item => {
-                                                        const hasReacted = msgReactionsMap[item.name]?.users.includes(username);
-                                                        return (
-                                                            <motion.button 
-                                                                key={item.name} className={`${styles.reactionBtn} ${hasReacted ? styles.reactionBtnActive : ''}`}
-                                                                whileHover={{ scale: 1.3 }}
-                                                                onClick={() => sendReaction(msg.id, item, username, hasReacted)}
-                                                                type="button"
-                                                            >
-                                                                <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
-                                                            </motion.button>
-                                                        )
-                                                    })}
-                                                </div>
-
-                                                <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
-                                                    {msg.replyTo && (
-                                                        <div className={styles.quoteBlock}>
-                                                            <span className={styles.quoteAuthor}>{msg.replyTo.username}</span>
-                                                            <p>{msg.replyTo.text}</p>
+                                                    <div className={styles.bubbleWrapper}>
+                                                        <div className={`${styles.reactionBar} ${isMe ? styles.reactionBarRight : styles.reactionBarLeft}`}>
+                                                            {ANIMATED_EMOJIS.map(item => {
+                                                                const hasReacted = msgReactionsMap[item.name]?.users.includes(username);
+                                                                return (
+                                                                    <motion.button key={item.name} className={`${styles.reactionBtn} ${hasReacted ? styles.reactionBtnActive : ''}`} whileHover={{ scale: 1.3 }} onClick={() => sendReaction(msg.id, item, username, hasReacted)} type="button">
+                                                                        <img src={item.url} alt={item.name} className={styles.animatedEmojiSmall} />
+                                                                    </motion.button>
+                                                                )
+                                                            })}
                                                         </div>
-                                                    )}
-                                                    {msg.imageUrl && (
-                                                        <img 
-                                                            src={msg.imageUrl} 
-                                                            alt="Attachment" 
-                                                            className={styles.chatImage} 
-                                                            onClick={() => setZoomedImage(msg.imageUrl)} 
-                                                        />
-                                                    )}
-                                                    {msg.text && <span>{renderMessageText(msg.text)}</span>}
-                                                </div>
 
-                                                {finalReactions.length > 0 && (
-                                                    <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
-                                                        {finalReactions.map((r, i) => {
-                                                            const iHaveReacted = r.users.includes(username);
-                                                            const tooltipText = r.users.join(', ');
-                                                            return (
-                                                                <button 
-                                                                    key={i} type="button" 
-                                                                    className={`${styles.reactionBadge} ${styles.tooltip} ${iHaveReacted ? styles.reactionBadgeActive : ''}`} 
-                                                                    data-tooltip={tooltipText}
-                                                                    onClick={() => sendReaction(msg.id, r.emoji, username, iHaveReacted)}
-                                                                >
-                                                                    <img src={r.emoji.url} alt={r.emoji.name} className={styles.animatedEmojiBadge} />
-                                                                    {r.users.length > 1 && <span className={styles.reactionCount}>{r.users.length}</span>}
-                                                                </button>
-                                                            )
-                                                        })}
+                                                        <div className={`${styles.bubble} ${isMe ? styles.myBubble : styles.theirBubble} ${msg.isUrgent ? styles.urgentBubble : ''}`}>
+                                                            {msg.replyTo && (
+                                                                <div className={styles.quoteBlock}>
+                                                                    <span className={styles.quoteAuthor}>{msg.replyTo.username}</span>
+                                                                    <p>{msg.replyTo.text}</p>
+                                                                </div>
+                                                            )}
+                                                            {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} onClick={() => setZoomedImage(msg.imageUrl)} />}
+                                                            {msg.text && <span>{renderMessageText(msg.text)}</span>}
+                                                        </div>
+
+                                                        {finalReactions.length > 0 && (
+                                                            <div className={`${styles.activeReactions} ${isMe ? styles.reactionsEnd : styles.reactionsStart}`}>
+                                                                {finalReactions.map((r, i) => {
+                                                                    const iHaveReacted = r.users.includes(username);
+                                                                    return (
+                                                                        <button key={i} type="button" className={`${styles.reactionBadge} ${styles.tooltip} ${iHaveReacted ? styles.reactionBadgeActive : ''}`} data-tooltip={r.users.join(', ')} onClick={() => sendReaction(msg.id, r.emoji, username, iHaveReacted)}>
+                                                                            <img src={r.emoji.url} alt={r.emoji.name} className={styles.animatedEmojiBadge} />
+                                                                            {r.users.length > 1 && <span className={styles.reactionCount}>{r.users.length}</span>}
+                                                                        </button>
+                                                                    )
+                                                                })}
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                )}
+                                                </div>
+                                                {!isMe && renderOptions(msg, isMe)}
+                                            </motion.div>
+                                        );
+                                    })
+                                )}
+
+                                {currentlyTyping.length > 0 && (
+                                    <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`${styles.messageWrapper} ${styles.theirMessage}`}>
+                                        <div className={styles.msgAvatar} style={{ background: 'var(--text-muted)' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
+                                        <div className={styles.messageContent}>
+                                            <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
+                                                <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
                                             </div>
                                         </div>
-                                        
-                                        {!isMe && renderOptions(msg, isMe)}
-                                    </div>
-                                );
-                            })
-                        )}
-
-                        {currentlyTyping.length > 0 && (
-                            <div className={`${styles.messageWrapper} ${styles.theirMessage}`}>
-                                <div className={styles.msgAvatar} style={{ background: 'var(--text-muted)' }}><span className="material-icons-round" style={{fontSize:'18px', color:'white'}}>more_horiz</span></div>
-                                <div className={styles.messageContent}>
-                                    <div className={`${styles.bubble} ${styles.theirBubble} ${styles.typingBubble}`}>
-                                        <span className={styles.typingDots}><span>.</span><span>.</span><span>.</span></span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                        <div ref={messagesEndRef} />
+                                    </motion.div>
+                                )}
+                                <div ref={messagesEndRef} />
+                            </motion.div>
+                        </AnimatePresence>
                     </div>
 
                     <div className={styles.inputAreaWrapper}>
                         <AnimatePresence>
                             {mentionQuery !== null && (
-                                <motion.div 
-                                    className={styles.mentionPopup}
-                                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-                                >
-                                    {onlineUsers
-                                        .map(u => (typeof u === 'string' ? u : (u.username || u.name)))
-                                        .filter(Boolean)
-                                        .filter(u => u.toLowerCase().includes(mentionQuery))
-                                        .map((user, i) => (
-                                            <button key={i} type="button" className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
-                                                <div className={styles.avatarSmall} style={{ background: getGradient(user) }}>{getInitials(user)}</div>
-                                                <span>{user}</span>
-                                            </button>
-                                        ))
-                                    }
+                                <motion.div className={styles.mentionPopup} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
+                                    {onlineUsers.map(u => (typeof u === 'string' ? u : (u.username || u.name))).filter(Boolean).filter(u => u.toLowerCase().includes(mentionQuery)).map((user, i) => (
+                                        <button key={i} type="button" className={styles.mentionItem} onClick={() => handleMentionSelect(user)}>
+                                            <div className={styles.avatarSmall} style={{ background: getGradient(user) }}>{getInitials(user)}</div><span>{user}</span>
+                                        </button>
+                                    ))}
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -587,15 +506,7 @@ export default function Chat() {
                         )}
 
                         <form className={styles.inputForm} onSubmit={sendMessage}>
-                            <input 
-                                id="chatInput" ref={inputRef} type="text" 
-                                placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} 
-                                value={inputText}
-                                onChange={handleInputChange}
-                                onPaste={handlePaste}
-                                className={styles.textInput} autoComplete="off"
-                            />
-                            
+                            <input id="chatInput" ref={inputRef} type="text" placeholder={`Message ${activeChat === 'Team' ? 'the team' : activeChat}...`} value={inputText} onChange={handleInputChange} onPaste={handlePaste} className={styles.textInput} autoComplete="off" />
                             <div className={styles.inputRightActions}>
                                 <button type="button" className={styles.iconBtnText} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">image</span></button>
                                 <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
@@ -611,9 +522,7 @@ export default function Chat() {
                                     )}
                                 </div>
                                 
-                                <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.iconBtnTextActive}>
-                                    <span className="material-icons-round">near_me</span>
-                                </button>
+                                <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.iconBtnTextActive}><span className="material-icons-round">near_me</span></button>
                             </div>
                         </form>
                     </div>
