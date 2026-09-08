@@ -351,15 +351,18 @@ export default function DriverConversion() {
             </AnimatePresence>
         </div>
 
-        {/* --- DYNAMIC FLEET SETTINGS FAB --- */}
+      {/* --- PREMIUM EXTENDED FAB --- */}
         <motion.button 
             className={styles.fabButton}
             onClick={openSettings}
-            whileHover={{ scale: 1.1, translateY: -4 }}
-            whileTap={{ scale: 0.9 }}
+            whileHover={{ scale: 1.02, translateY: -4 }}
+            whileTap={{ scale: 0.98 }}
             title="Configure Highway Fleet"
         >
-            <span className="material-icons-round">local_shipping</span>
+            <div className={styles.fabIconWrapper}>
+                <span className="material-icons-round">local_shipping</span>
+            </div>
+            <span className={styles.fabText}>Fleet Settings</span>
         </motion.button>
 
         {/* --- SETTINGS MODAL --- */}
