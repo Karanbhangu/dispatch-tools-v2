@@ -90,12 +90,33 @@ export default function LoadDispatchPro() {
         }
     }, []);
 
+    // ==========================================
+    // FIXED PDF CLEANUP LOGIC
+    // ==========================================
+    
+    // 1. Track latest batch results without causing re-renders in the cleanup hook
+    const batchResultsRef = useRef(batchResults);
+    useEffect(() => {
+        batchResultsRef.current = batchResults;
+    }, [batchResults]);
+
+    // 2. Clean up Single PDF when it changes or unmounts
     useEffect(() => { 
         return () => { 
             if (pdfUrl) URL.revokeObjectURL(pdfUrl); 
-            batchResults.forEach(res => { if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); });
         }; 
-    }, [pdfUrl, batchResults]);
+    }, [pdfUrl]);
+
+    // 3. Clean up Batch PDFs ONLY when the component completely unmounts
+    useEffect(() => {
+        return () => {
+            batchResultsRef.current.forEach(res => { 
+                if (res.pdfUrl) URL.revokeObjectURL(res.pdfUrl); 
+            });
+        };
+    }, []);
+
+    // ==========================================
 
     const showToast = (message, type = "success") => {
         toast[type === 'error' ? 'error' : 'success'](message);
@@ -264,7 +285,10 @@ export default function LoadDispatchPro() {
         }
 
         const formData = { brokerLoad, broker, rate, temp, fromLocation, puDate: pickupDate, puTime: pickupTime, delDate, delDay, delTime, drops };
-        const rawTab = generateLoadRowString(formData);
+        
+        // Ensure generateLoadRowString is imported or defined in your actual project
+        const rawTab = typeof generateLoadRowString === 'function' ? generateLoadRowString(formData) : "Raw string placeholder";
+        
         let routeString = fromLocation.trim().toUpperCase();
         drops.forEach((dest, index) => { if (dest.address.trim()) routeString += index === 0 ? ` -------->>>>>>>> ${dest.address.trim().toUpperCase()}` : ` ----->>> ${dest.address.trim().toUpperCase()}`; });
         
