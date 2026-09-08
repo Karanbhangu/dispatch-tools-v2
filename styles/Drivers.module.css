@@ -42,9 +42,20 @@
 
 .container { max-width: 1000px; margin: 0 auto; width: 92%; position: relative; padding-top: 20px; }
 
-.inputStage { max-width: 700px; margin: 0 auto; }
 
-.toggleWrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 24px; }
+/* ========================================================================= */
+/* --- 1. PREMIUM INPUT PROMPT & DROPZONE --- */
+/* ========================================================================= */
+
+.inputStage {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 700px; 
+    margin: 0 auto;
+}
+
+.toggleWrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
 .toggleLabel { font-size: 0.95rem; font-weight: 600; color: var(--text-main); cursor: pointer; user-select: none; }
 .toggleSwitch {
     position: relative; width: 44px; height: 24px; background: var(--border-hard);
@@ -59,22 +70,84 @@
 .toggleSwitchActive .toggleKnob { transform: translateX(20px); }
 
 .dropzone {
-    background: var(--card-bg); border: 2px dashed var(--border-hard); border-radius: 16px;
-    padding: 80px 20px; text-align: center; position: relative; cursor: text;
-    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.dropzone:hover { border-color: var(--primary); }
-.dropzoneFocused {
-    border-color: var(--primary); border-style: solid;
-    box-shadow: 0 0 0 4px var(--primary-light); transform: scale(1.02);
+    position: relative;
+    width: 100%;
+    height: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed var(--border-hard);
+    border-radius: 24px;
+    background: var(--input-bg);
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    cursor: text;
+    overflow: hidden;
 }
 
-.dropIcon { font-size: 40px; color: var(--border-hard); margin-bottom: 20px; transition: 0.2s ease; }
-.dropIconFocused { color: var(--primary); transform: scale(1.1); }
-.dropzone h3 { font-size: 1.25rem; color: var(--text-main); font-weight: 700; margin: 0 0 8px 0; }
-.dropzone p { font-size: 0.95rem; color: var(--text-muted); margin: 0; transition: 0.2s ease; }
-.dropzoneFocused p { color: var(--primary); font-weight: 500; }
-.hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: text; resize: none; }
+.dropzoneFocused {
+    border-color: var(--primary);
+    background: var(--card-bg);
+    box-shadow: 0 10px 30px -10px var(--primary-light), 0 0 0 4px var(--primary-light);
+    transform: translateY(-2px);
+}
+
+.dropIcon {
+    font-size: 56px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0.6;
+}
+
+.dropzoneFocused .dropIcon {
+    color: var(--primary);
+    transform: scale(1.1) translateY(-4px);
+    opacity: 1;
+}
+
+.dropzone h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-main);
+    letter-spacing: -0.5px;
+    transition: color 0.3s;
+}
+
+.dropzoneFocused h3 {
+    color: var(--primary);
+}
+
+.dropzone p {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Strictly hide the textarea visually while keeping it fully active for typing/pasting */
+.hiddenTextarea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0; 
+    resize: none;
+    cursor: text;
+    z-index: 10;
+    /* Extra precautions to prevent text bleed */
+    color: transparent;
+    background: transparent;
+    caret-color: transparent;
+    outline: none;
+    border: none;
+}
+
+
+/* ========================================================================= */
+/* --- 2. TERMINAL & RESULTS STAGE --- */
+/* ========================================================================= */
 
 .scanningStage { max-width: 700px; margin: 0 auto; }
 .scanHeader { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
@@ -111,36 +184,66 @@
     70% { transform: scale(1); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
+
+
 /* ========================================================================= */
-/* --- HIGHWAY TRUCK SETTINGS (FAB & MODAL) --- */
+/* --- 3. PREMIUM EXTENDED FAB (FLEET SETTINGS) --- */
 /* ========================================================================= */
 
 .fabButton {
     position: fixed;
     bottom: 40px;
     right: 40px;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
-    color: white;
+    height: 56px;
+    padding: 6px 20px 6px 8px;
+    border-radius: 999px;
+    background: var(--invert-bg);
+    color: var(--invert-text);
     display: flex;
     align-items: center;
-    justify-content: center;
-    box-shadow: 0 10px 25px rgba(0, 122, 255, 0.4);
+    gap: 12px;
+    box-shadow: var(--shadow-float);
     cursor: pointer;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.05);
     z-index: 100;
-    transition: box-shadow 0.3s ease;
-}
-
-.fabButton .material-icons-round {
-    font-size: 28px;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    font-family: 'Inter', sans-serif;
+    width: auto;
 }
 
 .fabButton:hover {
-    box-shadow: 0 15px 35px rgba(0, 122, 255, 0.6);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    background: var(--invert-hover);
+    border-color: rgba(255, 255, 255, 0.1);
 }
+
+.fabIconWrapper {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 122, 255, 0.4);
+}
+
+.fabIconWrapper .material-icons-round {
+    font-size: 20px;
+    color: #ffffff;
+}
+
+.fabText {
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+}
+
+
+/* ========================================================================= */
+/* --- 4. SETTINGS MODAL --- */
+/* ========================================================================= */
 
 .modalOverlay {
     position: fixed;
