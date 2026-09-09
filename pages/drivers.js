@@ -18,9 +18,12 @@ export default function DriverConversion() {
   const [checkHighway, setCheckHighway] = useState(false);
   const [highwayTrucks, setHighwayTrucks] = useState([]);
   
-  // MODAL STATE
+  // MODAL STATES
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [truckInputText, setTruckInputText] = useState("");
+  
+  const [isCheckModalOpen, setIsCheckModalOpen] = useState(false);
+  const [checkQuery, setCheckQuery] = useState("");
 
   // Load saved trucks on mount
   useEffect(() => {
@@ -66,14 +69,13 @@ export default function DriverConversion() {
     const firstLine = lines[0].trim();
     let firstNum = "";
 
-    // --- NEW ROBUST TRUCK EXTRACTION (Handles Swaps like 1433>1460) ---
+    // --- ROBUST TRUCK EXTRACTION (Handles Swaps like 1433>1460) ---
     if (firstLine.includes('/')) {
         let partBeforeSlash = firstLine.split('/')[0];
         let truckParts = partBeforeSlash.split('>');
         // Always grab the last part in case of a swap, and strip out non-digits
         firstNum = truckParts[truckParts.length - 1].replace(/[^\d]/g, "");
     } else {
-        // Fallback for weird formatting
         firstNum = firstLine.replace(/[^\d]/g, "").substr(0, 4);
     }
 
@@ -216,6 +218,12 @@ export default function DriverConversion() {
       }
   };
 
+  const openCheckModal = () => {
+      setCheckQuery("");
+      setIsCheckModalOpen(true);
+  };
+
+  // Framer Motion Variants
   const tableVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.03 } } };
   const rowVariants = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 400, damping: 30 } } };
 
@@ -351,19 +359,93 @@ export default function DriverConversion() {
             </AnimatePresence>
         </div>
 
-      {/* --- PREMIUM EXTENDED FAB --- */}
-        <motion.button 
-            className={styles.fabButton}
-            onClick={openSettings}
-            whileHover={{ scale: 1.02, translateY: -4 }}
-            whileTap={{ scale: 0.98 }}
-            title="Configure Highway Fleet"
-        >
-            <div className={styles.fabIconWrapper}>
-                <span className="material-icons-round">local_shipping</span>
-            </div>
-            <span className={styles.fabText}>Fleet Settings</span>
-        </motion.button>
+        {/* --- DYNAMIC FLEET SETTINGS FAB GROUP --- */}
+        <div className={styles.fabDock}>
+            <motion.button 
+                className={`${styles.fabButton} ${styles.fabSearch}`}
+                onClick={openCheckModal}
+                whileHover={{ scale: 1.02, translateY: -4 }}
+                whileTap={{ scale: 0.98 }}
+                title="Quick Check Truck"
+            >
+                <div className={styles.fabIconWrapperAlt}>
+                    <span className="material-icons-round">search</span>
+                </div>
+                <span className={styles.fabText}>Quick Check</span>
+            </motion.button>
+
+            <motion.button 
+                className={styles.fabButton}
+                onClick={openSettings}
+                whileHover={{ scale: 1.02, translateY: -4 }}
+                whileTap={{ scale: 0.98 }}
+                title="Configure Highway Fleet"
+            >
+                <div className={styles.fabIconWrapper}>
+                    <span className="material-icons-round">local_shipping</span>
+                </div>
+                <span className={styles.fabText}>Fleet Settings</span>
+            </motion.button>
+        </div>
+
+        {/* --- CHECK TRUCK MODAL (HUD STYLE) --- */}
+        <AnimatePresence>
+            {isCheckModalOpen && (
+                <div className={styles.modalOverlay} onClick={() => setIsCheckModalOpen(false)}>
+                    <motion.div 
+                        className={styles.searchConsoleModal}
+                        onClick={(e) => e.stopPropagation()}
+                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    >
+                        <button className={styles.closeIconBtnFloat} onClick={() => setIsCheckModalOpen(false)}>
+                            <span className="material-icons-round">close</span>
+                        </button>
+                        
+                        <div className={styles.searchConsoleHeader}>
+                            <span className="material-icons-round">radar</span>
+                            <h2>Fleet Locator</h2>
+                        </div>
+                        
+                        <div className={styles.searchConsoleBody}>
+                            <input 
+                                autoFocus
+                                type="text"
+                                className={styles.searchConsoleInput}
+                                placeholder="Enter Truck #..."
+                                value={checkQuery}
+                                onChange={(e) => setCheckQuery(e.target.value)}
+                            />
+                            
+                            <div className={styles.searchConsoleResult}>
+                                {!checkQuery.trim() ? (
+                                    <div className={styles.statusAwaiting}>Awaiting input...</div>
+                                ) : highwayTrucks.includes(checkQuery.trim()) ? (
+                                    <motion.div 
+                                        className={styles.statusFound}
+                                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                                    >
+                                        <div className={styles.pulseRing}></div>
+                                        <span className="material-icons-round">verified</span>
+                                        ON HIGHWAY FLEET
+                                    </motion.div>
+                                ) : (
+                                    <motion.div 
+                                        className={styles.statusMiss}
+                                        initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                                    >
+                                        <span className="material-icons-round">location_city</span>
+                                        LOCAL / UNASSIGNED
+                                    </motion.div>
+                                )}
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+        </AnimatePresence>
 
         {/* --- SETTINGS MODAL --- */}
         <AnimatePresence>
