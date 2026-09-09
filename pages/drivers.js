@@ -419,9 +419,12 @@ export default function DriverConversion() {
                                 onChange={(e) => setCheckQuery(e.target.value)}
                             />
                             
-                            <div className={styles.searchConsoleResult}>
+                           <div className={styles.searchConsoleResult}>
                                 {!checkQuery.trim() ? (
-                                    <div className={styles.statusAwaiting}>Awaiting input...</div>
+                                    <div className={styles.statusAwaiting}>
+                                        <span className="material-icons-round" style={{fontSize: '18px'}}>keyboard</span> 
+                                        READY FOR INPUT
+                                    </div>
                                 ) : highwayTrucks.includes(checkQuery.trim()) ? (
                                     <motion.div 
                                         className={styles.statusFound}
