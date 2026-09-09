@@ -160,9 +160,16 @@
     border: 1px solid var(--border-hard); 
 }
 
-/* FIX: Forced white icon for the primary button, primary color for the secondary button */
-.fabIconWrapper .material-icons-round { font-size: 20px; color: #ffffff !important; }
-.fabIconWrapperAlt .material-icons-round { font-size: 20px; color: var(--primary) !important; }
+/* FORCE icon colors to ignore global theme overrides */
+button .fabIconWrapper span.material-icons-round { 
+    font-size: 20px !important; 
+    color: #ffffff !important; 
+}
+
+button .fabIconWrapperAlt span.material-icons-round { 
+    font-size: 20px !important; 
+    color: var(--primary) !important; 
+}
 
 .fabText { font-weight: 700; font-size: 0.95rem; white-space: nowrap; letter-spacing: 0.3px; }
 
