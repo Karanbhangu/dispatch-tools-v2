@@ -149,7 +149,7 @@
 
 .fabIconWrapper { 
     width: 40px; height: 40px; border-radius: 50%; 
-    background: var(--primary); 
+    background: #88c1ff; 
     display: flex; align-items: center; justify-content: center; 
     box-shadow: 0 2px 8px var(--primary-light); 
 }
