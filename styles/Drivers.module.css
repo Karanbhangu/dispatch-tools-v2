@@ -161,7 +161,7 @@
 }
 
 /* FORCE icon colors to ignore global theme overrides */
-button .fabIconWrapper span.material-icons-round { 
+button .fabIconWrapper .material-icons-round { 
     font-size: 20px !important; 
     color: #ffffff !important; 
 }
