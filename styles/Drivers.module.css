@@ -49,92 +49,25 @@
 /* --- 1. STAGE 1: INPUT PROMPT & DROPZONE --- */
 /* ========================================================================= */
 
-.inputStage {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    max-width: 700px; 
-    margin: 0 auto;
-}
+.inputStage { display: flex; flex-direction: column; gap: 24px; max-width: 700px; margin: 0 auto; }
 
 .toggleWrapper { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
 .toggleLabel { font-size: 0.95rem; font-weight: 600; color: var(--text-main); cursor: pointer; user-select: none; }
-.toggleSwitch {
-    position: relative; width: 44px; height: 24px; background: var(--border-hard);
-    border-radius: 24px; cursor: pointer; transition: 0.3s ease; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
-}
+.toggleSwitch { position: relative; width: 44px; height: 24px; background: var(--border-hard); border-radius: 24px; cursor: pointer; transition: 0.3s ease; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1); }
 .toggleSwitchActive { background: var(--success); }
-.toggleKnob {
-    position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
-    background: #ffffff; border-radius: 50%; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-}
+.toggleKnob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: #ffffff; border-radius: 50%; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
 .toggleSwitchActive .toggleKnob { transform: translateX(20px); }
 
-.dropzone {
-    position: relative;
-    width: 100%;
-    height: 280px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border: 2px dashed var(--border-hard);
-    border-radius: 24px;
-    background: var(--input-bg);
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    cursor: text;
-    overflow: hidden;
-}
+.dropzone { position: relative; width: 100%; height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--border-hard); border-radius: 24px; background: var(--input-bg); transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); cursor: text; overflow: hidden; }
+.dropzoneFocused { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 10px 30px -10px var(--primary-light), 0 0 0 4px var(--primary-light); transform: translateY(-2px); }
 
-.dropzoneFocused {
-    border-color: var(--primary);
-    background: var(--card-bg);
-    box-shadow: 0 10px 30px -10px var(--primary-light), 0 0 0 4px var(--primary-light);
-    transform: translateY(-2px);
-}
-
-.dropIcon {
-    font-size: 56px;
-    color: var(--text-muted);
-    margin-bottom: 16px;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-    opacity: 0.6;
-}
-
-.dropzoneFocused .dropIcon {
-    color: var(--primary);
-    transform: scale(1.1) translateY(-4px);
-    opacity: 1;
-}
-
-.dropzone h3 {
-    margin: 0 0 8px 0;
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--text-main);
-    letter-spacing: -0.5px;
-    transition: color 0.3s;
-}
-
+.dropIcon { font-size: 56px; color: var(--text-muted); margin-bottom: 16px; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); opacity: 0.6; }
+.dropzoneFocused .dropIcon { color: var(--primary); transform: scale(1.1) translateY(-4px); opacity: 1; }
+.dropzone h3 { margin: 0 0 8px 0; font-size: 1.35rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.5px; transition: color 0.3s; }
 .dropzoneFocused h3 { color: var(--primary); }
 .dropzone p { margin: 0; font-size: 1rem; color: var(--text-muted); font-weight: 500; }
 
-.hiddenTextarea {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0; 
-    resize: none;
-    cursor: text;
-    z-index: 10;
-    color: transparent;
-    background: transparent;
-    caret-color: transparent;
-    outline: none;
-    border: none;
-}
+.hiddenTextarea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; resize: none; cursor: text; z-index: 10; color: transparent; background: transparent; caret-color: transparent; outline: none; border: none; }
 
 
 /* ========================================================================= */
@@ -147,9 +80,10 @@
 .scanSpinner { width: 24px; height: 24px; border: 3px solid var(--border-hard); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.scanTerminal { background: #0f172a; border-radius: 12px; padding: 24px; position: relative; box-shadow: var(--shadow-lg); overflow: hidden; height: 250px; border: 1px solid rgba(255,255,255,0.1); }
-.scanTerminal pre { color: var(--success); font-family: 'Roboto Mono', monospace; font-size: 0.85rem; line-height: 1.5; margin: 0; overflow: hidden; height: 100%; white-space: pre-wrap; }
-.terminalOverlay { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, #0f172a 100%); }
+/* Unified to match theme instead of hardcoded black */
+.scanTerminal { background: var(--input-bg); border-radius: 12px; padding: 24px; position: relative; box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); overflow: hidden; height: 250px; border: 1px solid var(--border-hard); }
+.scanTerminal pre { color: var(--primary); font-family: 'Roboto Mono', monospace; font-size: 0.85rem; line-height: 1.5; margin: 0; overflow: hidden; height: 100%; white-space: pre-wrap; }
+.terminalOverlay { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, var(--input-bg) 100%); }
 
 .resultsStage { width: 100%; }
 .tableWrapper { background: var(--card-bg); border: 1px solid var(--border-hard); border-radius: 12px; box-shadow: var(--shadow-md); overflow-x: auto; }
@@ -179,217 +113,133 @@
 
 
 /* ========================================================================= */
-/* --- 3. PREMIUM EXTENDED FAB DOCK & SETTINGS --- */
+/* --- 3. PREMIUM EXTENDED FAB DOCK --- */
 /* ========================================================================= */
 
-.fabDock {
-    position: fixed;
-    bottom: 40px;
-    right: 40px;
-    display: flex;
-    gap: 16px;
-    z-index: 100;
-}
+.fabDock { position: fixed; bottom: 40px; right: 40px; display: flex; gap: 16px; z-index: 100; }
 
+/* Fully tied to standard UI elements now */
 .fabButton {
-    position: relative !important; /* Prevents absolutely any stacking */
+    position: relative !important;
     height: 56px;
     padding: 6px 20px 6px 8px;
     border-radius: 999px;
-    background: var(--invert-bg, #1d1d1f);
-    color: var(--invert-text, #ffffff);
+    background: var(--card-bg);
+    color: var(--text-main);
     display: flex;
     align-items: center;
     gap: 12px;
-    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.1);
+    box-shadow: var(--shadow-float);
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-hard);
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     font-family: 'Inter', sans-serif;
     width: auto;
 }
 
 .fabButton:hover {
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
-    background: var(--invert-hover, #334155);
-    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-lg);
+    background: var(--input-bg);
+    border-color: var(--primary);
 }
 
-.fabSearch {
-    background: var(--card-bg, #ffffff);
-    color: var(--text-main, #0f172a);
-    border: 1px solid var(--border-hard, #e2e8f0);
-}
-
-.fabSearch:hover {
-    background: var(--input-bg, #f8fafc);
-    border-color: var(--border-hard, #cbd5e1);
-}
-
-.fabIconWrapper {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--primary, #007aff);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(0, 122, 255, 0.4);
-}
-
-.fabIconWrapperAlt {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--input-bg, #f1f5f9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border-hard, #e2e8f0);
-}
+.fabIconWrapper { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 122, 255, 0.4); }
+.fabIconWrapperAlt { width: 40px; height: 40px; border-radius: 50%; background: var(--input-bg); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-hard); }
 
 .fabIconWrapper .material-icons-round { font-size: 20px; color: #ffffff; }
-.fabIconWrapperAlt .material-icons-round { font-size: 20px; color: var(--primary, #007aff); }
+.fabIconWrapperAlt .material-icons-round { font-size: 20px; color: var(--primary); }
 
-.fabText {
-    font-weight: 700;
-    font-size: 0.95rem;
-    white-space: nowrap;
-    letter-spacing: 0.3px;
-}
+.fabText { font-weight: 700; font-size: 0.95rem; white-space: nowrap; letter-spacing: 0.3px; }
 
 
 /* ========================================================================= */
 /* --- 4. MODALS (SETTINGS & HUD) --- */
 /* ========================================================================= */
 
-.modalOverlay {
-    position: fixed;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(6px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 5000;
-    padding: 20px;
-}
+.modalOverlay { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 5000; padding: 20px; }
 
-.settingsModal {
-    background: var(--card-bg);
-    width: 100%;
-    max-width: 540px;
-    border-radius: 24px;
-    padding: 32px;
-    box-shadow: var(--shadow-float);
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    border: 1px solid var(--border-hard);
-}
-
-.modalHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border-hard);
-    padding-bottom: 16px;
-}
-
+.settingsModal { background: var(--card-bg); width: 100%; max-width: 540px; border-radius: 24px; padding: 32px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 24px; border: 1px solid var(--border-hard); }
+.modalHeader { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard); padding-bottom: 16px; }
 .modalHeaderTitle { display: flex; align-items: center; gap: 12px; }
 .modalIcon { color: var(--primary); font-size: 28px; background: var(--primary-light); padding: 8px; border-radius: 12px; }
 .modalHeader h2 { margin: 0; font-size: 1.3rem; color: var(--text-main); font-weight: 700; letter-spacing: -0.5px; }
 
-.closeIconBtn {
-    background: var(--input-bg); border: none; width: 36px; height: 36px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; color: var(--text-muted);
-    cursor: pointer; transition: 0.2s;
-}
+.closeIconBtn { background: var(--input-bg); border: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
 .closeIconBtn:hover { background: var(--danger-light); color: var(--danger); }
 
 .modalBody { display: flex; flex-direction: column; gap: 12px; }
 .modalSubtext { margin: 0; color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
 
-.highwayTextarea {
-    width: 100%; height: 220px; resize: none; padding: 16px; border-radius: 12px;
-    border: 1.5px solid var(--border-hard); background: var(--input-bg); color: var(--text-main);
-    font-family: 'Roboto Mono', monospace; font-size: 0.95rem; line-height: 1.6; outline: none; transition: 0.2s ease;
-}
+.highwayTextarea { width: 100%; height: 220px; resize: none; padding: 16px; border-radius: 12px; border: 1.5px solid var(--border-hard); background: var(--input-bg); color: var(--text-main); font-family: 'Roboto Mono', monospace; font-size: 0.95rem; line-height: 1.6; outline: none; transition: 0.2s ease; }
 .highwayTextarea:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); background: var(--card-bg); }
 
-.truckCountBadge {
-    align-self: flex-start; background: var(--success); color: white; padding: 4px 12px;
-    border-radius: 999px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
-}
+.truckCountBadge { align-self: flex-start; background: var(--success); color: white; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3); }
 
 .modalFooter { display: flex; justify-content: flex-end; gap: 12px; padding-top: 8px; }
 
-/* --- HUD SEARCH CONSOLE --- */
+/* --- HUD SEARCH CONSOLE (Now tied strictly to Global Theme) --- */
 .searchConsoleModal {
-    background: rgba(15, 23, 42, 0.9);
+    background: var(--bg-glass);
     backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     width: 100%;
     max-width: 600px;
     border-radius: 32px;
     padding: 40px;
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
-    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: var(--shadow-float);
+    border: 1px solid var(--border-hard);
     position: relative;
     overflow: hidden;
 }
 
 .closeIconBtnFloat {
-    position: absolute; top: 24px; right: 24px; background: rgba(255,255,255,0.1); border: none; width: 40px; height: 40px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; color: white; cursor: pointer; transition: 0.2s;
+    position: absolute; top: 24px; right: 24px; 
+    background: var(--input-bg); border: 1px solid var(--border-hard); 
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; 
+    color: var(--text-muted); cursor: pointer; transition: 0.2s;
 }
-.closeIconBtnFloat:hover { background: rgba(239, 68, 68, 0.8); }
+.closeIconBtnFloat:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
 
-.searchConsoleHeader { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; color: var(--primary, #3b82f6);}
+.searchConsoleHeader { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; color: var(--primary);}
 .searchConsoleHeader .material-icons-round { font-size: 48px; margin-bottom: 12px; animation: pulseGreen 2s infinite;}
-.searchConsoleHeader h2 { margin: 0; font-size: 1.5rem; color: white; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;}
+.searchConsoleHeader h2 { margin: 0; font-size: 1.5rem; color: var(--text-main); font-weight: 700; letter-spacing: 2px; text-transform: uppercase;}
 
 .searchConsoleBody { display: flex; flex-direction: column; gap: 32px; }
 
 .searchConsoleInput {
     width: 100%;
-    background: rgba(255,255,255,0.05);
-    border: 2px solid rgba(255,255,255,0.1);
+    background: var(--input-bg);
+    border: 2px solid var(--border-hard);
     border-radius: 16px;
     padding: 24px;
     font-size: 2.5rem;
     font-weight: 800;
-    color: white;
+    color: var(--text-main);
     text-align: center;
     outline: none;
     font-family: 'Roboto Mono', monospace;
     transition: 0.3s ease;
 }
-.searchConsoleInput:focus { border-color: var(--primary, #3b82f6); box-shadow: 0 0 30px rgba(59, 130, 246, 0.3); background: rgba(0,0,0,0.4);}
-.searchConsoleInput::placeholder { color: rgba(255,255,255,0.2); }
+.searchConsoleInput:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); background: var(--card-bg);}
+.searchConsoleInput::placeholder { color: var(--text-muted); opacity: 0.5; }
 
-.searchConsoleResult {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 60px;
-}
+.searchConsoleResult { display: flex; justify-content: center; align-items: center; min-height: 60px; }
 
-.statusAwaiting { color: rgba(255,255,255,0.4); font-size: 1rem; font-weight: 500; font-style: italic; letter-spacing: 1px;}
+.statusAwaiting { color: var(--text-muted); font-size: 1rem; font-weight: 500; font-style: italic; letter-spacing: 1px;}
 
 .statusFound {
     display: inline-flex; align-items: center; gap: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5);
-    color: var(--success, #10b981); padding: 16px 32px; border-radius: 999px; font-size: 1.25rem; font-weight: 800; letter-spacing: 1.5px;
+    color: var(--success); padding: 16px 32px; border-radius: 999px; font-size: 1.25rem; font-weight: 800; letter-spacing: 1.5px;
     box-shadow: 0 0 40px rgba(16, 185, 129, 0.2); position: relative;
 }
 .statusFound .material-icons-round { font-size: 28px; }
 
-.pulseRing {
-    position: absolute; inset: -4px; border: 2px solid var(--success, #10b981); border-radius: 999px; animation: expandRing 2s infinite cubic-bezier(0.16, 1, 0.3, 1); opacity: 0;
-}
+.pulseRing { position: absolute; inset: -4px; border: 2px solid var(--success); border-radius: 999px; animation: expandRing 2s infinite cubic-bezier(0.16, 1, 0.3, 1); opacity: 0; }
 @keyframes expandRing { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.1); opacity: 0; } }
 
 .statusMiss {
-    display: inline-flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
-    color: #94a3b8; padding: 16px 32px; border-radius: 999px; font-size: 1.25rem; font-weight: 800; letter-spacing: 1.5px;
+    display: inline-flex; align-items: center; gap: 12px; background: var(--input-bg); border: 1px solid var(--border-hard);
+    color: var(--text-muted); padding: 16px 32px; border-radius: 999px; font-size: 1.25rem; font-weight: 800; letter-spacing: 1.5px;
 }
 .statusMiss .material-icons-round { font-size: 28px; }
