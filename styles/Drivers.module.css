@@ -80,7 +80,6 @@
 .scanSpinner { width: 24px; height: 24px; border: 3px solid var(--border-hard); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Unified to match theme instead of hardcoded black */
 .scanTerminal { background: var(--input-bg); border-radius: 12px; padding: 24px; position: relative; box-shadow: inset 0 2px 8px rgba(0,0,0,0.05); overflow: hidden; height: 250px; border: 1px solid var(--border-hard); }
 .scanTerminal pre { color: var(--primary); font-family: 'Roboto Mono', monospace; font-size: 0.85rem; line-height: 1.5; margin: 0; overflow: hidden; height: 100%; white-space: pre-wrap; }
 .terminalOverlay { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 20%, var(--input-bg) 100%); }
@@ -118,7 +117,6 @@
 
 .fabDock { position: fixed; bottom: 40px; right: 40px; display: flex; gap: 16px; z-index: 100; }
 
-/* Fully tied to standard UI elements now */
 .fabButton {
     position: relative !important;
     height: 56px;
@@ -143,11 +141,28 @@
     border-color: var(--primary);
 }
 
-.fabIconWrapper { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 122, 255, 0.4); }
-.fabIconWrapperAlt { width: 40px; height: 40px; border-radius: 50%; background: var(--input-bg); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border-hard); }
+.fabSearch {
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-hard);
+}
 
-.fabIconWrapper .material-icons-round { font-size: 20px; color: #ffffff; }
-.fabIconWrapperAlt .material-icons-round { font-size: 20px; color: var(--primary); }
+.fabIconWrapper { 
+    width: 40px; height: 40px; border-radius: 50%; 
+    background: var(--primary); 
+    display: flex; align-items: center; justify-content: center; 
+    box-shadow: 0 2px 8px var(--primary-light); 
+}
+.fabIconWrapperAlt { 
+    width: 40px; height: 40px; border-radius: 50%; 
+    background: var(--input-bg); 
+    display: flex; align-items: center; justify-content: center; 
+    border: 1px solid var(--border-hard); 
+}
+
+/* FIX: Forced white icon for the primary button, primary color for the secondary button */
+.fabIconWrapper .material-icons-round { font-size: 20px; color: #ffffff !important; }
+.fabIconWrapperAlt .material-icons-round { font-size: 20px; color: var(--primary) !important; }
 
 .fabText { font-weight: 700; font-size: 0.95rem; white-space: nowrap; letter-spacing: 0.3px; }
 
@@ -158,6 +173,7 @@
 
 .modalOverlay { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 5000; padding: 20px; }
 
+/* Fleet Settings Modal */
 .settingsModal { background: var(--card-bg); width: 100%; max-width: 540px; border-radius: 24px; padding: 32px; box-shadow: var(--shadow-float); display: flex; flex-direction: column; gap: 24px; border: 1px solid var(--border-hard); }
 .modalHeader { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-hard); padding-bottom: 16px; }
 .modalHeaderTitle { display: flex; align-items: center; gap: 12px; }
@@ -177,11 +193,9 @@
 
 .modalFooter { display: flex; justify-content: flex-end; gap: 12px; padding-top: 8px; }
 
-/* --- HUD SEARCH CONSOLE (Now tied strictly to Global Theme) --- */
+/* --- HUD SEARCH CONSOLE (PREMIUM REDESIGN) --- */
 .searchConsoleModal {
-    background: var(--bg-glass);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: var(--card-bg); /* Clean card background instead of muddy glass */
     width: 100%;
     max-width: 600px;
     border-radius: 32px;
@@ -202,16 +216,17 @@
 .closeIconBtnFloat:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
 
 .searchConsoleHeader { display: flex; flex-direction: column; align-items: center; margin-bottom: 32px; color: var(--primary);}
-.searchConsoleHeader .material-icons-round { font-size: 48px; margin-bottom: 12px; animation: pulseGreen 2s infinite;}
-.searchConsoleHeader h2 { margin: 0; font-size: 1.5rem; color: var(--text-main); font-weight: 700; letter-spacing: 2px; text-transform: uppercase;}
+.searchConsoleHeader .material-icons-round { font-size: 48px; margin-bottom: 12px; }
+.searchConsoleHeader h2 { margin: 0; font-size: 1.5rem; color: var(--text-main); font-weight: 800; letter-spacing: 2px; text-transform: uppercase;}
 
 .searchConsoleBody { display: flex; flex-direction: column; gap: 32px; }
 
+/* Sleek, borderless input design */
 .searchConsoleInput {
     width: 100%;
     background: var(--input-bg);
-    border: 2px solid var(--border-hard);
-    border-radius: 16px;
+    border: 2px solid transparent;
+    border-radius: 20px;
     padding: 24px;
     font-size: 2.5rem;
     font-weight: 800;
@@ -220,13 +235,26 @@
     outline: none;
     font-family: 'Roboto Mono', monospace;
     transition: 0.3s ease;
+    box-shadow: inset 0 2px 6px var(--border-subtle);
 }
 .searchConsoleInput:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); background: var(--card-bg);}
-.searchConsoleInput::placeholder { color: var(--text-muted); opacity: 0.5; }
+.searchConsoleInput::placeholder { color: var(--text-muted); opacity: 0.4; font-weight: 600;}
 
 .searchConsoleResult { display: flex; justify-content: center; align-items: center; min-height: 60px; }
 
-.statusAwaiting { color: var(--text-muted); font-size: 1rem; font-weight: 500; font-style: italic; letter-spacing: 1px;}
+/* Replaced italics with a crisp bold pill */
+.statusAwaiting { 
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--input-bg); 
+    border: 1px solid var(--border-hard);
+    color: var(--text-muted); 
+    padding: 10px 24px; 
+    border-radius: 999px; 
+    font-weight: 700; 
+    font-size: 0.85rem; 
+    letter-spacing: 1px; 
+    text-transform: uppercase;
+}
 
 .statusFound {
     display: inline-flex; align-items: center; gap: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.5);
