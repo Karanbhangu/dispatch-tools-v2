@@ -142,10 +142,24 @@ export default function NotesPage() {
       <div className={styles.appLayout}>
         
         <aside className={styles.sidebar}>
-          <div className={styles.sidebarBrand}>Docket</div>
+          {/* INLINE STYLES: Locks Docket to the top instantly on SSR */}
+          <div 
+            className={styles.sidebarBrand} 
+            style={{ 
+                position: 'absolute', 
+                top: '40px', 
+                width: '100%', 
+                textAlign: 'center', 
+                margin: 0 
+            }}
+          >
+            Docket
+          </div>
           
+          {/* INLINE STYLES: Pushes the + button down so it doesn't overlap */}
           <div 
             className={styles.addMenuWrapper}
+            style={{ marginTop: '100px' }}
             onMouseEnter={() => setIsMenuOpen(true)}
             onMouseLeave={() => setIsMenuOpen(false)}
           >
@@ -241,7 +255,7 @@ export default function NotesPage() {
 
         <AnimatePresence>
             {isComposing && (
-                // Removed the onClick from the overlay so it strictly waits for Cancel or Save button
+                // Background overlay without onClick to prevent accidental closure
                 <div className={styles.modalOverlay}>
                     <motion.div 
                         className={styles.composeModal}
