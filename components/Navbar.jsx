@@ -16,8 +16,8 @@ const NAV_ITEMS = [
         icon: 'edit', 
         subItems: [
             { path: '/notes', label: 'Secure Notes', icon: 'edit_note', color: '#ec4899' },
-            { path: '/signature', label: 'Signatures Presets', icon: 'history_edu', color: '#f59e0b' } 
-            { path: '/loadInfo', label: 'Load Generate', icon: 'history_edu', color: '#f59e0b' } 
+            { path: '/signature', label: 'Signatures Presets', icon: 'history_edu', color: '#f59e0b' },
+            { path: '/loadInfo', label: 'Load Info Gen', icon: 'mark_chat_read', color: '#25D366' }
         ]
     },
     { path: '/chat', label: 'Chat', icon: 'forum' }, 
