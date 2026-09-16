@@ -1,0 +1,201 @@
+/* styles/LoadInfo.module.css */
+
+.pageWrapper {
+    width: 100%;
+    min-height: calc(100vh - 100px);
+    background-color: var(--bg-main);
+    background-image: var(--bg-gradient);
+    font-family: 'Inter', sans-serif;
+    padding-top: 100px;
+    padding-bottom: 40px;
+}
+
+.topHeader {
+    max-width: 1200px; margin: 0 auto; width: 92%; padding: 20px 0 32px;
+    display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+}
+
+.headerTitles { display: flex; align-items: center; gap: 16px; }
+.iconBox { 
+    width: 48px; height: 48px; background: var(--card-bg); border: 1px solid var(--border-hard);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-sm); color: var(--primary);
+}
+.iconBox .material-icons-round { font-size: 24px; }
+.pageTitle { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); margin: 0 0 4px 0; }
+.pageSubtitle { font-size: 0.95rem; color: var(--text-muted); margin: 0; }
+
+.headerActions { display: flex; gap: 12px; }
+
+.btnSecondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 20px; font-size: 0.9rem; font-weight: 600; 
+    border-radius: 8px; cursor: pointer; transition: 0.15s ease; 
+    font-family: inherit; outline: none; 
+    background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-hard); box-shadow: var(--shadow-sm);
+}
+.btnSecondary:hover { background: var(--input-bg); transform: translateY(-1px); }
+
+.btnWhatsApp {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px 20px; font-size: 0.9rem; font-weight: 700; 
+    border-radius: 8px; cursor: pointer; transition: 0.2s ease; 
+    font-family: inherit; outline: none; border: none;
+    background: #25D366; color: white; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+}
+.btnWhatsApp:hover { background: #1da851; transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37, 211, 102, 0.4); }
+
+.mainGrid {
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 92%;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 32px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .mainGrid { grid-template-columns: 1fr; }
+}
+
+/* --- LEFT PANEL: INPUT FORM --- */
+.inputPanel {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 32px;
+    border: 1px solid var(--border-hard);
+    box-shadow: var(--shadow-float);
+}
+
+.formSection {
+    margin-bottom: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px dashed var(--border-hard);
+}
+
+.sectionTitle { color: var(--text-main); margin-bottom: 20px; font-weight: 700; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; margin-top: 0; }
+.sectionTitle .material-icons-round { font-size: 1.25rem; color: var(--primary); }
+
+.formGroup { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; flex: 1; }
+.formRow { display: flex; gap: 16px; }
+
+.label { font-weight: 600; color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.input {
+    width: 100%; padding: 12px 16px; background: var(--input-bg); border: 1.5px solid var(--border-hard);
+    border-radius: 10px; font-family: "Inter", sans-serif; font-size: 0.95rem; color: var(--text-main); font-weight: 600;
+    transition: all 0.2s ease; outline: none;
+}
+.input:focus { border-color: var(--primary); background: var(--card-bg); box-shadow: 0 0 0 3px var(--primary-light); }
+.uppercase { text-transform: uppercase; }
+
+.rateInputWrapper { position: relative; display: flex; align-items: center; }
+.rateCurrency { position: absolute; left: 16px; color: var(--text-muted); font-weight: 700; font-size: 1rem; z-index: 5;}
+.rateInput { padding-left: 32px; font-family: 'Roboto Mono', monospace; color: var(--success); }
+
+
+/* --- RIGHT PANEL: WHATSAPP PREVIEW --- */
+.previewPanel {
+    background: var(--card-bg);
+    border-radius: 20px;
+    border: 1px solid var(--border-hard);
+    box-shadow: var(--shadow-float);
+    position: sticky;
+    top: 100px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.previewHeader {
+    padding: 20px 24px;
+    background: var(--input-bg);
+    border-bottom: 1px solid var(--border-hard);
+}
+
+.whatsappChatArea {
+    background-color: #e5ddd5;
+    background-image: url('https://www.transparenttextures.com/patterns/cubes.png');
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 400px;
+}
+
+/* Dark mode adjustment for the WhatsApp background to look authentic */
+:global(.dark) .whatsappChatArea, :global([data-theme="dark"]) .whatsappChatArea {
+    background-color: #0b141a;
+    background-image: none;
+}
+
+.whatsappDateWrapper { text-align: center; }
+.whatsappDate {
+    background: rgba(225, 245, 254, 0.9);
+    color: #4a5568;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+:global(.dark) .whatsappDateWrapper .whatsappDate { background: #182229; color: #8696a0; }
+
+.whatsappBubble {
+    align-self: flex-end;
+    background: #dcf8c6;
+    border-radius: 12px 0 12px 12px;
+    padding: 12px 14px 8px;
+    max-width: 90%;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    position: relative;
+    color: #111111;
+}
+
+:global(.dark) .whatsappBubble {
+    background: #005c4b;
+    color: #e9edef;
+}
+
+.whatsappBubble::before {
+    content: ''; position: absolute; top: 0; right: -8px;
+    width: 0; height: 0; border-style: solid; border-width: 12px 12px 0 0;
+    border-color: #dcf8c6 transparent transparent transparent;
+}
+:global(.dark) .whatsappBubble::before { border-color: #005c4b transparent transparent transparent; }
+
+.whatsappText {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin-bottom: 4px;
+}
+
+.placeholder { opacity: 0.4; font-style: italic; }
+
+.whatsappTime {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    font-size: 0.7rem;
+    color: rgba(0,0,0,0.45);
+    margin-top: 4px;
+}
+:global(.dark) .whatsappTime { color: rgba(255,255,255,0.6); }
+
+.btnBigWhatsApp {
+    background: #25D366;
+    color: white;
+    border: none;
+    padding: 18px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.btnBigWhatsApp:hover {
+    background: #1da851;
+}
