@@ -144,6 +144,7 @@ export default function NotesPage() {
         <aside className={styles.sidebar}>
           {/* INLINE STYLES: Locks Docket to the top instantly on SSR */}
           <div 
+  id="docket-hard-lock"
             className={styles.sidebarBrand} 
             style={{ 
                 position: 'absolute', 
