@@ -1,180 +1,92 @@
 /* styles/Notes.module.css */
 
 .appLayout {
-    display: flex;
-    min-height: 100vh;
-    background-color: #f8fafc; 
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    transition: background-color 0.3s ease;
-}
-
-/* ======== SIDEBAR ======== */
-.sidebar {
-    width: 100px;
-    height: 100vh; 
-    position: fixed;
-    top: 0;
-    left: 0;
-    border-right: 1px solid #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-top: 100px; 
-    background: #ffffff; 
-    z-index: 20;
-    transition: background-color 0.3s ease, border-color 0.3s ease;
-    box-sizing: border-box; /* Prevents padding from breaking width */
-}
-
-.sidebarBrand {
-    position: absolute;
-    top: 40px; /* Hard-locked distance from the top */
-    left: 0;
     width: 100%;
-    text-align: center;
-    margin: 0 !important; /* Nukes any rogue margins causing the jump */
-    padding: 0;
-    font-weight: 800;
-    font-size: 1rem;
-    color: #0f172a;
-    line-height: 1;
-    letter-spacing: -0.5px;
-    transition: color 0.3s ease;
+    min-height: calc(100vh - 100px);
+    background-color: var(--bg-main);
+    background-image: var(--bg-gradient);
+    font-family: 'Inter', sans-serif;
+    padding-top: 100px;
+    padding-bottom: 80px;
 }
 
-.addMenuWrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    padding-bottom: 250px; 
-}
-
-.fabAdd {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #0f172a;
-    color: #ffffff;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-    z-index: 10;
-    transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-.fabAdd .material-icons-round {
-    font-size: 24px;
-}
-
-.colorPalette {
-    position: absolute;
-    top: 56px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    pointer-events: none;
-}
-
-.colorDot {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: none;
-    cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+.mainContainer {
+    max-width: 1400px;
     margin: 0 auto;
-    opacity: 0;
-    transform: translateY(-20px) scale(0.5);
-    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1);
-    transition-delay: calc(var(--i) * 0.05s); 
+    width: 92%;
 }
 
-.addMenuWrapper:hover .colorDot {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    pointer-events: auto;
-}
-
-.colorDot:hover {
-    transform: scale(1.3) !important;
-    transition-delay: 0s; 
-}
-
-/* ======== MAIN CONTENT ======== */
-.mainContent {
-    flex: 1;
-    margin-left: 100px; 
-    padding: 100px 50px 50px 50px; 
-    width: calc(100% - 100px);
-    background: transparent;
-}
-
+/* ======== HEADER ======== */
 .header {
     margin-bottom: 40px;
 }
 
-.headerContainer {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    width: 100%;
+.headerTitles { display: flex; align-items: center; gap: 16px; }
+.iconBox { 
+    width: 48px; height: 48px; background: var(--card-bg); border: 1px solid var(--border-hard);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-sm); color: var(--primary);
 }
+.iconBox .material-icons-round { font-size: 24px; }
+.pageTitle { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); margin: 0 0 4px 0; }
+.pageSubtitle { font-size: 0.95rem; color: var(--text-muted); margin: 0; }
 
-.pageTitle {
-    font-size: 3.5rem;
-    font-weight: 800;
-    letter-spacing: -1.5px;
-    color: #0f172a;
-    margin: 0;
-    transition: color 0.3s ease;
-}
-
-.toggleHiddenBtn {
+.emptyState {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    background: transparent;
-    border: none;
-    color: #64748b;
-    font-weight: 600;
-    cursor: pointer;
-    transition: color 0.2s;
+    justify-content: center;
+    padding: 80px 20px;
+    background: var(--card-bg);
+    border: 2px dashed var(--border-hard);
+    border-radius: 24px;
+    text-align: center;
+    margin-top: 40px;
 }
-.toggleHiddenBtn:hover { color: #0f172a; }
+.emptyState .material-icons-round { font-size: 64px; color: var(--border-hard); margin-bottom: 16px; }
+.emptyState h2 { margin: 0 0 8px 0; color: var(--text-main); font-weight: 700; font-size: 1.5rem; }
+.emptyState p { color: var(--text-muted); margin: 0; }
 
-/* ======== NOTES FLEX LAYOUT ======== */
+/* ======== NOTES GRID ======== */
 .notesGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 24px; 
     width: 100%; 
-    padding-bottom: 60px;
 }
 
 .noteCard {
-    border-radius: 20px;
+    border-radius: 24px;
     padding: 24px;
     display: flex;
     flex-direction: column;
-    color: #0f172a; 
     position: relative;
-    transition: box-shadow 0.2s ease-out;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease-out, transform 0.2s ease-out;
+    border: 1px solid rgba(0,0,0,0.05);
+    overflow: hidden;
 }
 
-.isCollapsed {
-    height: 320px;
+/* DARK MODE FIX: Drops a translucent dark glaze over the pastel colors */
+.noteCard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 1;
 }
-.isExpanded {
-    height: auto;
-    min-height: 320px;
-}
+:global(.dark) .noteCard::before { opacity: 1; }
+:global(.dark) .noteCard { border-color: rgba(255,255,255,0.1); box-shadow: var(--shadow-md); }
+
+.isCollapsed { height: 300px; }
+.isExpanded { height: auto; min-height: 300px; }
 
 .noteCard:hover {
-    box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    box-shadow: var(--shadow-float);
+    transform: translateY(-2px);
 }
 
 .cardActions {
@@ -185,39 +97,42 @@
     gap: 4px;
     opacity: 0;
     transition: opacity 0.2s ease;
-    z-index: 5;
+    z-index: 10;
 }
 .noteCard:hover .cardActions { opacity: 1; }
 
 .cardActions button {
-    background: transparent;
+    background: rgba(255,255,255,0.4);
     border: none;
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: rgba(0,0,0,0.4);
+    color: rgba(0,0,0,0.6);
     cursor: pointer;
     transition: 0.2s ease;
+    backdrop-filter: blur(4px);
 }
-.cardActions button:hover { background: rgba(0,0,0,0.08); color: #000000; }
-.cardActions button .material-icons-round { font-size: 16px; }
+.cardActions button:hover { background: rgba(0,0,0,0.1); color: #000000; }
+.cardActions button .material-icons-round { font-size: 18px; }
 
 /* ======== NOTE CONTENT ======== */
 .noteContentWrapper {
-    margin-top: 16px; 
+    margin-top: 8px; 
     margin-bottom: 50px; 
     flex: 1;
+    z-index: 2; /* Sits above the dark mode glaze */
 }
 
 .noteText {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     line-height: 1.6;
     font-weight: 600; 
-    color: rgba(0,0,0,0.85); 
-    letter-spacing: -0.3px;
+    /* Strictly locking text color so it remains dark & readable on pastel backgrounds */
+    color: rgba(0,0,0,0.85) !important; 
+    letter-spacing: -0.2px;
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere; 
@@ -226,7 +141,7 @@
 
 .textCollapsed {
     display: -webkit-box;
-    -webkit-line-clamp: 5; 
+    -webkit-line-clamp: 6; 
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
@@ -236,7 +151,7 @@
     position: absolute;
     bottom: 24px;
     left: 24px;
-    background: rgba(0,0,0,0.08);
+    background: rgba(0,0,0,0.06);
     border: none;
     color: rgba(0,0,0,0.8);
     font-weight: 700;
@@ -245,89 +160,154 @@
     border-radius: 999px;
     cursor: pointer;
     transition: background 0.2s;
+    z-index: 5;
 }
-.expandBtn:hover { background: rgba(0,0,0,0.15); }
+.expandBtn:hover { background: rgba(0,0,0,0.12); }
 
 .editFab {
     position: absolute;
     bottom: 16px;
     right: 16px;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: #0f172a;
-    color: #ffffff;
+    background: var(--text-main);
+    color: var(--bg-main);
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.2s ease-out;
+    transition: transform 0.2s ease-out, box-shadow 0.2s ease;
+    z-index: 5;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
 }
 .editFab .material-icons-round { font-size: 20px; }
-.noteCard:hover .editFab { transform: scale(1.05); }
+.editFab:hover { transform: scale(1.08); box-shadow: 0 6px 14px rgba(0,0,0,0.3); }
 
-/* ======== COMPOSE/EDIT MODAL ======== */
+
+/* ========================================================================= */
+/* --- BOTTOM RIGHT FAB (ADD NOTE) --- */
+/* ========================================================================= */
+.fabDock {
+    position: fixed;
+    bottom: 40px;
+    right: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    z-index: 100;
+}
+
+.colorPalette {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.colorDot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.5);
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    margin: 0 auto;
+    outline: none;
+}
+
+.mainFabBtn {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--invert-bg);
+    color: var(--invert-text);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    transition: box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.mainFabBtn .material-icons-round { font-size: 32px; }
+.mainFabBtn:hover { box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3); background: var(--invert-hover); }
+
+
+/* ========================================================================= */
+/* --- COMPOSE/EDIT MODAL --- */
+/* ========================================================================= */
 .modalOverlay {
     position: fixed;
     inset: 0;
-    background: rgba(255,255,255,0.7);
-    backdrop-filter: blur(8px);
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(6px);
     display: flex;
     justify-content: center;
     align-items: center;
     z-index: 9999;
     padding: 20px;
-    transition: background 0.3s ease;
 }
 
 .composeModal {
     width: 100%;
-    max-width: 500px;
+    max-width: 540px;
     min-height: 400px;
     border-radius: 24px;
-    padding: 30px;
+    padding: 32px;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.2);
+    position: relative;
 }
+
+/* Modals also get the dark glaze in dark mode */
+.composeModal::before {
+    content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25);
+    pointer-events: none; opacity: 0; transition: opacity 0.3s ease; z-index: 1; border-radius: inherit;
+}
+:global(.dark) .composeModal::before { opacity: 1; }
 
 .modalTopBar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    z-index: 2;
 }
 
 .modalLabel {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: rgba(0,0,0,0.6);
+    color: rgba(0,0,0,0.5);
 }
 
 .inlineColorPicker {
     display: flex;
     gap: 8px;
     align-items: center;
-    background: rgba(255,255,255,0.3);
-    padding: 6px;
+    background: rgba(255,255,255,0.4);
+    padding: 8px;
     border-radius: 999px;
 }
 
 .miniColorDot {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: 2px solid transparent;
     cursor: pointer;
     padding: 0;
     transition: transform 0.2s ease-out;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
 }
 .miniColorDot:hover { transform: scale(1.2); }
-.activeColor { border-color: rgba(0,0,0,0.6); transform: scale(1.1); }
+.activeColor { border-color: rgba(0,0,0,0.8); transform: scale(1.1); }
 
 .composeTextarea {
     flex: 1;
@@ -339,8 +319,9 @@
     font-size: 1.25rem;
     font-family: inherit;
     font-weight: 600;
-    color: rgba(0,0,0,0.85);
-    line-height: 1.5;
+    color: rgba(0,0,0,0.85) !important; 
+    line-height: 1.6;
+    z-index: 2;
 }
 .composeTextarea::placeholder { color: rgba(0,0,0,0.3); }
 
@@ -348,19 +329,22 @@
     display: flex;
     justify-content: flex-end;
     gap: 12px;
-    margin-top: 20px;
+    margin-top: 24px;
+    z-index: 2;
 }
 
 .btnCancel {
-    background: transparent;
+    background: rgba(0,0,0,0.05);
     border: none;
     font-weight: 700;
     font-size: 1rem;
     color: rgba(0,0,0,0.6);
     cursor: pointer;
-    padding: 10px 20px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    transition: 0.2s ease;
 }
-.btnCancel:hover { color: #000000; }
+.btnCancel:hover { background: rgba(0,0,0,0.1); color: #000; }
 
 .btnSave {
     background: #0f172a;
@@ -368,59 +352,10 @@
     border: none;
     font-weight: 700;
     font-size: 1rem;
-    padding: 10px 24px;
+    padding: 12px 32px;
     border-radius: 999px;
     cursor: pointer;
     transition: 0.2s ease-out;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 }
-.btnSave:hover { transform: scale(1.05); }
-
-/* ========================================= */
-/* ======== DARK MODE OVERRIDES ======== */
-/* ========================================= */
-:global(.dark) .appLayout {
-    background-color: #0b1121; 
-}
-
-:global(.dark) .sidebar {
-    background-color: #0f172a;
-    border-right-color: #1e293b;
-}
-
-:global(.dark) .sidebarBrand {
-    color: #f8fafc;
-}
-
-:global(.dark) .fabAdd {
-    background: #f8fafc;
-    color: #0f172a;
-}
-
-:global(.dark) .pageTitle {
-    color: #f8fafc;
-}
-
-:global(.dark) .toggleHiddenBtn {
-    color: #94a3b8;
-}
-:global(.dark) .toggleHiddenBtn:hover {
-    color: #ffffff;
-}
-
-:global(.dark) .noteCard {
-    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-}
-
-:global(.dark) .modalOverlay {
-    background: rgba(11, 17, 33, 0.75);
-}
-
-@media (max-width: 768px) {
-    .sidebar { width: 100%; position: relative; height: auto; border-right: none; border-bottom: 1px solid #e2e8f0; flex-direction: row; justify-content: space-between; padding: 16px 24px; }
-    :global(.dark) .sidebar { border-bottom-color: #1e293b; }
-    .sidebarBrand { margin: 0; }
-    .addMenuWrapper { padding: 0; }
-    .colorPalette { top: 0; right: 60px; flex-direction: row; transform: translateX(10px); }
-    .mainContent { margin-left: 0; padding: 24px; width: 100%; }
-    .pageTitle { font-size: 2.5rem; }
-}
+.btnSave:hover { transform: scale(1.05); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
