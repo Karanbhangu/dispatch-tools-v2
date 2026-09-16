@@ -122,56 +122,93 @@ export default function NotesPage() {
       localStorage.setItem("m_notes", JSON.stringify(updated));
   };
 
-  // Framer Motion variants for the dropping color palette
+  // Menu animates UP from the bottom FAB now
   const menuVariants = {
       hidden: { transition: { staggerChildren: 0.05, staggerDirection: -1 } },
       visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } }
   };
   const dotVariants = {
-      hidden: { opacity: 0, y: -20, scale: 0.5 },
+      hidden: { opacity: 0, y: 20, scale: 0.5 },
       visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 400, damping: 20 } }
   };
 
   return (
     <>
       <Head>
-        <title>Notes | Dispatch Pro</title>
+        <title>Secure Notes | Dispatch Pro</title>
         <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/edit-note-rounded.svg?color=%23007aff" />
       </Head>
       
       <div className={styles.appLayout}>
-        
-        <aside className={styles.sidebar}>
-          {/* INLINE STYLES: Locks Docket to the top instantly on SSR */}
-          <div 
-  id="docket-hard-lock"
-            className={styles.sidebarBrand} 
-            style={{ 
-                position: 'absolute', 
-                top: '40px', 
-                width: '100%', 
-                textAlign: 'center', 
-                margin: 0 
-            }}
-          >
-            Docket
-          </div>
-          
-          {/* INLINE STYLES: Pushes the + button down so it doesn't overlap */}
-          <div 
-            className={styles.addMenuWrapper}
-            style={{ marginTop: '100px' }}
+        <div className={styles.mainContainer}>
+            <header className={styles.header}>
+                <div className={styles.headerTitles}>
+                    <div className={styles.iconBox}><span className="material-icons-round">edit_note</span></div>
+                    <div>
+                        <h1 className={styles.pageTitle}>Secure Notes</h1>
+                        <p className={styles.pageSubtitle}>Pin down load references, driver details, and quick thoughts.</p>
+                    </div>
+                </div>
+            </header>
+
+            {notes.length === 0 ? (
+                <div className={styles.emptyState}>
+                    <span className="material-icons-round">note_stack</span>
+                    <h2>No notes yet</h2>
+                    <p>Click the + button in the corner to create your first note.</p>
+                </div>
+            ) : (
+                <motion.div layout transition={{ duration: 0.2, ease: "easeOut" }} className={styles.notesGrid}>
+                    <AnimatePresence>
+                        {notes.map((note) => {
+                            const originalIndex = notes.findIndex(n => n.id === note.id);
+                            const isLongText = note.text.length > 150 || note.text.split('\n').length > 5;
+
+                            return (
+                                <motion.div
+                                    layout
+                                    key={note.id}
+                                    initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                                    exit={{ opacity: 0, scale: 0.95, y: -20 }}
+                                    transition={{ duration: 0.2, ease: "easeOut" }} 
+                                    className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
+                                    style={{ backgroundColor: note.color }}
+                                >
+                                    <div className={styles.cardActions}>
+                                        <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
+                                        <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete_outline</span></button>
+                                    </div>
+
+                                    <div className={styles.noteContentWrapper}>
+                                        <div className={`${styles.noteText} ${note.collapsed ? styles.textCollapsed : styles.textExpanded}`}>
+                                            {note.text}
+                                        </div>
+                                    </div>
+                                    
+                                    {isLongText && (
+                                        <button className={styles.expandBtn} onClick={() => toggleCollapse(note.id)}>
+                                            {note.collapsed ? "Show more" : "Show less"}
+                                        </button>
+                                    )}
+
+                                    <button className={styles.editFab} onClick={() => editNote(originalIndex)} title="Edit Note">
+                                        <span className="material-icons-round">edit</span>
+                                    </button>
+                                </motion.div>
+                            );
+                        })}
+                    </AnimatePresence>
+                </motion.div>
+            )}
+        </div>
+
+        {/* --- BOTTOM RIGHT ADD BUTTON --- */}
+        <div 
+            className={styles.fabDock}
             onMouseEnter={() => setIsMenuOpen(true)}
             onMouseLeave={() => setIsMenuOpen(false)}
-          >
-            <motion.button 
-                className={styles.fabAdd}
-                animate={{ rotate: isMenuOpen ? 45 : 0 }}
-                transition={{ type: "spring", stiffness: 300 }}
-            >
-                <span className="material-icons-round">add</span>
-            </motion.button>
-            
+        >
             <AnimatePresence>
                 {isMenuOpen && (
                     <motion.div 
@@ -181,11 +218,11 @@ export default function NotesPage() {
                         animate="visible"
                         exit="hidden"
                     >
-                        {COLORS.map((color, i) => (
+                        {COLORS.slice().reverse().map((color, i) => (
                             <motion.button 
                                 key={i} 
                                 variants={dotVariants}
-                                whileHover={{ scale: 1.25 }}
+                                whileHover={{ scale: 1.2 }}
                                 className={styles.colorDot} 
                                 style={{ backgroundColor: color }} 
                                 onClick={() => handleInitiateCompose(color)}
@@ -195,76 +232,27 @@ export default function NotesPage() {
                     </motion.div>
                 )}
             </AnimatePresence>
-          </div>
-        </aside>
 
-        <main className={styles.mainContent}>
-            
-            <header className={styles.header}>
-                <div className={styles.headerContainer}>
-                    <h1 className={styles.pageTitle}>Notes</h1>
-                </div>
-            </header>
+            <motion.button 
+                className={styles.mainFabBtn}
+                animate={{ rotate: isMenuOpen ? 45 : 0 }}
+                transition={{ type: "spring", stiffness: 300 }}
+            >
+                <span className="material-icons-round">add</span>
+            </motion.button>
+        </div>
 
-            <motion.div layout transition={{ duration: 0.2, ease: "easeOut" }} className={styles.notesGrid}>
-                <AnimatePresence>
-                    {notes.map((note) => {
-                        const originalIndex = notes.findIndex(n => n.id === note.id);
-                        const isLongText = note.text.length > 150 || note.text.split('\n').length > 5;
-
-                        return (
-                            <motion.div
-                                layout
-                                key={note.id}
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.95 }}
-                                transition={{ duration: 0.2, ease: "easeOut" }} 
-                                className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
-                                style={{ backgroundColor: note.color }}
-                            >
-                                <div className={styles.cardActions}>
-                                    <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
-                                    <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
-                                </div>
-
-                                <div className={styles.noteContentWrapper}>
-                                    <div className={`${styles.noteText} ${note.collapsed ? styles.textCollapsed : styles.textExpanded}`}>
-                                        {note.text}
-                                    </div>
-                                </div>
-                                
-                                {isLongText && (
-                                    <button 
-                                        className={styles.expandBtn} 
-                                        onClick={() => toggleCollapse(note.id)}
-                                    >
-                                        {note.collapsed ? "Show more" : "Show less"}
-                                    </button>
-                                )}
-
-                                <button className={styles.editFab} onClick={() => editNote(originalIndex)}>
-                                    <span className="material-icons-round">edit</span>
-                                </button>
-                            </motion.div>
-                        );
-                    })}
-                </AnimatePresence>
-            </motion.div>
-
-        </main>
-
+        {/* --- COMPOSE MODAL --- */}
         <AnimatePresence>
             {isComposing && (
-                // Background overlay without onClick to prevent accidental closure
                 <div className={styles.modalOverlay}>
                     <motion.div 
                         className={styles.composeModal}
                         style={{ backgroundColor: composerColor }}
                         onClick={e => e.stopPropagation()}
-                        initial={{ opacity: 0, y: 15 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 15 }}
+                        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 20, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
                     >
                         <div className={styles.modalTopBar}>
@@ -277,6 +265,7 @@ export default function NotesPage() {
                                         style={{ backgroundColor: c }}
                                         onClick={() => setComposerColor(c)}
                                         type="button"
+                                        title="Change Color"
                                     />
                                 ))}
                             </div>
@@ -291,7 +280,7 @@ export default function NotesPage() {
                         />
                         <div className={styles.composeActions}>
                             <button className={styles.btnCancel} onClick={() => setIsComposing(false)}>Cancel</button>
-                            <button className={styles.btnSave} onClick={saveNote}>Save</button>
+                            <button className={styles.btnSave} onClick={saveNote}>Save Note</button>
                         </div>
                     </motion.div>
                 </div>
