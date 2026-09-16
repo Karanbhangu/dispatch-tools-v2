@@ -1,15 +1,5 @@
 /* styles/LoadInfo.module.css */
-:global(.dark) input[type="date"]::-webkit-calendar-picker-indicator,
-:global([data-theme="dark"]) input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    opacity: 0.6;
-    cursor: pointer;
-}
 
-:global(.dark) input[type="date"]::-webkit-calendar-picker-indicator:hover,
-:global([data-theme="dark"]) input[type="date"]::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-}
 .pageWrapper {
     width: 100%;
     min-height: calc(100vh - 100px);
@@ -134,7 +124,6 @@
     min-height: 400px;
 }
 
-/* Dark mode adjustment for the WhatsApp background to look authentic */
 :global(.dark) .whatsappChatArea, :global([data-theme="dark"]) .whatsappChatArea {
     background-color: #0b141a;
     background-image: none;
@@ -208,4 +197,17 @@
 }
 .btnBigWhatsApp:hover {
     background: #1da851;
+}
+
+/* --- Fix native calendar icon in Dark Mode --- */
+:global(.dark) input[type="date"]::-webkit-calendar-picker-indicator,
+:global([data-theme="dark"]) input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    opacity: 0.6;
+    cursor: pointer;
+}
+
+:global(.dark) input[type="date"]::-webkit-calendar-picker-indicator:hover,
+:global([data-theme="dark"]) input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
 }
