@@ -9,11 +9,11 @@ export default function LoadInfo() {
     const [companyName, setCompanyName] = useState("");
     
     const [puLoc, setPuLoc] = useState("");
-    const [puDate, setPuDate] = useState(""); // Now stores YYYY-MM-DD from calendar
+    const [puDate, setPuDate] = useState(""); 
     const [puTime, setPuTime] = useState("");
 
     const [delLoc, setDelLoc] = useState("");
-    const [delDate, setDelDate] = useState(""); // Now stores YYYY-MM-DD from calendar
+    const [delDate, setDelDate] = useState(""); 
     const [delTime, setDelTime] = useState("");
 
     const [commodity, setCommodity] = useState("");
@@ -30,19 +30,19 @@ export default function LoadInfo() {
         return dateString;
     };
 
-    // --- WHATSAPP GENERATOR ---
+    // --- WHATSAPP GENERATOR (Strictly Text/Markdown) ---
     const generateWhatsAppText = () => {
         const company = companyName ? companyName.trim().toUpperCase() : "[COMPANY NAME]";
-        let text = `🚚 *NEW LOAD FROM ${company}*\n\n`;
+        let text = `*NEW LOAD FROM ${company}*\n\n`;
         
-        text += `📍 *PICKUP:* ${puLoc.trim().toUpperCase() || "[Location]"}\n`;
-        text += `📅 ${formatDate(puDate) || "[Date]"} @ ⏰ ${puTime.toUpperCase() || "[Time]"}\n\n`;
+        text += `*PICKUP:* ${puLoc.trim().toUpperCase() || "[Location]"}\n`;
+        text += `${formatDate(puDate) || "[Date]"} @ ${puTime.toUpperCase() || "[Time]"}\n\n`;
         
-        text += `📍 *DELIVERY:* ${delLoc.trim().toUpperCase() || "[Location]"}\n`;
-        text += `📅 ${formatDate(delDate) || "[Date]"} @ ⏰ ${delTime.toUpperCase() || "[Time]"}\n\n`;
+        text += `*DELIVERY:* ${delLoc.trim().toUpperCase() || "[Location]"}\n`;
+        text += `${formatDate(delDate) || "[Date]"} @ ${delTime.toUpperCase() || "[Time]"}\n\n`;
         
-        text += `📦 *COMMODITY:* ${commodity.trim().toUpperCase() || "[Commodity]"} @ ${temp.trim().toUpperCase() || "[Temp]"}\n`;
-        text += `💰 *RATE:* $${rate || "[Rate]"}`;
+        text += `*COMMODITY:* ${commodity.trim().toUpperCase() || "[Commodity]"} @ ${temp.trim().toUpperCase() || "[Temp]"}\n`;
+        text += `*RATE:* $${rate || "[Rate]"}`;
 
         return text;
     };
@@ -50,7 +50,7 @@ export default function LoadInfo() {
     const handleCopy = () => {
         const text = generateWhatsAppText();
         navigator.clipboard.writeText(text).then(() => {
-            toast.success("Message copied for WhatsApp! ✨");
+            toast.success("Message copied for WhatsApp!");
         }).catch(() => {
             toast.error("Failed to copy message.");
         });
@@ -117,7 +117,6 @@ export default function LoadInfo() {
                             <div className={styles.formRow}>
                                 <div className={styles.formGroup}>
                                     <label className={styles.label}>Date</label>
-                                    {/* Using native HTML5 Calendar picker */}
                                     <input type="date" className={styles.input} value={puDate} onChange={(e) => setPuDate(e.target.value)} />
                                 </div>
                                 <div className={styles.formGroup}>
@@ -137,7 +136,6 @@ export default function LoadInfo() {
                             <div className={styles.formRow}>
                                 <div className={styles.formGroup}>
                                     <label className={styles.label}>Date</label>
-                                    {/* Using native HTML5 Calendar picker */}
                                     <input type="date" className={styles.input} value={delDate} onChange={(e) => setDelDate(e.target.value)} />
                                 </div>
                                 <div className={styles.formGroup}>
@@ -189,13 +187,13 @@ export default function LoadInfo() {
                             
                             <div className={styles.whatsappBubble}>
                                 <div className={styles.whatsappText}>
-                                    🚚 <strong>NEW LOAD FROM {companyName.toUpperCase() || <span className={styles.placeholder}>[COMPANY]</span>}</strong><br/><br/>
-                                    📍 <strong>PICKUP:</strong> {puLoc.toUpperCase() || <span className={styles.placeholder}>[Location]</span>}<br/>
-                                    📅 {formatDate(puDate) || <span className={styles.placeholder}>[Date]</span>} @ ⏰ {puTime.toUpperCase() || <span className={styles.placeholder}>[Time]</span>}<br/><br/>
-                                    📍 <strong>DELIVERY:</strong> {delLoc.toUpperCase() || <span className={styles.placeholder}>[Location]</span>}<br/>
-                                    📅 {formatDate(delDate) || <span className={styles.placeholder}>[Date]</span>} @ ⏰ {delTime.toUpperCase() || <span className={styles.placeholder}>[Time]</span>}<br/><br/>
-                                    📦 <strong>COMMODITY:</strong> {commodity.toUpperCase() || <span className={styles.placeholder}>[Commodity]</span>} @ {temp.toUpperCase() || <span className={styles.placeholder}>[Temp]</span>}<br/>
-                                    💰 <strong>RATE:</strong> ${rate || <span className={styles.placeholder}>[Rate]</span>}
+                                    <strong>NEW LOAD FROM {companyName.toUpperCase() || <span className={styles.placeholder}>[COMPANY]</span>}</strong><br/><br/>
+                                    <strong>PICKUP:</strong> {puLoc.toUpperCase() || <span className={styles.placeholder}>[Location]</span>}<br/>
+                                    {formatDate(puDate) || <span className={styles.placeholder}>[Date]</span>} @ {puTime.toUpperCase() || <span className={styles.placeholder}>[Time]</span>}<br/><br/>
+                                    <strong>DELIVERY:</strong> {delLoc.toUpperCase() || <span className={styles.placeholder}>[Location]</span>}<br/>
+                                    {formatDate(delDate) || <span className={styles.placeholder}>[Date]</span>} @ {delTime.toUpperCase() || <span className={styles.placeholder}>[Time]</span>}<br/><br/>
+                                    <strong>COMMODITY:</strong> {commodity.toUpperCase() || <span className={styles.placeholder}>[Commodity]</span>} @ {temp.toUpperCase() || <span className={styles.placeholder}>[Temp]</span>}<br/>
+                                    <strong>RATE:</strong> ${rate || <span className={styles.placeholder}>[Rate]</span>}
                                 </div>
                                 <div className={styles.whatsappTime}>
                                     {new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} 
