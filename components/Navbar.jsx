@@ -125,8 +125,11 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <LayoutGroup>
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
-                            const isActive = (router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/')) ||
-                                             (item.subItems && item.subItems.some(sub => router.pathname.startsWith(sub.path)));
+                            // FIX: Strict matching prevents '/loadInfo' from activating '/load'
+                            const isActive = 
+                                (item.path === '/' && router.pathname === '/') ||
+                                (item.path !== '/' && (router.pathname === item.path || router.pathname.startsWith(item.path + '/'))) ||
+                                (item.subItems && item.subItems.some(sub => router.pathname === sub.path || router.pathname.startsWith(sub.path + '/')));
                             
                             const isHovered = hoveredPath === item.path;
                             const showText = isActive || isHovered;
@@ -145,7 +148,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         if (hasDropdown) setActiveDropdown(null);
                                     }}
                                 >
-                                    {/* Link directly to the item.path so the parent page works */}
                                     <Link href={item.path} passHref legacyBehavior>
                                         <motion.a
                                             className={`${styles.islandItem} ${isActive ? styles.activeItem : ''}`}
@@ -249,8 +251,11 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 {isMobileMenuOpen && (
                     <motion.div className={styles.mobileMenu} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
                         {NAV_ITEMS.map((item) => {
-                            const isActive = (router.pathname.startsWith(item.path) && (item.path !== '/' || router.pathname === '/')) ||
-                                             (item.subItems && item.subItems.some(sub => router.pathname.startsWith(sub.path)));
+                            // FIX: Strict matching prevents '/loadInfo' from activating '/load' in mobile menu
+                            const isActive = 
+                                (item.path === '/' && router.pathname === '/') ||
+                                (item.path !== '/' && (router.pathname === item.path || router.pathname.startsWith(item.path + '/'))) ||
+                                (item.subItems && item.subItems.some(sub => router.pathname === sub.path || router.pathname.startsWith(sub.path + '/')));
 
                             return (
                                 <div key={item.path} className={styles.mobileMenuBlock}>
