@@ -159,3 +159,22 @@ html {
 .dark #nprogress .bar::after {
     background-image: url('https://api.iconify.design/material-symbols/local-shipping-rounded.svg?color=%230a84ff');
 }
+/* --- PREVENT NOTES SIDEBAR HYDRATION JUMP --- */
+#docket-hard-lock {
+    position: absolute !important;
+    top: 40px !important;
+    left: 0 !important;
+    width: 100% !important;
+    text-align: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Ensure it behaves correctly on mobile */
+@media (max-width: 768px) {
+    #docket-hard-lock {
+        position: relative !important;
+        top: 0 !important;
+        width: auto !important;
+    }
+}
