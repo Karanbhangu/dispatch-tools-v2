@@ -136,7 +136,7 @@ export default function NotesPage() {
     <>
       <Head>
         <title>Notes | Dispatch Pro</title>
-    <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/edit-note-rounded.svg?color=%23007aff" />
+        <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/edit-note-rounded.svg?color=%23007aff" />
       </Head>
       
       <div className={styles.appLayout}>
@@ -208,7 +208,6 @@ export default function NotesPage() {
                                 className={`${styles.noteCard} ${note.collapsed ? styles.isCollapsed : styles.isExpanded}`}
                                 style={{ backgroundColor: note.color }}
                             >
-                                {/* Clean Action Buttons (Hidden by default, appear on hover) */}
                                 <div className={styles.cardActions}>
                                     <button onClick={() => copyNote(originalIndex)} title="Copy"><span className="material-icons-round">content_copy</span></button>
                                     <button onClick={() => deleteNote(originalIndex)} title="Delete"><span className="material-icons-round">delete</span></button>
@@ -242,7 +241,8 @@ export default function NotesPage() {
 
         <AnimatePresence>
             {isComposing && (
-                <div className={styles.modalOverlay} onClick={() => setIsComposing(false)}>
+                // Removed the onClick from the overlay so it strictly waits for Cancel or Save button
+                <div className={styles.modalOverlay}>
                     <motion.div 
                         className={styles.composeModal}
                         style={{ backgroundColor: composerColor }}
