@@ -23,15 +23,19 @@
     background: #ffffff; 
     z-index: 20;
     transition: background-color 0.3s ease, border-color 0.3s ease;
+    box-sizing: border-box; /* Prevents padding from breaking width */
 }
 
 .sidebarBrand {
     font-weight: 800;
     font-size: 1rem;
     color: #0f172a;
-    margin-bottom: 50px;
+    margin: 0 0 50px 0; /* Hardcoded margins prevent layout shifts */
+    line-height: 1;
     letter-spacing: -0.5px;
     transition: color 0.3s ease;
+    text-align: center;
+    width: 100%;
 }
 
 .addMenuWrapper {
@@ -152,7 +156,7 @@
     padding: 24px;
     display: flex;
     flex-direction: column;
-    color: #0f172a; /* Card text stays dark even in dark mode because backgrounds are pastel */
+    color: #0f172a; 
     position: relative;
     transition: box-shadow 0.2s ease-out;
 }
@@ -169,7 +173,6 @@
     box-shadow: 0 10px 25px rgba(0,0,0,0.06);
 }
 
-/* Invisible Actions that fade in elegantly */
 .cardActions {
     position: absolute;
     top: 16px;
@@ -209,7 +212,7 @@
     font-size: 1.1rem;
     line-height: 1.6;
     font-weight: 600; 
-    color: rgba(0,0,0,0.85); /* Stays dark for pastel contrast */
+    color: rgba(0,0,0,0.85); 
     letter-spacing: -0.3px;
     margin: 0;
     white-space: pre-wrap;
@@ -332,7 +335,7 @@
     font-size: 1.25rem;
     font-family: inherit;
     font-weight: 600;
-    color: rgba(0,0,0,0.85); /* Stays dark for pastel contrast */
+    color: rgba(0,0,0,0.85);
     line-height: 1.5;
 }
 .composeTextarea::placeholder { color: rgba(0,0,0,0.3); }
@@ -368,12 +371,11 @@
 }
 .btnSave:hover { transform: scale(1.05); }
 
-
 /* ========================================= */
 /* ======== DARK MODE OVERRIDES ======== */
 /* ========================================= */
 :global(.dark) .appLayout {
-    background-color: #0b1121; /* Deep slate background */
+    background-color: #0b1121; 
 }
 
 :global(.dark) .sidebar {
