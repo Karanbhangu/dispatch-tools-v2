@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     try {
         console.log("✅ Sending BATCH request to Gemini AI...");
         const genAI = new GoogleGenerativeAI(apiKey);
-        const modelNames = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-2.5-flash"];
+        const modelNames = ["gemini-3.6-flash"];
         let result = null;
 
         // UPDATED: If includeFullAddress is true, we force it to grab ALL possible pickup numbers.
