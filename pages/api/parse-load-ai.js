@@ -22,7 +22,7 @@ export default async function handler(req, res) {
         console.log("✅ Backend received OCR text, sending to Gemini AI for New Load...");
         const genAI = new GoogleGenerativeAI(apiKey);
 
-        const MODELS = [
+       const modelNames = [
   "gemini-3.8-flash",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
