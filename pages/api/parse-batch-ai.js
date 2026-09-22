@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     try {
         console.log("✅ Sending BATCH request to Gemini AI...");
         const genAI = new GoogleGenerativeAI(apiKey);
-       const MODELS = [
+       const modelNames = [
   "gemini-3.8-flash",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
