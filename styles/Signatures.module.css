@@ -42,8 +42,29 @@
 .inputGroup { margin-bottom: 20px; text-align: left; }
 .inputGroup label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-left: 4px; }
 .inputGroup label span { text-transform: none; font-weight: 500; opacity: 0.7; }
-.inputGroup input[type="text"] { width: 100%; padding: 14px 16px; border-radius: 12px; background: var(--input-bg); border: 1.5px solid var(--border-hard); color: var(--text-main); font-size: 1rem; outline: none; transition: 0.15s ease; font-family: inherit; font-weight: 500; }
-.inputGroup input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); background: var(--card-bg); }
+
+/* FIX: Added 'select' here so dynamic dropdowns match text inputs perfectly */
+.inputGroup input[type="text"],
+.inputGroup select { 
+    width: 100%; 
+    padding: 14px 16px; 
+    border-radius: 12px; 
+    background: var(--input-bg); 
+    border: 1.5px solid var(--border-hard); 
+    color: var(--text-main); 
+    font-size: 1rem; 
+    outline: none; 
+    transition: 0.15s ease; 
+    font-family: inherit; 
+    font-weight: 500; 
+    appearance: auto;
+}
+.inputGroup input[type="text"]:focus,
+.inputGroup select:focus { 
+    border-color: var(--primary); 
+    box-shadow: 0 0 0 3px var(--primary-light); 
+    background: var(--card-bg); 
+}
 
 .templatesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; padding-bottom: 40px; }
 
@@ -120,8 +141,6 @@
 @keyframes spin { 
     100% { transform: rotate(360deg); } 
 }
-
-/* Add this to the BOTTOM of styles/Signatures.module.css */
 
 /* --- GENERATIVE AI HEADER BUTTON --- */
 .btnAiMagic {
@@ -304,27 +323,3 @@
 }
 .aiBtnUse:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
 .aiBtnUse:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* Update this block to include select elements */
-.inputGroup input[type="text"],
-.inputGroup select { 
-    width: 100%; 
-    padding: 14px 16px; 
-    border-radius: 12px; 
-    background: var(--input-bg); 
-    border: 1.5px solid var(--border-hard); 
-    color: var(--text-main); 
-    font-size: 1rem; 
-    outline: none; 
-    transition: 0.15s ease; 
-    font-family: inherit; 
-    font-weight: 500; 
-    appearance: auto; /* Ensures the dropdown arrow appears */
-}
-
-.inputGroup input[type="text"]:focus,
-.inputGroup select:focus { 
-    border-color: var(--primary); 
-    box-shadow: 0 0 0 3px var(--primary-light); 
-    background: var(--card-bg); 
-}
