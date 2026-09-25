@@ -329,23 +329,28 @@ export default function Signatures() {
         toast.success(editingCustomId ? "Template Updated!" : "Template Saved!");
     };
 
-    // --- NEW: DYNAMIC VARIABLES COPY ENGINE ---
+    // --- ENHANCED DYNAMIC VARIABLES COPY ENGINE ---
     const handleInitiateCopy = (htmlPayload) => {
-        // Find all instances of ${variableName}
+        // Find all instances of ${...}
         const regex = /\$\{([^}]+)\}/g;
         const matches = [...htmlPayload.matchAll(regex)];
         
-        // Extract unique variable names
         const uniqueVars = [...new Set(matches.map(m => m[1].trim()))];
 
         if (uniqueVars.length > 0) {
-            // Setup the modal state
             setPendingCopyHtml(htmlPayload);
             setPendingVariables(uniqueVars);
             
-            // Initialize empty values for all variables
             const initialValues = {};
-            uniqueVars.forEach(v => initialValues[v] = '');
+            uniqueVars.forEach(v => {
+                // If it's a dropdown, auto-select the first option by default
+                if (v.startsWith('dropdown_')) {
+                    const parts = v.split('_');
+                    initialValues[v] = parts.length > 2 ? parts[2] : '';
+                } else {
+                    initialValues[v] = '';
+                }
+            });
             setVariableValues(initialValues);
             
             setVariableModalOpen(true);
@@ -356,11 +361,10 @@ export default function Signatures() {
     };
 
     const executeVariableCopy = () => {
-        // Replace all variables in the HTML with their entered values
+        // Replace all variables in the HTML with their entered/selected values
         let compiledHtml = pendingCopyHtml.replace(/\$\{([^}]+)\}/g, (match, p1) => {
             const varName = p1.trim();
-            // If the user left it blank, it just inserts an empty string instead of breaking
-            return variableValues[varName] !== undefined ? variableValues[varName] : match;
+            return variableValues[varName] !== undefined && variableValues[varName] !== '' ? variableValues[varName] : match;
         });
 
         executeCopy(compiledHtml);
@@ -464,7 +468,7 @@ export default function Signatures() {
             )}
         </AnimatePresence>
 
-        {/* --- DYNAMIC VARIABLES MODAL --- */}
+        {/* --- ENHANCED DYNAMIC VARIABLES MODAL --- */}
         <AnimatePresence>
             {variableModalOpen && (
                 <motion.div className={styles.modalOverlay} style={{ zIndex: 100000 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -474,18 +478,44 @@ export default function Signatures() {
                             <button className={styles.btnIcon} onClick={() => setVariableModalOpen(false)}><span className="material-icons-round">close</span></button>
                         </div>
                         <div className={styles.scrollableContent}>
-                            {pendingVariables.map(v => (
-                                <div key={v} className={styles.inputGroup}>
-                                    <label style={{ textTransform: 'capitalize' }}>{v}</label>
-                                    <input 
-                                        type="text" 
-                                        value={variableValues[v]} 
-                                        onChange={e => setVariableValues({...variableValues, [v]: e.target.value})} 
-                                        placeholder={`Enter ${v}...`} 
-                                        autoFocus={pendingVariables.indexOf(v) === 0}
-                                    />
-                                </div>
-                            ))}
+                            {pendingVariables.map((v, index) => {
+                                const isDropdown = v.startsWith('dropdown_');
+
+                                if (isDropdown) {
+                                    // Parse dropdown syntax: dropdown_Name_Option1_Option2...
+                                    const parts = v.split('_');
+                                    const labelName = parts[1] || 'Select Option';
+                                    const options = parts.slice(2);
+
+                                    return (
+                                        <div key={v} className={styles.inputGroup}>
+                                            <label style={{ textTransform: 'capitalize' }}>{labelName.replace(/-/g, ' ')}</label>
+                                            <select 
+                                                value={variableValues[v]} 
+                                                onChange={e => setVariableValues({...variableValues, [v]: e.target.value})} 
+                                            >
+                                                {options.map((opt, i) => (
+                                                    <option key={i} value={opt}>{opt.replace(/-/g, ' ')}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    );
+                                }
+
+                                // Standard Text Input
+                                return (
+                                    <div key={v} className={styles.inputGroup}>
+                                        <label style={{ textTransform: 'capitalize' }}>{v.replace(/_/g, ' ')}</label>
+                                        <input 
+                                            type="text" 
+                                            value={variableValues[v]} 
+                                            onChange={e => setVariableValues({...variableValues, [v]: e.target.value})} 
+                                            placeholder={`Enter ${v}...`} 
+                                            autoFocus={index === 0}
+                                        />
+                                    </div>
+                                );
+                            })}
                         </div>
                         <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
                             <button className={styles.btnSecondary} onClick={() => setVariableModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
@@ -632,7 +662,6 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    {/* Using handleInitiateCopy uniformly */}
                                     <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => handleInitiateCopy(html)}>
                                         <span className="material-icons-round">content_copy</span> Copy Signature
                                     </button>
@@ -669,7 +698,6 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    {/* INTERCEPTS FOR DYNAMIC VARIABLES */}
                                     <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => handleInitiateCopy(combinedHtml)}>
                                         <span className="material-icons-round">content_copy</span> Copy
                                     </button>
@@ -682,155 +710,6 @@ export default function Signatures() {
                     })}
                 </motion.div>
             </div>
-
-            {/* PROFILE MODAL */}
-            <AnimatePresence>
-                {profileModalOpen && (
-                    <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <motion.div className={styles.glassCard} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
-                            <div className={styles.modalHeader}>
-                                <h2>Signature Profile</h2>
-                                <button className={styles.btnIcon} onClick={() => setProfileModalOpen(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            <div className={styles.scrollableContent}>
-                                <div className={styles.inputGroup}>
-                                    <label>Profile Name</label>
-                                    <input type="text" value={profForm.profileName} onChange={e => setProfForm({...profForm, profileName: e.target.value})} placeholder="e.g. Main Profile" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Company MC#</label>
-                                    <input type="text" value={profForm.mc} onChange={e => setProfForm({...profForm, mc: e.target.value})} placeholder="e.g. 123456" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Your Name</label>
-                                    <input type="text" value={profForm.name} onChange={e => setProfForm({...profForm, name: e.target.value})} placeholder="e.g. John Doe" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Designation <span>(Optional)</span></label>
-                                    <input type="text" value={profForm.title} onChange={e => setProfForm({...profForm, title: e.target.value})} placeholder="e.g. Logistics Manager" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Phone Number <span>(Optional)</span></label>
-                                    <input type="text" value={profForm.phone} onChange={e => setProfForm({...profForm, phone: e.target.value})} placeholder="e.g. (555) 123-4567" />
-                                </div>
-                                <div className={styles.inputGroup}>
-                                    <label>Company Name</label>
-                                    <input type="text" value={profForm.company} onChange={e => setProfForm({...profForm, company: e.target.value})} placeholder="e.g. XX INC" />
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                                <button className={styles.btnSecondary} onClick={() => setProfileModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
-                                <button className={styles.btnPrimary} onClick={saveProfile} style={{ flex: 1 }}>Save Profile</button>
-                            </div>
-                            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                                <button className={styles.btnSecondary} onClick={createNewProfile} style={{ flex: 1 }}><span className="material-icons-round" style={{ fontSize: '16px' }}>add</span> New Profile</button>
-                                {profiles.length > 1 && (
-                                    <button className={`${styles.btnSecondary} ${styles.btnDanger}`} onClick={requestDeleteProfile} style={{ flex: 1 }}>
-                                        <span className="material-icons-round" style={{ fontSize: '16px' }}>delete</span> Delete
-                                    </button>
-                                )}
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* COMPOSE CUSTOM EMAIL MODAL */}
-            <AnimatePresence>
-                {composeModalOpen && !allIconsModal && (
-                    <motion.div className={styles.modalOverlay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
-                            <div className={styles.modalHeader}>
-                                <h2>{composeTitle}</h2>
-                                <button className={styles.btnIcon} onClick={() => setComposeModalOpen(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            
-                            <div className={styles.scrollableContentLarge}>
-                                <div className={styles.inputGroup}>
-                                    <label>Template Name</label>
-                                    <input type="text" value={composeNameInput} onChange={e => setComposeNameInput(e.target.value)} placeholder="e.g. Check Call Update" />
-                                </div>
-
-                                <div className={styles.iconSelectionRow}>
-                                    <div className={styles.inputGroup} style={{ flex: 1, marginBottom: 0 }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', marginLeft: '4px' }}>
-                                            <label style={{ margin: 0 }}>Select Icon</label>
-                                            <button className={styles.textBtn} onClick={() => setAllIconsModal(true)}>View All Icons</button>
-                                        </div>
-                                        <input type="text" className={styles.iconSearch} placeholder="Search icons (e.g. truck, money, fast)..." value={iconSearch} onChange={e => setIconSearch(e.target.value)} />
-                                        <div className={styles.iconGrid}>
-                                            {filteredIcons.slice(0, 15).map(iconObj => (
-                                                <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => setComposeIcon(iconObj.id)} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
-                                                    <span className="material-icons-round">{iconObj.id}</span>
-                                                </div>
-                                            ))}
-                                            {filteredIcons.length === 0 && <span style={{ padding: '10px', color: 'var(--text-secondary)' }}>No icons found</span>}
-                                        </div>
-                                    </div>
-                                    <div className={styles.inputGroup} style={{ width: '120px', marginBottom: 0 }}>
-                                        <label>Color</label>
-                                        <div className={styles.colorGrid}>
-                                            {ICON_COLORS.map(color => (
-                                                <div key={color} className={`${styles.colorDot} ${composeIconColor === color ? styles.colorDotActive : ''}`} style={{ backgroundColor: color }} onClick={() => setComposeIconColor(color)} />
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className={styles.inputGroup}>
-                                    <label>Email Body (Use {"${variable}"} for dynamic inputs)</label>
-                                    <div style={{ color: '#0F172A', background: 'var(--bg-glass)', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-light)' }}>
-                                        <JoditEditor value={composeContent} config={joditConfig} onBlur={newContent => setComposeContent(newContent)} onChange={() => {}} />
-                                    </div>
-                                </div>
-
-                                <div className={styles.inputGroup}>
-                                    <label>Append Fixed Signature</label>
-                                    <select className={styles.formatSelect} style={{ width: '100%' }} value={selectedSig} onChange={e => setSelectedSig(e.target.value)}>
-                                        <option value="none">No Signature</option>
-                                        <option value="sig-1">General Inquiry Signature</option>
-                                        <option value="sig-2">Reefer Inquiry Signature</option>
-                                        <option value="sig-3">Standard Signature (Default)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            
-                            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
-                                <button className={styles.btnSecondary} onClick={() => setComposeModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
-                                <button className={styles.btnSecondary} onClick={saveCustomTemplate} style={{ flex: 1 }}>
-                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>save</span> Save
-                                </button>
-                                <button className={styles.btnPrimary} onClick={() => { handleInitiateCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
-                                    <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Full Email
-                                </button>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* FULL ICON BROWSER MODAL */}
-            <AnimatePresence>
-                {allIconsModal && (
-                    <motion.div className={styles.modalOverlay} style={{ zIndex: 10000 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                        <motion.div className={`${styles.glassCard} ${styles.glassCardLarge}`} initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}>
-                            <div className={styles.modalHeader}>
-                                <h2>All Icons</h2>
-                                <button className={styles.btnIcon} onClick={() => setAllIconsModal(false)}><span className="material-icons-round">close</span></button>
-                            </div>
-                            <div className={styles.scrollableContentLarge}>
-                                <div className={styles.iconGrid} style={{ maxHeight: 'none', padding: '16px' }}>
-                                    {ICON_DATA.map(iconObj => (
-                                        <div key={iconObj.id} className={`${styles.iconOption} ${composeIcon === iconObj.id ? styles.iconOptionActive : ''}`} onClick={() => { setComposeIcon(iconObj.id); setAllIconsModal(false); }} style={composeIcon === iconObj.id ? { backgroundColor: composeIconColor } : {}}>
-                                            <span className="material-icons-round">{iconObj.id}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
         </div>
         </>
     );
