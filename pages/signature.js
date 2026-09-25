@@ -117,6 +117,12 @@ export default function Signatures() {
     const [editingCustomId, setEditingCustomId] = useState(null);
     const [composeContent, setComposeContent] = useState("");
 
+    // Dynamic Variables State
+    const [variableModalOpen, setVariableModalOpen] = useState(false);
+    const [pendingVariables, setPendingVariables] = useState([]);
+    const [variableValues, setVariableValues] = useState({});
+    const [pendingCopyHtml, setPendingCopyHtml] = useState("");
+
     // AI Email Rephraser State
     const [aiModalOpen, setAiModalOpen] = useState(false);
     const [aiInput, setAiInput] = useState("");
@@ -323,6 +329,44 @@ export default function Signatures() {
         toast.success(editingCustomId ? "Template Updated!" : "Template Saved!");
     };
 
+    // --- NEW: DYNAMIC VARIABLES COPY ENGINE ---
+    const handleInitiateCopy = (htmlPayload) => {
+        // Find all instances of ${variableName}
+        const regex = /\$\{([^}]+)\}/g;
+        const matches = [...htmlPayload.matchAll(regex)];
+        
+        // Extract unique variable names
+        const uniqueVars = [...new Set(matches.map(m => m[1].trim()))];
+
+        if (uniqueVars.length > 0) {
+            // Setup the modal state
+            setPendingCopyHtml(htmlPayload);
+            setPendingVariables(uniqueVars);
+            
+            // Initialize empty values for all variables
+            const initialValues = {};
+            uniqueVars.forEach(v => initialValues[v] = '');
+            setVariableValues(initialValues);
+            
+            setVariableModalOpen(true);
+        } else {
+            // No variables found, proceed with direct copy
+            executeCopy(htmlPayload);
+        }
+    };
+
+    const executeVariableCopy = () => {
+        // Replace all variables in the HTML with their entered values
+        let compiledHtml = pendingCopyHtml.replace(/\$\{([^}]+)\}/g, (match, p1) => {
+            const varName = p1.trim();
+            // If the user left it blank, it just inserts an empty string instead of breaking
+            return variableValues[varName] !== undefined ? variableValues[varName] : match;
+        });
+
+        executeCopy(compiledHtml);
+        setVariableModalOpen(false);
+    };
+
     const executeCopy = async (htmlPayload) => {
         const cleanHTML = sanitizeForEmail(htmlPayload);
         if (navigator.clipboard && window.ClipboardItem) {
@@ -379,7 +423,6 @@ export default function Signatures() {
         setComposeIconColor('#007aff');
         setIconSearch("");
         setSelectedSig("sig-3");
-        // Convert newlines to breaks for HTML editor
         const htmlFormatted = `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; color: #0F172A;">${aiOutput.replace(/\n/g, '<br>')}</div>`;
         setComposeContent(htmlFormatted);
         setComposeModalOpen(true);
@@ -417,6 +460,40 @@ export default function Signatures() {
                     style={{ left: tooltipState.x + 15, top: tooltipState.y + 15 }}
                 >
                     <div dangerouslySetInnerHTML={{ __html: tooltipState.html }}></div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+
+        {/* --- DYNAMIC VARIABLES MODAL --- */}
+        <AnimatePresence>
+            {variableModalOpen && (
+                <motion.div className={styles.modalOverlay} style={{ zIndex: 100000 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                    <motion.div className={styles.glassCard} initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }}>
+                        <div className={styles.modalHeader}>
+                            <h2>Fill Template Details</h2>
+                            <button className={styles.btnIcon} onClick={() => setVariableModalOpen(false)}><span className="material-icons-round">close</span></button>
+                        </div>
+                        <div className={styles.scrollableContent}>
+                            {pendingVariables.map(v => (
+                                <div key={v} className={styles.inputGroup}>
+                                    <label style={{ textTransform: 'capitalize' }}>{v}</label>
+                                    <input 
+                                        type="text" 
+                                        value={variableValues[v]} 
+                                        onChange={e => setVariableValues({...variableValues, [v]: e.target.value})} 
+                                        placeholder={`Enter ${v}...`} 
+                                        autoFocus={pendingVariables.indexOf(v) === 0}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+                            <button className={styles.btnSecondary} onClick={() => setVariableModalOpen(false)} style={{ flex: 1 }}>Cancel</button>
+                            <button className={styles.btnPrimary} onClick={executeVariableCopy} style={{ flex: 1.5 }}>
+                                <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Email
+                            </button>
+                        </div>
+                    </motion.div>
                 </motion.div>
             )}
         </AnimatePresence>
@@ -555,7 +632,8 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => executeCopy(html)}>
+                                    {/* Using handleInitiateCopy uniformly */}
+                                    <button className={styles.btnPrimary} style={{ width: '100%' }} onClick={() => handleInitiateCopy(html)}>
                                         <span className="material-icons-round">content_copy</span> Copy Signature
                                     </button>
                                 </div>
@@ -591,7 +669,8 @@ export default function Signatures() {
                                     <div className={styles.ellipsisFade}>. . .</div>
                                 </div>
                                 <div className={styles.actionRow}>
-                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => executeCopy(combinedHtml)}>
+                                    {/* INTERCEPTS FOR DYNAMIC VARIABLES */}
+                                    <button className={styles.btnPrimary} style={{ flex: 2 }} onClick={() => handleInitiateCopy(combinedHtml)}>
                                         <span className="material-icons-round">content_copy</span> Copy
                                     </button>
                                     <button className={styles.btnSecondary} style={{ flex: 1 }} onClick={() => editCustomTemplate(tpl.id)}>
@@ -699,7 +778,7 @@ export default function Signatures() {
                                 </div>
 
                                 <div className={styles.inputGroup}>
-                                    <label>Email Body</label>
+                                    <label>Email Body (Use {"${variable}"} for dynamic inputs)</label>
                                     <div style={{ color: '#0F172A', background: 'var(--bg-glass)', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--border-light)' }}>
                                         <JoditEditor value={composeContent} config={joditConfig} onBlur={newContent => setComposeContent(newContent)} onChange={() => {}} />
                                     </div>
@@ -721,7 +800,7 @@ export default function Signatures() {
                                 <button className={styles.btnSecondary} onClick={saveCustomTemplate} style={{ flex: 1 }}>
                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>save</span> Save
                                 </button>
-                                <button className={styles.btnPrimary} onClick={() => { executeCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
+                                <button className={styles.btnPrimary} onClick={() => { handleInitiateCopy(applyProfileDataToHTML(composeContent + DEFAULT_CORE_SIGS[selectedSig], activeProfile)); setComposeModalOpen(false); }} style={{ flex: 1.5 }}>
                                     <span className="material-icons-round" style={{ fontSize: '18px' }}>content_copy</span> Copy Full Email
                                 </button>
                             </div>
