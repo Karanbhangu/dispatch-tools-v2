@@ -331,9 +331,10 @@ export default function Signatures() {
 
     // --- ENHANCED DYNAMIC VARIABLES COPY ENGINE ---
     const handleInitiateCopy = (htmlPayload) => {
-        // Find all instances of ${...}
+        // Strip out HTML tags that might have wrapped around the variable text to avoid breaking regex
+        const cleanTextMatch = htmlPayload.replace(/(<([^>]+)>)/gi, "");
         const regex = /\$\{([^}]+)\}/g;
-        const matches = [...htmlPayload.matchAll(regex)];
+        const matches = [...cleanTextMatch.matchAll(regex)];
         
         const uniqueVars = [...new Set(matches.map(m => m[1].trim()))];
 
@@ -343,7 +344,6 @@ export default function Signatures() {
             
             const initialValues = {};
             uniqueVars.forEach(v => {
-                // If it's a dropdown, auto-select the first option by default
                 if (v.startsWith('dropdown_')) {
                     const parts = v.split('_');
                     initialValues[v] = parts.length > 2 ? parts[2] : '';
@@ -352,19 +352,27 @@ export default function Signatures() {
                 }
             });
             setVariableValues(initialValues);
-            
             setVariableModalOpen(true);
         } else {
-            // No variables found, proceed with direct copy
             executeCopy(htmlPayload);
         }
     };
 
     const executeVariableCopy = () => {
-        // Replace all variables in the HTML with their entered/selected values
-        let compiledHtml = pendingCopyHtml.replace(/\$\{([^}]+)\}/g, (match, p1) => {
-            const varName = p1.trim();
-            return variableValues[varName] !== undefined && variableValues[varName] !== '' ? variableValues[varName] : match;
+        // Replace variables dynamically, ignoring HTML formatting tags that may have split them
+        let compiledHtml = pendingCopyHtml;
+        
+        pendingVariables.forEach(varName => {
+            // Create a regex that finds the variable even if Jodit threw <span> tags inside it
+            const escapedVar = varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // This complex regex looks for ${ ... } but allows HTML tags (<...>) to exist between the characters
+            const variablePattern = new RegExp(`\\$\\s*\\{?\\s*(<[^>]+>)*\\s*` + escapedVar.split('').join('(?:<[^>]+>)*') + `\\s*(<[^>]+>)*\\s*\\}`, 'g');
+            
+            const replacementValue = variableValues[varName] !== undefined && variableValues[varName] !== '' 
+                ? variableValues[varName] 
+                : '';
+                
+            compiledHtml = compiledHtml.replace(variablePattern, replacementValue);
         });
 
         executeCopy(compiledHtml);
@@ -618,7 +626,6 @@ export default function Signatures() {
                     <h1>Email Signatures</h1>
                     <div className={styles.headerActions}>
                         
-                        {/* --- NEW BEAUTIFUL AI BUTTON --- */}
                         <button className={styles.btnAiMagic} onClick={() => setAiModalOpen(true)}>
                             <span className="material-icons-round" style={{ fontSize: '18px' }}>auto_awesome</span> Generative AI
                         </button>
