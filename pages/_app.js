@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from '../components/Navbar';
 import LoginScreen from '../components/LoginScreen';
 import FloatingClocks from '../components/FloatingClocks';
+import 'react-image-crop/dist/ReactCrop.css';
 import { ChatProvider } from '../components/ChatContext'; 
 import NProgress from 'nprogress';
 import { Toaster, toast } from 'sonner';
