@@ -308,3 +308,127 @@
     color: var(--text-main);
     font-weight: 700;
 }
+
+/* ========================================================================= */
+/* --- RESPONSIVE DESIGN (MOBILE & TABLET) --- */
+/* ========================================================================= */
+
+@media (max-width: 1024px) {
+    /* Shrink sidebar slightly on tablets */
+    .sidebar {
+        width: 280px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* 1. Main Wrapper Adjustments */
+    .pageWrapper {
+        padding: 80px 10px 10px; /* Less padding on mobile */
+    }
+
+    .chatWindow {
+        height: calc(100vh - 95px);
+        min-height: auto;
+        border-radius: 16px;
+        flex-direction: row;
+        position: relative;
+        overflow: hidden;
+    }
+
+    /* 2. The Sliding Layout (Mobile App Feel) */
+    /* On mobile, we let the sidebar and mainChat take 100% width, 
+       and we use the parent container to scroll between them if needed. 
+       But a cleaner approach for pure CSS without JS states is to stack them. */
+       
+    .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border-hard);
+        /* If you want to hide the sidebar when a chat is open, you'll need a tiny JS toggle in chat.js.
+           For pure CSS, we give the sidebar a fixed height and let it scroll independently. */
+        height: 35%; 
+        min-height: 250px;
+        flex-shrink: 0;
+    }
+
+    .mainChat {
+        height: 65%;
+        flex: 1;
+    }
+
+    /* Alternative: If you want a vertical split instead */
+    .chatWindow {
+        flex-direction: column;
+    }
+
+    /* 3. Header Adjustments */
+    .chatTopBar {
+        padding: 16px 20px;
+    }
+
+    .topBarLeft h3 {
+        font-size: 1.1rem;
+    }
+
+    /* 4. Chat Area Adjustments */
+    .messagesArea {
+        padding: 0 16px 16px;
+    }
+
+    .messageContent {
+        max-width: 85%; /* Give bubbles more width on small screens */
+    }
+
+    .inputAreaWrapper {
+        padding: 10px 16px 16px;
+    }
+
+    .textInput {
+        padding: 10px 12px;
+        font-size: 0.9rem;
+    }
+
+    .iconBtnText, .iconBtnTextActive {
+        padding: 6px;
+    }
+    
+    .emojiPickerContainer {
+        right: -50px; /* Shift picker to fit on screen */
+        bottom: 60px;
+    }
+
+    /* 5. Modals and Overlays */
+    .noteModal {
+        max-width: 90vw;
+        padding: 20px;
+    }
+
+    .modalActions {
+        flex-direction: column;
+    }
+    
+    .modalActions button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    /* Extra tight mobile screens */
+    .messageContent {
+        max-width: 90%; 
+    }
+    
+    .chatAvatar {
+        width: 40px;
+        height: 40px;
+        font-size: 0.9rem;
+    }
+    
+    .chatNameRow h4 {
+        font-size: 0.9rem;
+    }
+    
+    .chatSnippet {
+        font-size: 0.8rem;
+    }
+}
