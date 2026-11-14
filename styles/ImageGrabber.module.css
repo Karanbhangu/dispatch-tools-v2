@@ -33,7 +33,8 @@
 .pageTitle { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); margin: 0 0 6px 0; }
 .pageSubtitle { font-size: 1rem; color: var(--text-muted); margin: 0; display: flex; align-items: center; gap: 6px;}
 
-kbd {
+
+.kbd {
     background-color: var(--input-bg);
     border: 1px solid var(--border-hard);
     border-radius: 6px;
@@ -44,7 +45,6 @@ kbd {
     color: var(--text-main);
     box-shadow: 0 2px 0 var(--border-hard);
 }
-
 /* ======== BUTTONS ======== */
 .btnPrimary, .btnSecondary { 
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; 
