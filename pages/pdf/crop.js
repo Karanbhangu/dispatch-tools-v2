@@ -263,4 +263,67 @@ export default function PdfCropRearrange() {
                                                 </div>
                                             )}
 
-                                            {/* eslint-
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={page.thumbnail} alt={`Page ${index + 1}`} className={styles.pageThumbnail} />
+                                            
+                                            <div className={styles.pageHoverOverlay}>
+                                                <button className={styles.overlayBtn} onClick={(e) => initiateCrop(e, index)} title="Crop Page">
+                                                    <span className="material-icons-round">crop</span>
+                                                </button>
+                                                <button className={`${styles.overlayBtn} ${styles.overlayBtnDanger}`} onClick={(e) => removePage(e, index)} title="Delete Page">
+                                                    <span className="material-icons-round">delete_outline</span>
+                                                </button>
+                                            </div>
+                                        </motion.div>
+                                    ))}
+                                </AnimatePresence>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* --- CROP MODAL --- */}
+                    <AnimatePresence>
+                        {croppingIdx !== null && (
+                            <div className={styles.modalOverlay}>
+                                <motion.div 
+                                    className={styles.cropModal}
+                                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 20, scale: 0.95 }}
+                                    transition={{ duration: 0.2 }}
+                                >
+                                    <div className={styles.modalHeader}>
+                                        <h2>Crop Page {croppingIdx + 1}</h2>
+                                        <button className={styles.btnIconSmall} onClick={() => { setCroppingIdx(null); setCrop(undefined); }}><span className="material-icons-round">close</span></button>
+                                    </div>
+                                    
+                                    <div className={styles.cropWorkspace}>
+                                        <ReactCrop 
+                                            crop={crop} 
+                                            onChange={(_, percentCrop) => setCrop(percentCrop)} 
+                                            className={styles.reactCropContainer}
+                                        >
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img 
+                                                src={pages[croppingIdx].thumbnail} 
+                                                alt="Crop Target" 
+                                                className={styles.cropTargetImg}
+                                            />
+                                        </ReactCrop>
+                                    </div>
+
+                                    <div className={styles.modalActions}>
+                                        <button className={styles.btnSecondary} onClick={() => { setCroppingIdx(null); setCrop(undefined); }}>Cancel</button>
+                                        <button className={styles.btnSecondary} onClick={() => setCrop(undefined)}>Clear Crop</button>
+                                        <button className={styles.btnPrimary} onClick={applyCrop}>Apply Crop</button>
+                                    </div>
+                                </motion.div>
+                            </div>
+                        )}
+                    </AnimatePresence>
+
+                </div>
+            </div>
+        </>
+    );
+}
