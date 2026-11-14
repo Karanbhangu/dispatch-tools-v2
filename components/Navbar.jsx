@@ -22,20 +22,14 @@ const NAV_ITEMS = [
     },
     { path: '/chat', label: 'Chat', icon: 'forum' }, 
     { 
-        path: '/pdf', 
-        label: 'PDF Suite', 
-        icon: 'picture_as_pdf',
+        path: '/tools', 
+        label: 'Tools', 
+        icon: 'apps', 
         subItems: [
-            { path: '/pdf/sign', label: 'Sign & Stamp', icon: 'draw', color: '#3b82f6' },
-            { path: '/pdf/annotate', label: 'Edit & Annotate', icon: 'text_fields', color: '#8b5cf6' },
-            { path: '/pdf/merge', label: 'Merge Documents', icon: 'call_merge', color: '#10b981' },
-            { path: '/pdf/split', label: 'Split Pages', icon: 'call_split', color: '#f59e0b' },
-            { path: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: 'photo_library', color: '#ec4899' },
-            { path: '/pdf/pdf-to-jpg', label: 'PDF to JPG', icon: 'image', color: '#06b6d4' }
+            { path: '/pdf', label: 'PDF Suite', icon: 'picture_as_pdf', color: '#ef4444' },
+            { path: '/images', label: 'Image Tools', icon: 'image_search', color: '#3b82f6' }
         ]
-    },
-    // --- NEW IMAGE GRABBER TOOL ADDED HERE ---
-    { path: '/imageGrabber', label: 'Image Grabber', icon: 'image_search' }
+    }
 ];
 
 const AnimatedTruckLogo = () => {
