@@ -1,4 +1,3 @@
-// pages/pdf/index.js
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -37,6 +36,14 @@ const PDF_TOOLS = [
         icon: 'call_split', 
         gradient: 'linear-gradient(135deg, #f59e0b, #b45309)',
         path: '/pdf/split' 
+    },
+    { 
+        id: 'crop', 
+        title: 'Crop & Rearrange', 
+        desc: 'Crop document margins, rearrange page orders, and remove unwanted pages from your PDFs.', 
+        icon: 'crop', 
+        gradient: 'linear-gradient(135deg, #14b8a6, #0f766e)',
+        path: '/pdf/crop' 
     },
     { 
         id: 'jpg-to-pdf', 
