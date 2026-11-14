@@ -13,8 +13,7 @@ export default function ImageGrabber() {
     // --- PASTE LISTENER ---
     useEffect(() => {
         const handlePaste = (e) => {
-            // Safely grab clipboard data without triggering TS/Lint errors
-            const clipboardData = e.clipboardData || (window.clipboardData);
+            const clipboardData = e.clipboardData || window.clipboardData;
             if (!clipboardData) return;
             
             const items = clipboardData.items;
@@ -142,4 +141,46 @@ export default function ImageGrabber() {
                                     className={styles.previewCard}
                                 >
                                     <div className={styles.previewHeader}>
-                                        <div className={styles.fileNameWrapper
+                                        <div className={styles.fileNameWrapper}>
+                                            <span className="material-icons-round">image</span>
+                                            <input 
+                                                type="text" 
+                                                value={fileName} 
+                                                onChange={(e) => setFileName(e.target.value)} 
+                                                className={styles.fileNameInput}
+                                                placeholder="Enter filename..."
+                                            />
+                                        </div>
+                                        <button className={styles.btnIconSmall} onClick={handleClear} title="Clear Image">
+                                            <span className="material-icons-round">close</span>
+                                        </button>
+                                    </div>
+
+                                    <div className={styles.imageWrapper}>
+                                        <Image 
+                                            src={imageSrc} 
+                                            alt="Pasted preview" 
+                                            fill
+                                            unoptimized
+                                            style={{ objectFit: 'contain' }}
+                                        />
+                                    </div>
+
+                                    <div className={styles.previewActions}>
+                                        <button className={styles.btnSecondary} onClick={handleClear}>
+                                            <span className="material-icons-round">delete_outline</span> Discard
+                                        </button>
+                                        <button className={styles.btnPrimary} onClick={handleDownload}>
+                                            <span className="material-icons-round">download</span> Download Image
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
+
+                </div>
+            </div>
+        </>
+    );
+}
