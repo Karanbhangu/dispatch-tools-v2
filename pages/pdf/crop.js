@@ -59,9 +59,9 @@ export default function PdfCropRearrange() {
                 extractedPages.push({
                     id: `page-${i}-${Date.now()}`,
                     originalIndex: i - 1, 
-                    thumbnail: imgData, // The display preview (updates when cropped)
-                    originalThumbnail: imgData, // The immutable original for editing
-                    cropBox: null // Stores percentages
+                    thumbnail: imgData, 
+                    originalThumbnail: imgData, 
+                    cropBox: null 
                 });
             }
             
@@ -135,7 +135,7 @@ export default function PdfCropRearrange() {
             const pageState = updated[croppingIdx];
             pageState.cropBox = crop; 
 
-            // Genereate a new thumbnail padded with white space to match standard page size
+            // Create a new canvas matching the exact original page dimensions
             const img = new window.Image();
             img.src = pageState.originalThumbnail;
             await new Promise((resolve) => { img.onload = resolve; });
@@ -145,7 +145,7 @@ export default function PdfCropRearrange() {
             canvas.width = img.width;
             canvas.height = img.height;
 
-            // Draw white background
+            // Draw pure white background
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -155,14 +155,17 @@ export default function PdfCropRearrange() {
             const cropW = (crop.width / 100) * img.width;
             const cropH = (crop.height / 100) * img.height;
 
-            // Draw only the cropped section back onto the canvas at its original location
+            // Calculate destination coordinates to center it on the canvas
+            const destX = (canvas.width - cropW) / 2;
+            const destY = (canvas.height - cropH) / 2;
+
+            // Plop the cropped slice directly into the mathematical center
             ctx.drawImage(
                 img,
-                cropX, cropY, cropW, cropH,
-                cropX, cropY, cropW, cropH
+                cropX, cropY, cropW, cropH, // Source slice
+                destX, destY, cropW, cropH  // Destination coordinates
             );
 
-            // Instantly update the thumbnail the user sees
             pageState.thumbnail = canvas.toDataURL('image/jpeg', 0.8);
             setPages(updated);
         }
@@ -170,67 +173,68 @@ export default function PdfCropRearrange() {
         setCrop(undefined);
     };
 
-    // --- 4. EXPORT ENGINE (PDF-LIB WITH SMART MASKING) ---
+    // --- 4. EXPORT ENGINE (PDF-LIB SMART MASKING) ---
     const exportPdf = async () => {
         if (!originalFile || pages.length === 0) return;
         
         setIsProcessing(true);
         try {
             const originalPdfBytes = await originalFile.arrayBuffer();
-            const pdfDoc = await PDFDocument.load(originalPdfBytes);
             const newPdfDoc = await PDFDocument.create();
 
-            const originalIndices = pages.map(p => p.originalIndex);
-            const copiedPages = await newPdfDoc.copyPages(pdfDoc, originalIndices);
-
-            copiedPages.forEach((page, index) => {
-                const pageState = pages[index];
+            for (let i = 0; i < pages.length; i++) {
+                const pageState = pages[i];
                 
-                // If a crop exists, we mask out the rest of the page in white vectors
-                // to maintain original standard page dimensions
+                // Embed the original page layout into the new document
+                const [embeddedPage] = await newPdfDoc.embedPdf(originalPdfBytes, [pageState.originalIndex]);
+                const pdfWidth = embeddedPage.width;
+                const pdfHeight = embeddedPage.height;
+
+                // Add a blank standard-sized page
+                const newPage = newPdfDoc.addPage([pdfWidth, pdfHeight]);
+
                 if (pageState.cropBox && pageState.cropBox.width > 0 && pageState.cropBox.height > 0) {
                     const { x, y, width, height } = pageState.cropBox; 
-                    const pdfWidth = page.getWidth();
-                    const pdfHeight = page.getHeight();
 
-                    // Convert percentages to PDF Coordinates (0,0 is bottom-left)
+                    // Convert percentages to raw PDF dimensions (PDF 0,0 origin is bottom-left)
                     const cropLeft = (x / 100) * pdfWidth;
-                    const cropTop = pdfHeight - ((y / 100) * pdfHeight);
-                    const cropBottom = pdfHeight - (((y + height) / 100) * pdfHeight);
-                    const cropRight = ((x + width) / 100) * pdfWidth;
+                    const cropTopDist = (y / 100) * pdfHeight; 
+                    const cropW = (width / 100) * pdfWidth;
+                    const cropH = (height / 100) * pdfHeight;
+                    const cropBottom = pdfHeight - cropTopDist - cropH;
 
-                    const maskColor = rgb(1, 1, 1); // Pure White
+                    // Calculate destination center
+                    const destX = (pdfWidth - cropW) / 2;
+                    const destY = (pdfHeight - cropH) / 2;
 
-                    // 1. Mask Top
-                    page.drawRectangle({
-                        x: 0, y: cropTop,
-                        width: pdfWidth, height: pdfHeight - cropTop,
-                        color: maskColor
+                    // Offset the embedded page so the cropped content lands right in the middle
+                    const offsetX = destX - cropLeft;
+                    const offsetY = destY - cropBottom;
+
+                    newPage.drawPage(embeddedPage, {
+                        x: offsetX,
+                        y: offsetY,
+                        width: pdfWidth,
+                        height: pdfHeight
                     });
+
+                    // Draw 4 pure white blocks around the centered crop to mask out everything else
+                    const maskColor = rgb(1, 1, 1);
                     
-                    // 2. Mask Bottom
-                    page.drawRectangle({
-                        x: 0, y: 0,
-                        width: pdfWidth, height: cropBottom,
-                        color: maskColor
-                    });
+                    // Top Mask
+                    newPage.drawRectangle({ x: 0, y: destY + cropH, width: pdfWidth, height: pdfHeight - (destY + cropH), color: maskColor });
+                    // Bottom Mask
+                    newPage.drawRectangle({ x: 0, y: 0, width: pdfWidth, height: destY, color: maskColor });
+                    // Left Mask
+                    newPage.drawRectangle({ x: 0, y: destY, width: destX, height: cropH, color: maskColor });
+                    // Right Mask
+                    newPage.drawRectangle({ x: destX + cropW, y: destY, width: pdfWidth - (destX + cropW), height: cropH, color: maskColor });
 
-                    // 3. Mask Left
-                    page.drawRectangle({
-                        x: 0, y: cropBottom,
-                        width: cropLeft, height: cropTop - cropBottom,
-                        color: maskColor
-                    });
-
-                    // 4. Mask Right
-                    page.drawRectangle({
-                        x: cropRight, y: cropBottom,
-                        width: pdfWidth - cropRight, height: cropTop - cropBottom,
-                        color: maskColor
-                    });
+                } else {
+                    // No crop, draw it normally
+                    newPage.drawPage(embeddedPage, { x: 0, y: 0, width: pdfWidth, height: pdfHeight });
                 }
-                newPdfDoc.addPage(page);
-            });
+            }
 
             const pdfBytes = await newPdfDoc.save();
             const blob = new Blob([pdfBytes], { type: 'application/pdf' });
@@ -292,13 +296,11 @@ export default function PdfCropRearrange() {
                                         handleFileUpload(e.dataTransfer.files[0]);
                                     }
                                 }}
+                                /* FIX: Moved onClick to the main dropzone container so pointer-events:none on children won't block it */
+                                onClick={() => document.getElementById('pdf-upload').click()}
+                                style={{ cursor: 'pointer' }}
                             >
-                                {/* FIX: Replaced opacity hack with direct programmatic click routing */}
-                                <div 
-                                    className={styles.dropzoneInner} 
-                                    style={{ cursor: 'pointer' }}
-                                    onClick={() => document.getElementById('pdf-upload').click()}
-                                >
+                                <div className={styles.dropzoneInner}>
                                     <div className={styles.dropIconWrapper}>
                                         <span className="material-icons-round">upload_file</span>
                                     </div>
@@ -312,7 +314,7 @@ export default function PdfCropRearrange() {
                                         onChange={(e) => {
                                             if(e.target.files && e.target.files.length > 0) {
                                                 handleFileUpload(e.target.files[0]);
-                                                e.target.value = null; // reset input
+                                                e.target.value = null;
                                             }
                                         }}
                                     />
