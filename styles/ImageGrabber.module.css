@@ -145,19 +145,20 @@
     overflow: hidden;
 }
 
-/* Specific styling required to constrain ReactCrop within the window constraints */
+/* FIX APPLIED HERE: Specific styling required to constrain ReactCrop without breaking bounds */
 .reactCropWrapper {
     max-width: 100%;
     max-height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    margin: 0 auto;
+    display: inline-block; /* Hugs the image perfectly */
 }
 
 .cropTargetImage {
     max-width: 100%;
     max-height: 55vh;
-    object-fit: contain;
+    width: auto;
+    height: auto;
+    display: block;
 }
 
 .previewActions {
