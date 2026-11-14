@@ -1,0 +1,143 @@
+/* styles/ToolsDashboard.module.css */
+
+.pageWrapper {
+    width: 100%;
+    min-height: calc(100vh - 100px);
+    background-color: var(--bg-main);
+    background-image: var(--bg-gradient);
+    font-family: 'Inter', sans-serif;
+    padding-top: 100px;
+    padding-bottom: 80px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 92%;
+    position: relative;
+    z-index: 10;
+}
+
+/* ======== HEADER ======== */
+.header {
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.iconBox {
+    width: 56px;
+    height: 56px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-hard);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    color: var(--primary);
+}
+
+.iconBox .material-icons-round { font-size: 28px; }
+
+.pageTitle { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-main); margin: 0 0 4px 0; }
+.pageSubtitle { font-size: 1.05rem; color: var(--text-muted); margin: 0; }
+
+/* ======== GRID ======== */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+    width: 100%;
+}
+
+.card {
+    background: var(--bg-glass);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--border-hard);
+    border-radius: 24px;
+    padding: 32px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0));
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+:global(.dark) .card::before {
+    background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent);
+}
+
+.card:hover {
+    box-shadow: var(--shadow-float);
+    transform: translateY(-4px);
+    border-color: var(--primary);
+}
+
+.card:hover::before { opacity: 1; }
+
+.cardHeader {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 2;
+}
+
+.cardIconWrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--input-bg);
+}
+
+.cardTitle {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+}
+
+.cardDesc {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin: 0;
+    flex-grow: 1;
+    position: relative;
+    z-index: 2;
+}
+
+.cardAction {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--primary);
+    position: relative;
+    z-index: 2;
+    transition: gap 0.2s ease;
+}
+
+.card:hover .cardAction {
+    gap: 12px;
+}
