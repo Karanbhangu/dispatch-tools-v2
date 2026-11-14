@@ -7,9 +7,10 @@ import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import styles from '../../styles/pdf/Crop.module.css';
 
-// Initialize PDF.js worker via CDN to avoid Next.js Webpack worker issues
+// FIX 1: Version-agnostic worker string. V4+ requires .mjs, older versions require .js
 if (typeof window !== 'undefined') {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+    const isV4 = pdfjsLib.version && pdfjsLib.version.startsWith('4');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.${isV4 ? 'mjs' : 'js'}`;
 }
 
 export default function PdfCropRearrange() {
@@ -35,8 +36,11 @@ export default function PdfCropRearrange() {
         setOriginalFile(file);
 
         try {
+            // FIX 2: Strictly type the array buffer. pdfjs-dist violently rejects raw array buffers in Next.js now.
             const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const typedArray = new Uint8Array(arrayBuffer);
+            
+            const pdf = await pdfjsLib.getDocument({ data: typedArray }).promise;
             const totalPages = pdf.numPages;
             
             const extractedPages = [];
@@ -63,8 +67,8 @@ export default function PdfCropRearrange() {
             setPages(extractedPages);
             toast.success(`Loaded ${totalPages} pages successfully.`);
         } catch (err) {
-            console.error(err);
-            toast.error("Failed to parse PDF document.");
+            console.error("PDF Parsing Error:", err);
+            toast.error("Failed to read PDF document. Please try again.");
             setOriginalFile(null);
         }
         setIsProcessing(false);
@@ -170,7 +174,7 @@ export default function PdfCropRearrange() {
             a.click();
             toast.success("PDF Exported Successfully! 🎉");
         } catch (err) {
-            console.error(err);
+            console.error("Export Error:", err);
             toast.error("Failed to export the updated PDF.");
         }
         setIsProcessing(false);
