@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
+import ReactCrop from 'react-image-crop';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import styles from '../styles/ImageGrabber.module.css';
@@ -9,6 +10,14 @@ export default function ImageGrabber() {
     const [imageSrc, setImageSrc] = useState(null);
     const [isDragging, setIsDragging] = useState(false);
     const [fileName, setFileName] = useState("");
+
+    // Cropper State
+    const [isEditing, setIsEditing] = useState(false);
+    const [crop, setCrop] = useState(); // Keeps track of the active drag box
+    const [completedCrop, setCompletedCrop] = useState(null); // The final committed crop box
+    const [isProcessing, setIsProcessing] = useState(false);
+    
+    const imgRef = useRef(null);
 
     // --- PASTE LISTENER ---
     useEffect(() => {
@@ -26,6 +35,8 @@ export default function ImageGrabber() {
                     const url = URL.createObjectURL(blob);
                     setImageSrc(url);
                     setFileName(`dispatch-image-${Date.now()}.png`);
+                    setIsEditing(false);
+                    setCrop(undefined);
                     toast.success("Image pasted successfully! ✨");
                     imageFound = true;
                     break;
@@ -42,16 +53,8 @@ export default function ImageGrabber() {
     }, []);
 
     // --- DRAG & DROP HANDLERS ---
-    const onDragOver = useCallback((e) => {
-        e.preventDefault();
-        setIsDragging(true);
-    }, []);
-
-    const onDragLeave = useCallback((e) => {
-        e.preventDefault();
-        setIsDragging(false);
-    }, []);
-
+    const onDragOver = useCallback((e) => { e.preventDefault(); setIsDragging(true); }, []);
+    const onDragLeave = useCallback((e) => { e.preventDefault(); setIsDragging(false); }, []);
     const onDrop = useCallback((e) => {
         e.preventDefault();
         setIsDragging(false);
@@ -63,6 +66,8 @@ export default function ImageGrabber() {
                 const url = URL.createObjectURL(file);
                 setImageSrc(url);
                 setFileName(file.name);
+                setIsEditing(false);
+                setCrop(undefined);
                 toast.success("Image dropped successfully! ✨");
             } else {
                 toast.error("Please drop a valid image file.");
@@ -70,12 +75,83 @@ export default function ImageGrabber() {
         }
     }, []);
 
+    // --- LOSSLESS IMAGE EXTRACTION ENGINE ---
+    const getCroppedImg = async (image, pixelCrop) => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) {
+            throw new Error('No 2d context');
+        }
+
+        // Calculate scale ratios (Rendered size vs Original file size)
+        const scaleX = image.naturalWidth / image.width;
+        const scaleY = image.naturalHeight / image.height;
+        
+        const pixelRatio = window.devicePixelRatio || 1;
+
+        // Set exact canvas size to the mathematical original resolution
+        canvas.width = Math.floor(pixelCrop.width * scaleX * pixelRatio);
+        canvas.height = Math.floor(pixelCrop.height * scaleY * pixelRatio);
+
+        ctx.scale(pixelRatio, pixelRatio);
+        ctx.imageSmoothingQuality = 'high';
+
+        const cropX = pixelCrop.x * scaleX;
+        const cropY = pixelCrop.y * scaleY;
+        const cropWidth = pixelCrop.width * scaleX;
+        const cropHeight = pixelCrop.height * scaleY;
+
+        ctx.drawImage(
+            image,
+            cropX,
+            cropY,
+            cropWidth,
+            cropHeight,
+            0,
+            0,
+            cropWidth,
+            cropHeight
+        );
+
+        return new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    reject(new Error('Canvas is empty'));
+                    return;
+                }
+                resolve(URL.createObjectURL(blob));
+            }, 'image/png', 1.0);
+        });
+    };
+
+    const handleApplyCrop = async () => {
+        if (!completedCrop || !completedCrop.width || !completedCrop.height || !imgRef.current) {
+            setIsEditing(false);
+            return;
+        }
+        
+        setIsProcessing(true);
+        try {
+            const croppedImageBlobUrl = await getCroppedImg(imgRef.current, completedCrop);
+            setImageSrc(croppedImageBlobUrl);
+            setIsEditing(false);
+            setCrop(undefined);
+            toast.success("Image cropped at full resolution! ✂️");
+        } catch (e) {
+            toast.error("Failed to crop image.");
+            console.error(e);
+        } finally {
+            setIsProcessing(false);
+        }
+    };
+
     // --- ACTIONS ---
     const handleDownload = () => {
         if (!imageSrc) return;
         const a = document.createElement('a');
         a.href = imageSrc;
-        a.download = fileName || `grabbed-image-${Date.now()}.png`;
+        a.download = fileName || `dispatch-image-${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -85,6 +161,8 @@ export default function ImageGrabber() {
     const handleClear = () => {
         setImageSrc(null);
         setFileName("");
+        setIsEditing(false);
+        setCrop(undefined);
     };
 
     return (
@@ -104,7 +182,9 @@ export default function ImageGrabber() {
                             </div>
                             <div>
                                 <h1 className={styles.pageTitle}>Image Grabber</h1>
-                                <p className={styles.pageSubtitle}>Press <kbd>Ctrl+V</kbd> or <kbd>⌘+V</kbd> anywhere to instantly preview and download an image.</p>
+                                <p className={styles.pageSubtitle}>
+                                    Press <span className={styles.kbd}>Ctrl+V</span> or <span className={styles.kbd}>⌘+V</span> anywhere to preview, crop, and download.
+                                </p>
                             </div>
                         </div>
                     </header>
@@ -133,7 +213,7 @@ export default function ImageGrabber() {
                                 </motion.div>
                             ) : (
                                 <motion.div 
-                                    key="preview"
+                                    key="preview-editor"
                                     initial={{ opacity: 0, y: 20 }}
                                     animate={{ opacity: 1, y: 0 }}
                                     exit={{ opacity: 0, scale: 0.95 }}
@@ -149,6 +229,7 @@ export default function ImageGrabber() {
                                                 onChange={(e) => setFileName(e.target.value)} 
                                                 className={styles.fileNameInput}
                                                 placeholder="Enter filename..."
+                                                disabled={isEditing}
                                             />
                                         </div>
                                         <button className={styles.btnIconSmall} onClick={handleClear} title="Clear Image">
@@ -157,22 +238,54 @@ export default function ImageGrabber() {
                                     </div>
 
                                     <div className={styles.imageWrapper}>
-                                        <Image 
-                                            src={imageSrc} 
-                                            alt="Pasted preview" 
-                                            fill
-                                            unoptimized
-                                            style={{ objectFit: 'contain' }}
-                                        />
+                                        {isEditing ? (
+                                            <ReactCrop 
+                                                crop={crop} 
+                                                onChange={c => setCrop(c)} 
+                                                onComplete={c => setCompletedCrop(c)}
+                                                className={styles.reactCropWrapper}
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img 
+                                                    ref={imgRef}
+                                                    src={imageSrc} 
+                                                    alt="Crop target" 
+                                                    className={styles.cropTargetImage}
+                                                />
+                                            </ReactCrop>
+                                        ) : (
+                                            <Image 
+                                                src={imageSrc} 
+                                                alt="Pasted preview" 
+                                                fill
+                                                unoptimized
+                                                style={{ objectFit: 'contain' }}
+                                            />
+                                        )}
                                     </div>
 
                                     <div className={styles.previewActions}>
-                                        <button className={styles.btnSecondary} onClick={handleClear}>
-                                            <span className="material-icons-round">delete_outline</span> Discard
-                                        </button>
-                                        <button className={styles.btnPrimary} onClick={handleDownload}>
-                                            <span className="material-icons-round">download</span> Download Image
-                                        </button>
+                                        {isEditing ? (
+                                            <>
+                                                <button className={styles.btnSecondary} onClick={() => setIsEditing(false)}>
+                                                    Cancel
+                                                </button>
+                                                <button className={styles.btnPrimary} onClick={handleApplyCrop} disabled={isProcessing}>
+                                                    {isProcessing ? "Processing..." : (
+                                                        <><span className="material-icons-round">crop</span> Apply Crop</>
+                                                    )}
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button className={styles.btnSecondary} onClick={() => setIsEditing(true)}>
+                                                    <span className="material-icons-round">crop</span> Crop Image
+                                                </button>
+                                                <button className={styles.btnPrimary} onClick={handleDownload}>
+                                                    <span className="material-icons-round">download</span> Download Image
+                                                </button>
+                                            </>
+                                        )}
                                     </div>
                                 </motion.div>
                             )}
