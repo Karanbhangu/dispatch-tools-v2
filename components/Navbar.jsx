@@ -33,7 +33,9 @@ const NAV_ITEMS = [
             { path: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: 'photo_library', color: '#ec4899' },
             { path: '/pdf/pdf-to-jpg', label: 'PDF to JPG', icon: 'image', color: '#06b6d4' }
         ]
-    }
+    },
+    // --- NEW IMAGE GRABBER TOOL ADDED HERE ---
+    { path: '/imageGrabber', label: 'Image Grabber', icon: 'image_search' }
 ];
 
 const AnimatedTruckLogo = () => {
@@ -125,7 +127,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 <LayoutGroup>
                     <div className={styles.islandTabs}>
                         {NAV_ITEMS.map((item) => {
-                            // FIX: Strict matching prevents '/loadInfo' from activating '/load'
                             const isActive = 
                                 (item.path === '/' && router.pathname === '/') ||
                                 (item.path !== '/' && (router.pathname === item.path || router.pathname.startsWith(item.path + '/'))) ||
@@ -173,7 +174,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         </motion.a>
                                     </Link>
 
-                                    {/* COLORFUL DROPDOWN MENU */}
                                     {hasDropdown && (
                                         <AnimatePresence>
                                             {activeDropdown === item.path && (
@@ -251,7 +251,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                 {isMobileMenuOpen && (
                     <motion.div className={styles.mobileMenu} initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ type: "spring", stiffness: 400, damping: 30 }}>
                         {NAV_ITEMS.map((item) => {
-                            // FIX: Strict matching prevents '/loadInfo' from activating '/load' in mobile menu
                             const isActive = 
                                 (item.path === '/' && router.pathname === '/') ||
                                 (item.path !== '/' && (router.pathname === item.path || router.pathname.startsWith(item.path + '/'))) ||
@@ -276,7 +275,6 @@ export default function Navbar({ userName, terminalId, onLogout }) {
                                         </a>
                                     </Link>
                                     
-                                    {/* Mobile Nested Items */}
                                     {item.subItems && expandedMobileMenu[item.path] && (
                                         <motion.div 
                                             className={styles.mobileSubMenu}
