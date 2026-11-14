@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import ReactCrop from 'react-image-crop';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import styles from '../../styles/pdf/Crop.module.css';
 
-// FIX 1: Version-agnostic worker string. V4+ requires .mjs, older versions require .js
+// Version-agnostic worker initialization
 if (typeof window !== 'undefined') {
     const isV4 = pdfjsLib.version && pdfjsLib.version.startsWith('4');
     pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.${isV4 ? 'mjs' : 'js'}`;
@@ -36,7 +36,6 @@ export default function PdfCropRearrange() {
         setOriginalFile(file);
 
         try {
-            // FIX 2: Strictly type the array buffer. pdfjs-dist violently rejects raw array buffers in Next.js now.
             const arrayBuffer = await file.arrayBuffer();
             const typedArray = new Uint8Array(arrayBuffer);
             
@@ -47,7 +46,6 @@ export default function PdfCropRearrange() {
             
             for (let i = 1; i <= totalPages; i++) {
                 const page = await pdf.getPage(i);
-                // Scale 1.5 gives a nice sharp thumbnail without crashing the browser's memory
                 const viewport = page.getViewport({ scale: 1.5 }); 
                 const canvas = document.createElement('canvas');
                 const ctx = canvas.getContext('2d');
@@ -56,11 +54,14 @@ export default function PdfCropRearrange() {
                 
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 
+                const imgData = canvas.toDataURL('image/jpeg', 0.8);
+                
                 extractedPages.push({
                     id: `page-${i}-${Date.now()}`,
-                    originalIndex: i - 1, // pdf-lib uses 0-based indexing
-                    thumbnail: canvas.toDataURL('image/jpeg', 0.8),
-                    cropBox: null // Will store percentage coordinates {x, y, width, height}
+                    originalIndex: i - 1, 
+                    thumbnail: imgData, // The display preview (updates when cropped)
+                    originalThumbnail: imgData, // The immutable original for editing
+                    cropBox: null // Stores percentages
                 });
             }
             
@@ -78,7 +79,6 @@ export default function PdfCropRearrange() {
     const onDragStart = (e, index) => {
         setDraggedIdx(index);
         e.dataTransfer.effectAllowed = "move";
-        // Ghost image workaround for cleaner look
         const ghost = document.createElement('div');
         ghost.style.opacity = '0';
         document.body.appendChild(ghost);
@@ -110,22 +110,67 @@ export default function PdfCropRearrange() {
     const initiateCrop = (e, index) => {
         e.stopPropagation();
         setCroppingIdx(index);
-        // Load existing crop box if they already cropped it
         setCrop(pages[index].cropBox || undefined);
     };
 
-    const applyCrop = () => {
+    const clearCrop = () => {
         if (croppingIdx !== null) {
             const updated = [...pages];
-            // Store the percentage crop to remain resolution independent
-            updated[croppingIdx].cropBox = crop; 
+            updated[croppingIdx].cropBox = null;
+            updated[croppingIdx].thumbnail = updated[croppingIdx].originalThumbnail;
             setPages(updated);
         }
         setCroppingIdx(null);
         setCrop(undefined);
     };
 
-    // --- 4. EXPORT ENGINE (PDF-LIB) ---
+    const applyCrop = async () => {
+        if (!crop || crop.width === 0 || crop.height === 0) {
+            clearCrop();
+            return;
+        }
+
+        if (croppingIdx !== null) {
+            const updated = [...pages];
+            const pageState = updated[croppingIdx];
+            pageState.cropBox = crop; 
+
+            // Genereate a new thumbnail padded with white space to match standard page size
+            const img = new window.Image();
+            img.src = pageState.originalThumbnail;
+            await new Promise((resolve) => { img.onload = resolve; });
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+
+            // Draw white background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Calculate precise crop pixels
+            const cropX = (crop.x / 100) * img.width;
+            const cropY = (crop.y / 100) * img.height;
+            const cropW = (crop.width / 100) * img.width;
+            const cropH = (crop.height / 100) * img.height;
+
+            // Draw only the cropped section back onto the canvas at its original location
+            ctx.drawImage(
+                img,
+                cropX, cropY, cropW, cropH,
+                cropX, cropY, cropW, cropH
+            );
+
+            // Instantly update the thumbnail the user sees
+            pageState.thumbnail = canvas.toDataURL('image/jpeg', 0.8);
+            setPages(updated);
+        }
+        setCroppingIdx(null);
+        setCrop(undefined);
+    };
+
+    // --- 4. EXPORT ENGINE (PDF-LIB WITH SMART MASKING) ---
     const exportPdf = async () => {
         if (!originalFile || pages.length === 0) return;
         
@@ -135,36 +180,58 @@ export default function PdfCropRearrange() {
             const pdfDoc = await PDFDocument.load(originalPdfBytes);
             const newPdfDoc = await PDFDocument.create();
 
-            // Extract the rearranged sequence of original indices
             const originalIndices = pages.map(p => p.originalIndex);
-            
-            // Copy pages exactly in the new order
             const copiedPages = await newPdfDoc.copyPages(pdfDoc, originalIndices);
 
             copiedPages.forEach((page, index) => {
                 const pageState = pages[index];
                 
-                // If a crop was applied, calculate the raw PDF coordinates
+                // If a crop exists, we mask out the rest of the page in white vectors
+                // to maintain original standard page dimensions
                 if (pageState.cropBox && pageState.cropBox.width > 0 && pageState.cropBox.height > 0) {
-                    const { x, y, width, height } = pageState.cropBox; // Percentages (0 - 100)
+                    const { x, y, width, height } = pageState.cropBox; 
                     const pdfWidth = page.getWidth();
                     const pdfHeight = page.getHeight();
 
-                    // Convert percentages back to actual PDF points
-                    const cropWidth = (width / 100) * pdfWidth;
-                    const cropHeight = (height / 100) * pdfHeight;
-                    const cropX = (x / 100) * pdfWidth;
-                    
-                    // PDF coordinate system origin (0,0) is BOTTOM-LEFT. 
-                    // ReactCrop origin is TOP-LEFT. We must invert the Y axis.
-                    const cropY = pdfHeight - (((y + height) / 100) * pdfHeight);
+                    // Convert percentages to PDF Coordinates (0,0 is bottom-left)
+                    const cropLeft = (x / 100) * pdfWidth;
+                    const cropTop = pdfHeight - ((y / 100) * pdfHeight);
+                    const cropBottom = pdfHeight - (((y + height) / 100) * pdfHeight);
+                    const cropRight = ((x + width) / 100) * pdfWidth;
 
-                    page.setCropBox(cropX, cropY, cropWidth, cropHeight);
+                    const maskColor = rgb(1, 1, 1); // Pure White
+
+                    // 1. Mask Top
+                    page.drawRectangle({
+                        x: 0, y: cropTop,
+                        width: pdfWidth, height: pdfHeight - cropTop,
+                        color: maskColor
+                    });
+                    
+                    // 2. Mask Bottom
+                    page.drawRectangle({
+                        x: 0, y: 0,
+                        width: pdfWidth, height: cropBottom,
+                        color: maskColor
+                    });
+
+                    // 3. Mask Left
+                    page.drawRectangle({
+                        x: 0, y: cropBottom,
+                        width: cropLeft, height: cropTop - cropBottom,
+                        color: maskColor
+                    });
+
+                    // 4. Mask Right
+                    page.drawRectangle({
+                        x: cropRight, y: cropBottom,
+                        width: pdfWidth - cropRight, height: cropTop - cropBottom,
+                        color: maskColor
+                    });
                 }
                 newPdfDoc.addPage(page);
             });
 
-            // Save and trigger download
             const pdfBytes = await newPdfDoc.save();
             const blob = new Blob([pdfBytes], { type: 'application/pdf' });
             const url = URL.createObjectURL(blob);
@@ -226,17 +293,28 @@ export default function PdfCropRearrange() {
                                     }
                                 }}
                             >
-                                <div className={styles.dropzoneInner}>
+                                {/* FIX: Replaced opacity hack with direct programmatic click routing */}
+                                <div 
+                                    className={styles.dropzoneInner} 
+                                    style={{ cursor: 'pointer' }}
+                                    onClick={() => document.getElementById('pdf-upload').click()}
+                                >
                                     <div className={styles.dropIconWrapper}>
                                         <span className="material-icons-round">upload_file</span>
                                     </div>
                                     <h2>Drag & Drop PDF Here</h2>
-                                    <p>Or click to browse your files.</p>
+                                    <p>Or click anywhere in this box to browse your files.</p>
                                     <input 
+                                        id="pdf-upload"
                                         type="file" 
                                         accept="application/pdf" 
-                                        className={styles.fileInput}
-                                        onChange={(e) => handleFileUpload(e.target.files[0])}
+                                        style={{ display: 'none' }}
+                                        onChange={(e) => {
+                                            if(e.target.files && e.target.files.length > 0) {
+                                                handleFileUpload(e.target.files[0]);
+                                                e.target.value = null; // reset input
+                                            }
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -260,7 +338,6 @@ export default function PdfCropRearrange() {
                                         >
                                             <div className={styles.pageNumberBadge}>{index + 1}</div>
                                             
-                                            {/* Show a badge if this page has active crop coordinates */}
                                             {page.cropBox && page.cropBox.width > 0 && (
                                                 <div className={styles.croppedBadge}>
                                                     <span className="material-icons-round">crop</span> Cropped
@@ -309,7 +386,7 @@ export default function PdfCropRearrange() {
                                         >
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img 
-                                                src={pages[croppingIdx].thumbnail} 
+                                                src={pages[croppingIdx].originalThumbnail} 
                                                 alt="Crop Target" 
                                                 className={styles.cropTargetImg}
                                             />
@@ -318,7 +395,7 @@ export default function PdfCropRearrange() {
 
                                     <div className={styles.modalActions}>
                                         <button className={styles.btnSecondary} onClick={() => { setCroppingIdx(null); setCrop(undefined); }}>Cancel</button>
-                                        <button className={styles.btnSecondary} onClick={() => setCrop(undefined)}>Clear Crop</button>
+                                        <button className={styles.btnSecondary} onClick={clearCrop}>Clear Crop</button>
                                         <button className={styles.btnPrimary} onClick={applyCrop}>Apply Crop</button>
                                     </div>
                                 </motion.div>
