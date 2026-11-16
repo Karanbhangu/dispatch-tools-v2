@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
 import { toast } from 'sonner';
@@ -39,8 +39,8 @@ export default function RemoveBackgroundTool() {
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // The library automatically fetches the 15MB model from Unpkg CDN
-                // and caches it in IndexedDB for instant future loads.
+                // FIX: Explicitly point to the CDN so Next.js doesn't intercept and break the .wasm requests
+                publicPath: "https://unpkg.com/@imgly/background-removal@1.4.5/dist/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
@@ -56,7 +56,8 @@ export default function RemoveBackgroundTool() {
             toast.success("Background erased successfully! ✨");
         } catch (error) {
             console.error("BG Removal Error:", error);
-            toast.error("Failed to process image. Make sure your browser supports WebGL.");
+            // Updated error message to be more accurate if it fails again
+            toast.error("Failed to process image. See console for details.");
             setOriginalImage(null);
         } finally {
             setIsProcessing(false);
