@@ -6,7 +6,7 @@ import styles from '../../styles/ToolsDashboard.module.css';
 
 const IMAGE_TOOLS = [
     { 
-        path: '/imageGrabber', 
+        path: '/images/imageGrabber', 
         label: 'Image Grabber', 
         icon: 'content_paste', 
         desc: 'Instantly paste, preview, crop, and extract high-resolution images from your clipboard.', 
