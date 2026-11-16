@@ -11,6 +11,14 @@ const IMAGE_TOOLS = [
         icon: 'content_paste', 
         desc: 'Instantly paste, preview, crop, and extract high-resolution images from your clipboard.', 
         color: '#10b981' 
+    },
+    // --- NEW BG REMOVAL TOOL ADDED HERE ---
+    { 
+        path: '/images/removebg', 
+        label: 'AI Background Eraser', 
+        icon: 'auto_fix_high', 
+        desc: 'Instantly remove backgrounds from truck photos, signatures, or documents using local AI.', 
+        color: '#8b5cf6' 
     }
 ];
 
