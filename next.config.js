@@ -5,8 +5,7 @@ const nextConfig = {
     return [
       {
         source: '/imgly-assets/:path*',
-        // THE FIX: staticimgly.com (No dot between static and imgly!)
-        destination: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/:path*',
+        destination: 'https://staticimgly.com/@imgly/background-removal-data/1.4.5/dist/:path*',
       },
     ];
   },
