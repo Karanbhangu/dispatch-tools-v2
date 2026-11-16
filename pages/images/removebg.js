@@ -39,8 +39,8 @@ export default function RemoveBackgroundTool() {
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // FIX: Pointing to the rock-solid unpkg CDN, specifically targeting the "-data" package!
-                publicPath: "https://unpkg.com/@imgly/background-removal-data@1.4.5/dist/",
+                // THE FIX: The domain is 'staticimgly.com' (NO DOT between static and imgly!)
+                publicPath: "https://staticimgly.com/@imgly/background-removal-data/1.4.5/dist/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
