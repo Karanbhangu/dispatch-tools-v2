@@ -4,14 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "mkdir -p public/imgly-data && cp -r node_modules/@imgly/background-removal-data/dist/* public/imgly-data/ && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
     "@imgly/background-removal": "1.7.0",
-    "@imgly/background-removal-data": "1.7.0",
     "onnxruntime-web": "1.16.3",
     "bcryptjs": "^3.0.3",
     "emoji-picker-react": "^4.9.2",
