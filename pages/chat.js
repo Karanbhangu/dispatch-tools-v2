@@ -1,4 +1,3 @@
-// pages/chat.js
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import Head from 'next/head';
 import { ChatContext } from '../components/ChatContext';
@@ -45,18 +44,21 @@ export default function Chat() {
         onlineUsers, typingUsers, sendTypingEvent,
         globalReactions, sendReaction 
     } = useContext(ChatContext);
-    
+
     const [activeChat, setActiveChat] = useState('Team');
     const [inputText, setInputText] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    
+
+    // --- WHATSAPP MOBILE RESPONSIVE STATE ---
+    const [showMobileList, setShowMobileList] = useState(true); 
+
     const [activeMenuId, setActiveMenuId] = useState(null);
     const [replyingTo, setReplyingTo] = useState(null);
     const [selectedImage, setSelectedImage] = useState(null);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
     const [zoomedImage, setZoomedImage] = useState(null);
-    
+
     const [mentionQuery, setMentionQuery] = useState(null);
     const [unreadMap, setUnreadMap] = useState({}); 
 
@@ -69,6 +71,30 @@ export default function Chat() {
     const typingTimeoutRef = useRef(null);
     const inputRef = useRef(null);
     const activeChatRef = useRef(activeChat);
+
+    const displayMessages = messages.filter(msg => {
+        if (activeChat === 'Team') return !msg.recipient; 
+        return msg.recipient === activeChat || (msg.username === activeChat && msg.recipient === username);
+    });
+
+    const otherUsers = Array.from(new Set(onlineUsers.map(u => typeof u === 'string' ? u : (u.username || u.name))))
+                             .filter(u => u && u !== username);
+
+    // --- BLUE TICKS (READ RECEIPT) ENGINE ---
+    useEffect(() => {
+        if (!activeChat || displayMessages.length === 0) return;
+        
+        // Find messages from others that I haven't marked as read yet
+        const unreadMsgs = displayMessages.filter(m => 
+            m.username !== username && 
+            !(globalReactions[m.id]?.read_receipt?.users || []).includes(username)
+        );
+
+        // Send a hidden reaction to tell the network I read it
+        unreadMsgs.forEach(m => {
+            sendReaction(m.id, { name: 'read_receipt', url: 'hidden' }, username, false);
+        });
+    }, [displayMessages, activeChat, username, globalReactions, sendReaction]);
 
     useEffect(() => {
         activeChatRef.current = activeChat;
@@ -106,7 +132,7 @@ export default function Chat() {
     const handleInputChange = (e) => {
         const val = e.target.value;
         setInputText(val);
-        
+
         sendTypingEvent(true, activeChat === 'Team' ? null : activeChat);
 
         const cursorPosition = e.target.selectionStart;
@@ -201,7 +227,7 @@ export default function Chat() {
         const imageToSend = selectedImage;
         const replyData = replyingTo;
         const targetRecipient = activeChat === 'Team' ? null : activeChat;
-        
+
         setInputText(""); 
         clearAttachment();
         setReplyingTo(null);
@@ -232,18 +258,10 @@ export default function Chat() {
                 })
             });
         } catch (error) {}
-        
+
         setIsSending(false);
         setTimeout(() => inputRef.current?.focus(), 20);
     };
-
-    const displayMessages = messages.filter(msg => {
-        if (activeChat === 'Team') return !msg.recipient; 
-        return msg.recipient === activeChat || (msg.username === activeChat && msg.recipient === username);
-    });
-
-    const otherUsers = Array.from(new Set(onlineUsers.map(u => typeof u === 'string' ? u : (u.username || u.name))))
-                             .filter(u => u && u !== username);
 
     const renderMessageText = (text) => {
         const regex = /(@\w[\w\s]*)/gi;
@@ -321,8 +339,15 @@ export default function Chat() {
                     </motion.div>
                 )}
             </AnimatePresence>
-            
-            <div className={styles.chatWindow}>
+
+            <div 
+                className={styles.chatWindow} 
+                style={{ 
+                    '--mobile-sidebar-display': showMobileList ? 'flex' : 'none', 
+                    '--mobile-chat-display': showMobileList ? 'none' : 'flex' 
+                }}
+            >
+                {/* --- SIDEBAR --- */}
                 <div className={styles.sidebar}>
                     <div className={styles.sidebarHeader}>
                         <h2>Messages</h2>
@@ -330,7 +355,7 @@ export default function Chat() {
 
                     <div className={styles.chatList}>
                         <div className={styles.sectionLabel}>Pinned Message</div>
-                        <div className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`} onClick={() => setActiveChat('Team')}>
+                        <div className={`${styles.chatListItem} ${activeChat === 'Team' ? styles.activeChat : ''}`} onClick={() => { setActiveChat('Team'); setShowMobileList(false); }}>
                             <div className={styles.chatAvatar} style={{ background: getGradient('Team') }}>T</div>
                             <div className={styles.chatInfo}>
                                 <div className={styles.chatNameRow}><h4>Team Chat</h4><span className={styles.chatTime}>Just now</span></div>
@@ -342,9 +367,9 @@ export default function Chat() {
                         </div>
 
                         <div className={styles.sectionLabel} style={{ marginTop: '20px' }}>All Message</div>
-                        
+
                         {otherUsers.map(user => (
-                            <div key={user} className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`} onClick={() => setActiveChat(user)}>
+                            <div key={user} className={`${styles.chatListItem} ${activeChat === user ? styles.activeChat : ''}`} onClick={() => { setActiveChat(user); setShowMobileList(false); }}>
                                 <div className={styles.chatAvatar} style={{ background: getGradient(user) }}>{getInitials(user)}<div className={styles.onlineIndicator}></div></div>
                                 <div className={styles.chatInfo}>
                                     <div className={styles.chatNameRow}><h4>{user}</h4><span className={styles.chatTime}>Online</span></div>
@@ -359,9 +384,15 @@ export default function Chat() {
                     </div>
                 </div>
 
+                {/* --- MAIN CHAT --- */}
                 <div className={styles.mainChat}>
                     <div className={styles.chatTopBar}>
                         <div className={styles.topBarLeft}>
+                            {/* Mobile Back Button */}
+                            <button className={styles.mobileBackBtn} onClick={() => setShowMobileList(true)}>
+                                <span className="material-icons-round">arrow_back_ios_new</span>
+                            </button>
+                            
                             <div className={styles.chatAvatar} style={{ background: getGradient(activeChat) }}>{activeChat === 'Team' ? 'T' : getInitials(activeChat)}</div>
                             <div>
                                 <h3>{activeChat === 'Team' ? 'Team Chat' : activeChat}</h3>
@@ -380,7 +411,6 @@ export default function Chat() {
                     </div>
 
                     <div className={styles.messagesArea}>
-                        {/* Smooth Transition when swapping active chats */}
                         <AnimatePresence mode="wait">
                             <motion.div 
                                 key={activeChat}
@@ -398,8 +428,16 @@ export default function Chat() {
                                     displayMessages.map((msg, index) => {
                                         const isMe = msg.username === username;
                                         const isConsecutive = index > 0 && displayMessages[index - 1].username === msg.username && !msg.replyTo;
+                                        
                                         const msgReactionsMap = globalReactions[msg.id] || {};
-                                        const finalReactions = Object.values(msgReactionsMap);
+                                        // Filter out the hidden read receipt so it doesn't show in the normal reaction list
+                                        const finalReactions = Object.values(msgReactionsMap).filter(r => r.emoji.name !== 'read_receipt');
+                                        
+                                        // Calculate Blue Ticks
+                                        const readers = msgReactionsMap['read_receipt']?.users || [];
+                                        const isRead = activeChat === 'Team' 
+                                            ? (otherUsers.length > 0 && otherUsers.every(u => readers.includes(u))) 
+                                            : readers.includes(activeChat);
 
                                         return (
                                             <motion.div 
@@ -436,7 +474,16 @@ export default function Chat() {
                                                                 </div>
                                                             )}
                                                             {msg.imageUrl && <img src={msg.imageUrl} alt="Attachment" className={styles.chatImage} onClick={() => setZoomedImage(msg.imageUrl)} />}
-                                                            {msg.text && <span>{renderMessageText(msg.text)}</span>}
+                                                            {msg.text && (
+                                                                <div className={styles.textWithTicks}>
+                                                                    <span>{renderMessageText(msg.text)}</span>
+                                                                    {isMe && (
+                                                                        <span className={`${styles.readTicks} ${isRead ? styles.ticksBlue : styles.ticksGray}`}>
+                                                                            {isRead ? 'done_all' : 'done'}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            )}
                                                         </div>
 
                                                         {finalReactions.length > 0 && (
@@ -510,7 +557,7 @@ export default function Chat() {
                             <div className={styles.inputRightActions}>
                                 <button type="button" className={styles.iconBtnText} onClick={() => fileInputRef.current?.click()}><span className="material-icons-round">image</span></button>
                                 <input type="file" accept="image/*" ref={fileInputRef} hidden onChange={handleFileSelect} />
-                                
+
                                 <div className={styles.emojiWrapper} ref={emojiPickerRef}>
                                     <button type="button" className={`${styles.iconBtnText} ${showEmojiPicker ? styles.iconBtnTextActive : ''}`} onClick={() => setShowEmojiPicker(!showEmojiPicker)}>
                                         <span className="material-icons-round">sentiment_satisfied</span>
@@ -521,7 +568,7 @@ export default function Chat() {
                                         </div>
                                     )}
                                 </div>
-                                
+
                                 <button type="submit" disabled={(!inputText.trim() && !selectedImage) || isSending} className={styles.iconBtnTextActive}><span className="material-icons-round">near_me</span></button>
                             </div>
                         </form>
