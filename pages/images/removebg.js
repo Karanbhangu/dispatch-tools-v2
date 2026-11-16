@@ -39,8 +39,8 @@ export default function RemoveBackgroundTool() {
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // THE FIX: Switch to jsDelivr CDN which has bulletproof CORS headers built-in
-                publicPath: "https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.7.0/dist/",
+                // THE FIX: We completely removed the `publicPath` override.
+                // The library now falls back to its own internal, perfectly-matched CDN URL!
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
