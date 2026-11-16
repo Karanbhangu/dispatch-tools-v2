@@ -9,7 +9,6 @@ export default function RemoveBackgroundTool() {
     const [originalImage, setOriginalImage] = useState(null);
     const [processedImage, setProcessedImage] = useState(null);
     
-    // Processing State
     const [isProcessing, setIsProcessing] = useState(false);
     const [progressText, setProgressText] = useState("");
     const [isDragging, setIsDragging] = useState(false);
@@ -22,7 +21,7 @@ export default function RemoveBackgroundTool() {
 
         const objectUrl = URL.createObjectURL(file);
         setOriginalImage(objectUrl);
-        setFileName(file.name.replace(/\.[^/.]+$/, "")); // Strip extension
+        setFileName(file.name.replace(/\.[^/.]+$/, "")); 
         setProcessedImage(null);
         
         processImage(objectUrl);
@@ -33,14 +32,14 @@ export default function RemoveBackgroundTool() {
         setProgressText("Initializing AI Engine...");
 
         try {
-            // Dynamically import to keep the main Next.js bundle perfectly small
             const { removeBackground } = await import('@imgly/background-removal');
 
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // THE FIX: We completely removed the `publicPath` override.
-                // The library now falls back to its own internal, perfectly-matched CDN URL!
+                // THE MASTER FIX: Pointing to our own Next.js Proxy! 
+                // Zero CORS issues, zero DNS blocks.
+                publicPath: "/imgly-assets/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
@@ -64,7 +63,6 @@ export default function RemoveBackgroundTool() {
         }
     };
 
-    // --- DRAG & DROP HANDLERS ---
     const onDragOver = useCallback((e) => { e.preventDefault(); setIsDragging(true); }, []);
     const onDragLeave = useCallback((e) => { e.preventDefault(); setIsDragging(false); }, []);
     const onDrop = useCallback((e) => {
@@ -79,7 +77,7 @@ export default function RemoveBackgroundTool() {
         if (!processedImage) return;
         const a = document.createElement('a');
         a.href = processedImage;
-        a.download = `${fileName}-transparent.png`; // Force PNG to keep transparency
+        a.download = `${fileName}-transparent.png`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -159,7 +157,6 @@ export default function RemoveBackgroundTool() {
                                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                                             className={styles.processingCard}
                                         >
-                                            {/* Original Image Faded in Background */}
                                             <div className={styles.blurBackdrop}>
                                                 <Image src={originalImage} alt="Original" fill style={{ objectFit: 'contain', opacity: 0.3, filter: 'blur(8px)' }} unoptimized />
                                             </div>
@@ -176,7 +173,6 @@ export default function RemoveBackgroundTool() {
                                             initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                                             className={styles.previewCard}
                                         >
-                                            {/* Checkerboard Pattern underneath to prove transparency */}
                                             <div className={styles.checkerboardBg}>
                                                 <Image src={processedImage} alt="Transparent Result" fill unoptimized style={{ objectFit: 'contain' }} />
                                             </div>
