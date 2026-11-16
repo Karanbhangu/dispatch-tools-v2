@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
-    "@imgly/background-removal": "^1.4.5",
+    "@imgly/background-removal": "1.7.0",
     "onnxruntime-web": "^1.17.1",
     "bcryptjs": "^3.0.3",
     "emoji-picker-react": "^4.9.2",
