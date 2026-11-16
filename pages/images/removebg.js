@@ -39,8 +39,9 @@ export default function RemoveBackgroundTool() {
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // FIX: Explicitly point to the CDN so Next.js doesn't intercept and break the .wasm requests
-                publicPath: "https://unpkg.com/@imgly/background-removal@1.4.5/dist/",
+                // FIX: Point directly to the official static asset CDN for the models.
+                // The npm package size limit forced the models to be hosted externally here.
+                publicPath: "https://static.imgly.com/@imgly/background-removal-data/1.4.5/dist/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
@@ -56,7 +57,6 @@ export default function RemoveBackgroundTool() {
             toast.success("Background erased successfully! ✨");
         } catch (error) {
             console.error("BG Removal Error:", error);
-            // Updated error message to be more accurate if it fails again
             toast.error("Failed to process image. See console for details.");
             setOriginalImage(null);
         } finally {
@@ -97,7 +97,8 @@ export default function RemoveBackgroundTool() {
         <>
             <Head>
                 <title>Background Remover | Dispatch Pro</title>
-                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/auto-fix-high-rounded.svg?color=%238b5cf6" />
+                {/* FIX: Corrected Iconify URL so it stops throwing 404s */}
+                <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/auto-fix-high.svg?color=%238b5cf6" />
             </Head>
 
             <div className={styles.pageWrapper}>
