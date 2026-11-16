@@ -36,10 +36,12 @@ export default function RemoveBackgroundTool() {
 
             setProgressText("Analyzing image & masking subject...");
             
+            // THE FIX: Web Workers require an absolute URL. We dynamically grab 
+            // your exact Vercel domain (or localhost) and attach it to the proxy path.
+            const absoluteProxyPath = `${window.location.origin}/imgly-assets/`;
+            
             const blob = await removeBackground(imageUrl, {
-                // THE MASTER FIX: Pointing to our own Next.js Proxy! 
-                // Zero CORS issues, zero DNS blocks.
-                publicPath: "/imgly-assets/",
+                publicPath: absoluteProxyPath,
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
