@@ -39,9 +39,8 @@ export default function RemoveBackgroundTool() {
             setProgressText("Analyzing image & masking subject...");
             
             const blob = await removeBackground(imageUrl, {
-                // FIX: Point directly to the official static asset CDN for the models.
-                // The npm package size limit forced the models to be hosted externally here.
-                publicPath: "https://static.imgly.com/@imgly/background-removal-data/1.4.5/dist/",
+                // FIX: Pointing to the rock-solid unpkg CDN, specifically targeting the "-data" package!
+                publicPath: "https://unpkg.com/@imgly/background-removal-data@1.4.5/dist/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
@@ -97,7 +96,6 @@ export default function RemoveBackgroundTool() {
         <>
             <Head>
                 <title>Background Remover | Dispatch Pro</title>
-                {/* FIX: Corrected Iconify URL so it stops throwing 404s */}
                 <link rel="icon" type="image/svg+xml" href="https://api.iconify.design/material-symbols/auto-fix-high.svg?color=%238b5cf6" />
             </Head>
 
