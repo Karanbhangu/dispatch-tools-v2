@@ -36,15 +36,16 @@ export default function RemoveBackgroundTool() {
 
             setProgressText("Analyzing image & masking subject...");
             
+            // THE ULTIMATE FIX: Load the AI files directly from your own Vercel app.
+            // No CDNs. No CORS. No external network blocks.
+            const absoluteLocalPath = `${window.location.origin}/imgly-data/`;
+            
             const blob = await removeBackground(imageUrl, {
-                // THE MASTER FIX: jsDelivr handles CORS perfectly. 
-                // By omitting the "@1.7.0" version tag, it automatically 
-                // finds the latest data files that actually exist.
-                publicPath: "https://cdn.jsdelivr.net/npm/@imgly/background-removal-data/dist/",
+                publicPath: absoluteLocalPath,
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
-                        setProgressText(`Downloading AI Model... ${percent}%`);
+                        setProgressText(`Loading AI Model... ${percent}%`);
                     } else {
                         setProgressText("Erasing background...");
                     }
