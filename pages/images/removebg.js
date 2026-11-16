@@ -32,15 +32,22 @@ export default function RemoveBackgroundTool() {
         setProgressText("Initializing AI Engine...");
 
         try {
+            // 1. First, we import the raw ONNX engine and tell it EXACTLY where its engine files are
+            // This stops it from looking in Next.js's /_next/static/chunks/ folder and throwing a 404
+            const ort = await import('onnxruntime-web');
+            const absoluteLocalPath = `${window.location.origin}/imgly-data/`;
+            
+            ort.env.wasm.wasmPaths = absoluteLocalPath;
+            ort.env.wasm.numThreads = 1; // Fixes the WebAssembly multi-threading warning
+
+            // 2. Now we import Imgly, which will inherit the ONNX configuration we just set
             const { removeBackground } = await import('@imgly/background-removal');
 
             setProgressText("Analyzing image & masking subject...");
             
-            // Point the AI directly to your flawless Vercel Edge Proxy
-            const absoluteProxyPath = `${window.location.origin}/imgly-assets/`;
-            
             const blob = await removeBackground(imageUrl, {
-                publicPath: absoluteProxyPath,
+                // Pointing to our completely self-hosted brain files
+                publicPath: absoluteLocalPath,
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
