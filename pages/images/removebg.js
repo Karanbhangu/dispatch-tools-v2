@@ -36,12 +36,11 @@ export default function RemoveBackgroundTool() {
 
             setProgressText("Analyzing image & masking subject...");
             
-            // THE FIX: Web Workers require an absolute URL. We dynamically grab 
-            // your exact Vercel domain (or localhost) and attach it to the proxy path.
-            const absoluteProxyPath = `${window.location.origin}/imgly-assets/`;
-            
             const blob = await removeBackground(imageUrl, {
-                publicPath: absoluteProxyPath,
+                // THE MASTER FIX: jsDelivr handles CORS perfectly. 
+                // By omitting the "@1.7.0" version tag, it automatically 
+                // finds the latest data files that actually exist.
+                publicPath: "https://cdn.jsdelivr.net/npm/@imgly/background-removal-data/dist/",
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
