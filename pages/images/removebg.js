@@ -36,12 +36,11 @@ export default function RemoveBackgroundTool() {
 
             setProgressText("Analyzing image & masking subject...");
             
-            // THE ULTIMATE FIX: Load the AI files directly from your own Vercel app.
-            // No CDNs. No CORS. No external network blocks.
-            const absoluteLocalPath = `${window.location.origin}/imgly-data/`;
+            // Point the AI directly to your flawless Vercel Edge Proxy
+            const absoluteProxyPath = `${window.location.origin}/imgly-assets/`;
             
             const blob = await removeBackground(imageUrl, {
-                publicPath: absoluteLocalPath,
+                publicPath: absoluteProxyPath,
                 progress: (key, current, total) => {
                     if (key.includes('fetch')) {
                         const percent = Math.round((current / total) * 100);
