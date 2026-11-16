@@ -4,7 +4,7 @@ import Image from 'next/image';
 import ReactCrop from 'react-image-crop';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import styles from '../styles/ImageGrabber.module.css';
+import styles from '../../styles/ImageGrabber.module.css';
 
 export default function ImageGrabber() {
     const [imageSrc, setImageSrc] = useState(null);
