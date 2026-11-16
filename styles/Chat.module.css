@@ -1,10 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-/* 
-  NOTE: Removed the isolated :root and .dark variables. 
-  This file now inherits everything directly from your globals.css
-*/
-
 .pageWrapper { 
     display: flex; 
     justify-content: center; 
@@ -164,20 +159,28 @@
 .bubbleWrapper { position: relative; display: flex; flex-direction: column; }
 
 .bubble { padding: 12px 16px; font-size: 0.95rem; line-height: 1.5; word-wrap: break-word; }
-
-/* Adapting Bubbles to Globals */
 .theirBubble { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-hard); border-radius: 16px 16px 16px 4px; box-shadow: var(--shadow-sm); }
 .myBubble { background: var(--primary); color: #ffffff; border-radius: 16px 16px 4px 16px; box-shadow: 0 4px 15px var(--primary-light); }
 
-/* --- QUOTE BLOCK --- */
-.quoteBlock {
-    padding: 8px 12px;
-    border-radius: 4px 8px 8px 4px;
-    margin-bottom: 10px;
-    font-size: 0.85rem;
+/* --- BLUE TICKS --- */
+.textWithTicks {
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    justify-content: space-between;
 }
+.readTicks {
+    font-size: 16px;
+    line-height: 1;
+    margin-bottom: -2px;
+    font-family: 'Material Icons Round';
+}
+.ticksGray { color: rgba(255, 255, 255, 0.6); }
+.ticksBlue { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.4); }
+
+
+/* --- QUOTE BLOCK --- */
+.quoteBlock { padding: 8px 12px; border-radius: 4px 8px 8px 4px; margin-bottom: 10px; font-size: 0.85rem; display: flex; flex-direction: column; }
 .quoteAuthor { font-weight: 700; margin-bottom: 4px; font-size: 0.8rem; }
 .quoteBlock p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.9; }
 
@@ -267,22 +270,21 @@
 .btnSave:hover { background: #1e293b; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 
 @keyframes popIn { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-/* --- FRAMER MOTION WRAPPER (Smooth Swapping) --- */
+
 .chatScrollContent {
     display: flex;
     flex-direction: column;
-    min-height: 100%; /* Pushes the messagesEndRef to the actual bottom */
+    min-height: 100%; 
 }
 
-/* --- PREMIUM EMPTY STATE --- */
 .emptyStateWrapper {
-    margin: auto; /* Centers perfectly when combined with flex-direction: column on the parent */
+    margin: auto; 
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    opacity: 0.4; /* Faint watermark effect */
+    opacity: 0.4; 
     user-select: none;
     padding: 40px;
 }
@@ -296,139 +298,75 @@
     opacity: 0.8;
 }
 
-.emptyStateText {
-    font-size: 1.15rem;
-    font-weight: 400;
-    color: var(--text-muted);
-    margin: 0;
-    letter-spacing: -0.5px;
-}
+.emptyStateText { font-size: 1.15rem; font-weight: 400; color: var(--text-muted); margin: 0; letter-spacing: -0.5px; }
+.emptyStateText strong { color: var(--text-main); font-weight: 700; }
 
-.emptyStateText strong {
-    color: var(--text-main);
-    font-weight: 700;
-}
+.mobileBackBtn { display: none; }
 
 /* ========================================================================= */
-/* --- RESPONSIVE DESIGN (MOBILE & TABLET) --- */
+/* --- RESPONSIVE WHATSAPP-STYLE MOBILE VIEW --- */
 /* ========================================================================= */
 
 @media (max-width: 1024px) {
-    /* Shrink sidebar slightly on tablets */
-    .sidebar {
-        width: 280px;
-    }
+    .sidebar { width: 280px; }
 }
 
 @media (max-width: 768px) {
-    /* 1. Main Wrapper Adjustments */
-    .pageWrapper {
-        padding: 80px 10px 10px; /* Less padding on mobile */
-    }
-
+    .pageWrapper { padding: 75px 0 0 0; }
+    
     .chatWindow {
-        height: calc(100vh - 95px);
+        height: calc(100vh - 75px);
         min-height: auto;
-        border-radius: 16px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
         flex-direction: row;
         position: relative;
         overflow: hidden;
     }
 
-    /* 2. The Sliding Layout (Mobile App Feel) */
-    /* On mobile, we let the sidebar and mainChat take 100% width, 
-       and we use the parent container to scroll between them if needed. 
-       But a cleaner approach for pure CSS without JS states is to stack them. */
-       
     .sidebar {
+        display: var(--mobile-sidebar-display, flex);
         width: 100%;
         border-right: none;
-        border-bottom: 1px solid var(--border-hard);
-        /* If you want to hide the sidebar when a chat is open, you'll need a tiny JS toggle in chat.js.
-           For pure CSS, we give the sidebar a fixed height and let it scroll independently. */
-        height: 35%; 
-        min-height: 250px;
         flex-shrink: 0;
     }
 
     .mainChat {
-        height: 65%;
-        flex: 1;
-    }
-
-    /* Alternative: If you want a vertical split instead */
-    .chatWindow {
-        flex-direction: column;
-    }
-
-    /* 3. Header Adjustments */
-    .chatTopBar {
-        padding: 16px 20px;
-    }
-
-    .topBarLeft h3 {
-        font-size: 1.1rem;
-    }
-
-    /* 4. Chat Area Adjustments */
-    .messagesArea {
-        padding: 0 16px 16px;
-    }
-
-    .messageContent {
-        max-width: 85%; /* Give bubbles more width on small screens */
-    }
-
-    .inputAreaWrapper {
-        padding: 10px 16px 16px;
-    }
-
-    .textInput {
-        padding: 10px 12px;
-        font-size: 0.9rem;
-    }
-
-    .iconBtnText, .iconBtnTextActive {
-        padding: 6px;
-    }
-    
-    .emojiPickerContainer {
-        right: -50px; /* Shift picker to fit on screen */
-        bottom: 60px;
-    }
-
-    /* 5. Modals and Overlays */
-    .noteModal {
-        max-width: 90vw;
-        padding: 20px;
-    }
-
-    .modalActions {
-        flex-direction: column;
-    }
-    
-    .modalActions button {
+        display: var(--mobile-chat-display, none);
         width: 100%;
+        flex-shrink: 0;
     }
+
+    .mobileBackBtn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: var(--text-main);
+        padding: 4px;
+        margin-right: 8px;
+        margin-left: -12px;
+        cursor: pointer;
+    }
+
+    .chatTopBar { padding: 16px 20px; }
+    .topBarLeft h3 { font-size: 1.1rem; }
+    .messagesArea { padding: 0 16px 16px; }
+    .messageContent { max-width: 85%; }
+    .inputAreaWrapper { padding: 10px 16px 16px; }
+    .textInput { padding: 10px 12px; font-size: 0.9rem; }
+    .iconBtnText, .iconBtnTextActive { padding: 6px; }
+    .emojiPickerContainer { right: -50px; bottom: 60px; }
+    .noteModal { max-width: 90vw; padding: 20px; }
+    .modalActions { flex-direction: column; }
+    .modalActions button { width: 100%; }
 }
 
 @media (max-width: 480px) {
-    /* Extra tight mobile screens */
-    .messageContent {
-        max-width: 90%; 
-    }
-    
-    .chatAvatar {
-        width: 40px;
-        height: 40px;
-        font-size: 0.9rem;
-    }
-    
-    .chatNameRow h4 {
-        font-size: 0.9rem;
-    }
-    
-    .chatSnippet {
-        font-size: 0.8rem;
-    }
+    .messageContent { max-width: 90%; }
+    .chatAvatar { width: 40px; height: 40px; font-size: 0.9rem; }
+    .chatNameRow h4 { font-size: 0.9rem; }
+    .chatSnippet { font-size: 0.8rem; }
 }
