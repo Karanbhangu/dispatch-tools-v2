@@ -11,7 +11,7 @@
 }
 
 .container {
-    max-width: 1360px;
+    max-width: 1400px;
     margin: 0 auto;
     width: 94%;
     position: relative;
@@ -23,7 +23,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
     flex-wrap: wrap;
     gap: 16px;
 }
@@ -74,26 +74,93 @@
 .btnSecondary { background: var(--input-bg); color: var(--text-main) !important; border: 1px solid var(--border-hard); }
 .btnSecondary:hover:not(:disabled) { background: var(--card-bg); }
 
-/* ======== LAYER TOOLBAR ======== */
+/* ======== FIXED-HEIGHT LAYER & ZOOM TOOLBAR ======== */
 .layerToolbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
     gap: 16px;
-    padding: 12px 20px;
+    min-height: 60px;
+    padding: 10px 18px;
     margin-bottom: 18px;
     background: var(--card-bg);
     border: 1px solid var(--border-hard);
     border-radius: 16px;
     box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+}
+
+.zoomControls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.zoomControls button {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hard);
+    background: var(--input-bg);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+.zoomControls button:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.zoomControls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.zoomReadout {
+    min-width: 44px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.fitBtn {
+    margin-left: 2px;
+}
+
+.toolbarDivider {
+    width: 1px;
+    height: 28px;
+    background: var(--border-hard);
+    flex-shrink: 0;
+}
+
+.selectedControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.toolbarPlaceholder {
+    font-size: 0.85rem;
+    color: var(--text-muted);
 }
 
 .toolbarLabel {
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     color: var(--text-main);
-    max-width: 180px;
+    max-width: 140px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -103,12 +170,23 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--text-muted);
 }
 
+.toolbarGroup input[type="range"] {
+    width: 85px;
+    accent-color: #f59e0b;
+}
+
+.rangeVal {
+    min-width: 32px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
 .numberInput {
-    width: 60px;
+    width: 56px;
     padding: 4px 8px;
     border-radius: 8px;
     border: 1px solid var(--border-hard);
@@ -124,8 +202,8 @@
 }
 
 .toolbarActions button {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 8px;
     border: 1px solid var(--border-hard);
     background: var(--input-bg);
@@ -143,7 +221,7 @@
 /* ======== MAIN WORKSPACE GRID ======== */
 .workspaceGrid {
     display: grid;
-    grid-template-columns: 270px 1fr;
+    grid-template-columns: 260px 1fr;
     gap: 20px;
     align-items: start;
 }
@@ -164,7 +242,8 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-height: 75vh;
+    height: 74vh;
+    min-height: 520px;
 }
 
 .sidebarHeader {
@@ -216,6 +295,8 @@
     gap: 10px;
     overflow-y: auto;
     padding-right: 4px;
+    flex: 1;
+    align-content: start;
 }
 
 .svgCard {
@@ -240,7 +321,7 @@
 
 .svgThumb {
     width: 100%;
-    height: 64px;
+    height: 60px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -275,11 +356,12 @@
 /* ======== CANVAS AREA ======== */
 .canvasArea {
     width: 100%;
-    min-height: 520px;
+    min-width: 0;
 }
 
 .dropzone {
     width: 100%;
+    height: 74vh;
     min-height: 520px;
     background: var(--bg-glass);
     backdrop-filter: blur(16px);
@@ -315,34 +397,41 @@
 .dropzoneInner h2 { font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin: 0 0 8px 0; }
 .dropzoneInner p { font-size: 0.95rem; color: var(--text-muted); margin: 0; }
 
-.stageWrapper {
+/* Scrollable Zoom Viewport */
+.stageViewport {
     width: 100%;
+    height: 74vh;
     min-height: 520px;
     background: var(--card-bg);
     border: 1px solid var(--border-hard);
     border-radius: 24px;
+    overflow: auto;
+    user-select: none;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+}
+
+.stageCenter {
+    min-width: 100%;
+    min-height: 100%;
     padding: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
-    user-select: none;
-    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
 }
 
 .stage {
     position: relative;
-    display: inline-block;
+    flex-shrink: 0;
     line-height: 0;
-    max-width: 100%;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
 }
 
 .baseImage {
     display: block;
-    max-width: 100%;
-    max-height: 72vh;
-    width: auto;
-    height: auto;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
 }
 
@@ -369,6 +458,7 @@
     height: 100%;
     display: block;
     pointer-events: none;
+    overflow: visible;
 }
 
 /* Resize Handles */
