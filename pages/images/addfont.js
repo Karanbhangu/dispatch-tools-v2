@@ -41,7 +41,6 @@ function buildProcessedSvgUrl(svgText, boldness = 0, targetWidth = null, targetH
     svgEl.setAttribute('overflow', 'visible');
 
     if (boldness > 0) {
-        // Scale stroke width proportionally to the SVG's own coordinate system
         const strokeWidth = (boldness * Math.max(vb.width, vb.height)) / 300;
         const shapes = svgEl.querySelectorAll('path, text, tspan, rect, circle, ellipse, polygon, polyline');
         shapes.forEach((el) => {
@@ -74,7 +73,7 @@ export default function AddFontTool() {
     const [isDraggingBase, setIsDraggingBase] = useState(false);
 
     const [svgLibrary, setSvgLibrary] = useState([]); // [{ id, name, url, svgText, aspectRatio }]
-    const [layers, setLayers] = useState([]); // [{ id, svgId, name, url, svgText, x, y, width, height, rotation, opacity, boldness }]
+    const [layers, setLayers] = useState([]); // [{ id, type: 'svg' | 'box', name, url?, svgText?, color?, x, y, width, height, rotation, opacity, boldness? }]
     const [selectedId, setSelectedId] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
 
@@ -228,6 +227,7 @@ export default function AddFontTool() {
 
         const newLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: 'svg',
             svgId: svgItem.id,
             name: svgItem.name,
             url: svgItem.url,
@@ -246,8 +246,42 @@ export default function AddFontTool() {
         setSelectedId(newLayer.id);
     };
 
+    // --- PLACE WHITEBOX ON IMAGE ---
+    const addWhiteboxToCanvas = (nativeX = null, nativeY = null) => {
+        if (!baseImage) {
+            return toast.error('Open a base image first.');
+        }
+
+        const defaultWidth = Math.round(baseImage.naturalWidth * 0.22);
+        const defaultHeight = Math.round(baseImage.naturalHeight * 0.08);
+
+        const x = nativeX !== null ? nativeX - defaultWidth / 2 : (baseImage.naturalWidth - defaultWidth) / 2;
+        const y = nativeY !== null ? nativeY - defaultHeight / 2 : (baseImage.naturalHeight - defaultHeight) / 2;
+
+        const newLayer = {
+            id: `box-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: 'box',
+            name: 'Whitebox',
+            color: '#ffffff',
+            x,
+            y,
+            width: defaultWidth,
+            height: defaultHeight,
+            rotation: 0,
+            opacity: 1,
+        };
+
+        setLayers((prev) => [...prev, newLayer]);
+        setSelectedId(newLayer.id);
+    };
+
     const handleSidebarDragStart = (e, svgItem) => {
         e.dataTransfer.setData('application/x-svg-id', svgItem.id);
+        e.dataTransfer.effectAllowed = 'copy';
+    };
+
+    const handleWhiteboxDragStart = (e) => {
+        e.dataTransfer.setData('application/x-whitebox', 'true');
         e.dataTransfer.effectAllowed = 'copy';
     };
 
@@ -258,15 +292,22 @@ export default function AddFontTool() {
 
     const handleStageDrop = (e) => {
         e.preventDefault();
-        const svgId = e.dataTransfer.getData('application/x-svg-id');
-        if (!svgId || !stageRef.current || !baseImage) return;
-
-        const svgItem = svgLibrary.find((s) => s.id === svgId);
-        if (!svgItem) return;
+        if (!stageRef.current || !baseImage) return;
 
         const rect = stageRef.current.getBoundingClientRect();
         const dropDisplayX = e.clientX - rect.left;
         const dropDisplayY = e.clientY - rect.top;
+
+        if (e.dataTransfer.getData('application/x-whitebox') === 'true') {
+            addWhiteboxToCanvas(dropDisplayX * scaleX, dropDisplayY * scaleY);
+            return;
+        }
+
+        const svgId = e.dataTransfer.getData('application/x-svg-id');
+        if (!svgId) return;
+
+        const svgItem = svgLibrary.find((s) => s.id === svgId);
+        if (!svgItem) return;
 
         addSvgToCanvas(svgItem, dropDisplayX * scaleX, dropDisplayY * scaleY);
     };
@@ -285,6 +326,7 @@ export default function AddFontTool() {
             mode,
             corner,
             layerId: layer.id,
+            layerType: layer.type || 'svg',
             startClientX: e.clientX,
             startClientY: e.clientY,
             origX: layer.x,
@@ -327,14 +369,18 @@ export default function AddFontTool() {
             let newX = state.origX;
             let newY = state.origY;
 
-            const minSize = Math.max(20, 20 * scaleX);
+            const minSize = Math.max(12, 12 * scaleX);
 
             if (state.corner.includes('e')) newW = Math.max(minSize, state.origW + localDx);
             if (state.corner.includes('w')) newW = Math.max(minSize, state.origW - localDx);
             if (state.corner.includes('s')) newH = Math.max(minSize, state.origH + localDy);
             if (state.corner.includes('n')) newH = Math.max(minSize, state.origH - localDy);
 
-            if (!e.shiftKey) {
+            // SVGs: aspect-locked by default (Shift to stretch)
+            // Whiteboxes: free-resize by default (Shift to lock aspect)
+            const lockAspect = state.layerType === 'box' ? e.shiftKey : !e.shiftKey;
+
+            if (lockAspect) {
                 if (Math.abs(localDx) >= Math.abs(localDy)) {
                     newH = newW / state.aspectRatio;
                 } else {
@@ -379,8 +425,7 @@ export default function AddFontTool() {
             prev.map((l) => {
                 if (l.id !== selectedId) return l;
                 const updated = { ...l, ...patch };
-                // Rebuild live preview SVG URL when boldness changes
-                if (patch.boldness !== undefined) {
+                if (patch.boldness !== undefined && l.type !== 'box') {
                     const newUrl = buildProcessedSvgUrl(l.svgText, patch.boldness);
                     if (newUrl) updated.url = newUrl;
                 }
@@ -394,7 +439,7 @@ export default function AddFontTool() {
         const offset = Math.round(24 * scaleX);
         const copy = {
             ...selectedLayer,
-            id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            id: `${selectedLayer.type || 'layer'}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             x: selectedLayer.x + offset,
             y: selectedLayer.y + offset,
         };
@@ -444,27 +489,32 @@ export default function AddFontTool() {
             ctx.drawImage(baseImgEl, 0, 0, baseImage.naturalWidth, baseImage.naturalHeight);
 
             for (const layer of layers) {
-                const sizedUrl = buildProcessedSvgUrl(
-                    layer.svgText,
-                    layer.boldness || 0,
-                    layer.width,
-                    layer.height
-                );
-                const svgImg = await new Promise((resolve, reject) => {
-                    const img = new window.Image();
-                    img.onload = () => resolve(img);
-                    img.onerror = reject;
-                    img.src = sizedUrl || layer.url;
-                });
-
                 ctx.save();
                 ctx.globalAlpha = layer.opacity;
                 ctx.translate(layer.x + layer.width / 2, layer.y + layer.height / 2);
                 ctx.rotate((layer.rotation * Math.PI) / 180);
-                ctx.drawImage(svgImg, -layer.width / 2, -layer.height / 2, layer.width, layer.height);
-                ctx.restore();
 
-                if (sizedUrl) URL.revokeObjectURL(sizedUrl);
+                if (layer.type === 'box') {
+                    ctx.fillStyle = layer.color || '#ffffff';
+                    ctx.fillRect(-layer.width / 2, -layer.height / 2, layer.width, layer.height);
+                } else {
+                    const sizedUrl = buildProcessedSvgUrl(
+                        layer.svgText,
+                        layer.boldness || 0,
+                        layer.width,
+                        layer.height
+                    );
+                    const svgImg = await new Promise((resolve, reject) => {
+                        const img = new window.Image();
+                        img.onload = () => resolve(img);
+                        img.onerror = reject;
+                        img.src = sizedUrl || layer.url;
+                    });
+                    ctx.drawImage(svgImg, -layer.width / 2, -layer.height / 2, layer.width, layer.height);
+                    if (sizedUrl) URL.revokeObjectURL(sizedUrl);
+                }
+
+                ctx.restore();
             }
 
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -516,7 +566,7 @@ export default function AddFontTool() {
                                 <p className={styles.pageSubtitle}>
                                     {baseImage
                                         ? `Native Resolution: ${baseImage.naturalWidth} × ${baseImage.naturalHeight}px (Lossless)`
-                                        : 'Place, resize, and rotate SVGs on any image with zero quality loss.'}
+                                        : 'Place, resize, and rotate SVGs & whiteboxes on any image with zero quality loss.'}
                                 </p>
                             </div>
                         </div>
@@ -595,20 +645,32 @@ export default function AddFontTool() {
                             <div className={styles.selectedControls}>
                                 <span className={styles.toolbarLabel}>{selectedLayer.name}</span>
 
-                                <div className={styles.toolbarGroup}>
-                                    <label>Bold</label>
-                                    <input
-                                        type="range"
-                                        min="0"
-                                        max="10"
-                                        step="0.5"
-                                        value={selectedLayer.boldness || 0}
-                                        onChange={(e) =>
-                                            updateSelectedLayer({ boldness: parseFloat(e.target.value) })
-                                        }
-                                    />
-                                    <span className={styles.rangeVal}>{selectedLayer.boldness || 0}</span>
-                                </div>
+                                {selectedLayer.type === 'box' ? (
+                                    <div className={styles.toolbarGroup}>
+                                        <label>Color</label>
+                                        <input
+                                            type="color"
+                                            className={styles.colorInput}
+                                            value={selectedLayer.color || '#ffffff'}
+                                            onChange={(e) => updateSelectedLayer({ color: e.target.value })}
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className={styles.toolbarGroup}>
+                                        <label>Bold</label>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="10"
+                                            step="0.5"
+                                            value={selectedLayer.boldness || 0}
+                                            onChange={(e) =>
+                                                updateSelectedLayer({ boldness: parseFloat(e.target.value) })
+                                            }
+                                        />
+                                        <span className={styles.rangeVal}>{selectedLayer.boldness || 0}</span>
+                                    </div>
+                                )}
 
                                 <div className={styles.toolbarGroup}>
                                     <label>Opacity</label>
@@ -657,13 +719,13 @@ export default function AddFontTool() {
                             </div>
                         ) : (
                             <span className={styles.toolbarPlaceholder}>
-                                Select an SVG on the image to adjust boldness, opacity, or rotation • Hold Ctrl + Scroll to zoom
+                                Select an SVG or Whitebox to adjust properties • Hold Ctrl + Scroll to zoom
                             </span>
                         )}
                     </div>
 
                     <div className={styles.workspaceGrid}>
-                        {/* LEFT SIDEBAR: SVG LIBRARY */}
+                        {/* LEFT SIDEBAR: SVG LIBRARY + WHITEBOXES */}
                         <aside className={styles.sidebar}>
                             <div className={styles.sidebarHeader}>
                                 <h3>SVG Library ({svgLibrary.length})</h3>
@@ -702,8 +764,29 @@ export default function AddFontTool() {
                                     ))}
                                 </div>
                             )}
+
+                            {/* WHITEBOX SECTION BELOW SVGS */}
+                            <div className={styles.whiteboxSection}>
+                                <div className={styles.sidebarHeader}>
+                                    <h3>Cover / Whitebox</h3>
+                                </div>
+                                <div
+                                    className={styles.whiteboxBtn}
+                                    draggable
+                                    onDragStart={handleWhiteboxDragStart}
+                                    onClick={() => addWhiteboxToCanvas()}
+                                    title="Drag onto image or click to add a whitebox"
+                                >
+                                    <div className={styles.whiteboxPreview} />
+                                    <div>
+                                        <strong>Add Whitebox</strong>
+                                        <span>Drag or click to cover text</span>
+                                    </div>
+                                </div>
+                            </div>
+
                             <p className={styles.sidebarHint}>
-                                Drag any SVG onto the image or click it to place. Hold <strong>Shift</strong> while resizing to stretch freely.
+                                Drag any item onto the image or click to place. Use Forward/Backward to layer SVGs over whiteboxes.
                             </p>
                         </aside>
 
@@ -792,12 +875,19 @@ export default function AddFontTool() {
                                                             }}
                                                             onPointerDown={(e) => startInteraction(e, layer, 'move')}
                                                         >
-                                                            <img
-                                                                src={layer.url}
-                                                                alt={layer.name}
-                                                                className={styles.svgLayerImg}
-                                                                draggable={false}
-                                                            />
+                                                            {layer.type === 'box' ? (
+                                                                <div
+                                                                    className={styles.boxLayerFill}
+                                                                    style={{ backgroundColor: layer.color || '#ffffff' }}
+                                                                />
+                                                            ) : (
+                                                                <img
+                                                                    src={layer.url}
+                                                                    alt={layer.name}
+                                                                    className={styles.svgLayerImg}
+                                                                    draggable={false}
+                                                                />
+                                                            )}
 
                                                             {isSelected && (
                                                                 <>
