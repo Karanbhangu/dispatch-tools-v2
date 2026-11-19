@@ -25,6 +25,15 @@ function getSvgAspectRatio(svgText) {
     return vb.width / vb.height;
 }
 
+function getImageDimensions(url) {
+    return new Promise((resolve, reject) => {
+        const img = new window.Image();
+        img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+        img.onerror = reject;
+        img.src = url;
+    });
+}
+
 // Generates a Blob URL for an SVG with optional boldness (stroke thickening)
 // and optional explicit pixel dimensions for lossless native-res export.
 function buildProcessedSvgUrl(svgText, boldness = 0, targetWidth = null, targetHeight = null) {
@@ -72,8 +81,9 @@ export default function AddFontTool() {
     const [zoom, setZoom] = useState(1);
     const [isDraggingBase, setIsDraggingBase] = useState(false);
 
-    const [svgLibrary, setSvgLibrary] = useState([]); // [{ id, name, url, svgText, aspectRatio }]
-    const [layers, setLayers] = useState([]); // [{ id, type: 'svg' | 'box', name, url?, svgText?, color?, x, y, width, height, rotation, opacity, boldness? }]
+    // Uploaded SVG & PNG Library (Sidebar)
+    const [assetLibrary, setAssetLibrary] = useState([]); // [{ id, type: 'svg' | 'png', name, url, svgText?, aspectRatio }]
+    const [layers, setLayers] = useState([]); // [{ id, type: 'svg' | 'png' | 'box', name, url?, svgText?, color?, x, y, width, height, rotation, opacity, boldness? }]
     const [selectedId, setSelectedId] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
 
@@ -183,56 +193,77 @@ export default function AddFontTool() {
         img.src = url;
     };
 
-    // --- MULTIPLE SVG UPLOAD ---
-    const handleSvgUpload = async (fileList) => {
-        const files = Array.from(fileList || []).filter(
-            (f) => f.type === 'image/svg+xml' || f.name.toLowerCase().endsWith('.svg')
-        );
+    // --- MULTIPLE SVG / PNG UPLOAD ---
+    const handleAssetUpload = async (fileList) => {
+        const files = Array.from(fileList || []).filter((f) => {
+            const lower = f.name.toLowerCase();
+            return (
+                f.type === 'image/svg+xml' ||
+                f.type === 'image/png' ||
+                lower.endsWith('.svg') ||
+                lower.endsWith('.png')
+            );
+        });
 
         if (files.length === 0) {
-            return toast.error('Please select one or more .svg files.');
+            return toast.error('Please select one or more .svg or .png files.');
         }
 
         const newItems = await Promise.all(
             files.map(async (file) => {
-                const svgText = await file.text();
-                const aspectRatio = getSvgAspectRatio(svgText);
-                const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                return {
-                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-                    name: file.name.replace(/\.svg$/i, ''),
-                    url,
-                    svgText,
-                    aspectRatio,
-                };
+                const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+
+                if (isSvg) {
+                    const svgText = await file.text();
+                    const aspectRatio = getSvgAspectRatio(svgText);
+                    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    return {
+                        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                        type: 'svg',
+                        name: file.name.replace(/\.svg$/i, ''),
+                        url,
+                        svgText,
+                        aspectRatio,
+                    };
+                } else {
+                    const url = URL.createObjectURL(file);
+                    const { width, height } = await getImageDimensions(url);
+                    return {
+                        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                        type: 'png',
+                        name: file.name.replace(/\.png$/i, ''),
+                        url,
+                        aspectRatio: height > 0 ? width / height : 1,
+                    };
+                }
             })
         );
 
-        setSvgLibrary((prev) => [...prev, ...newItems]);
-        toast.success(`Added ${newItems.length} SVG${newItems.length > 1 ? 's' : ''} to library`);
+        setAssetLibrary((prev) => [...prev, ...newItems]);
+        toast.success(`Added ${newItems.length} file${newItems.length > 1 ? 's' : ''} to library`);
     };
 
-    // --- PLACE SVG ON IMAGE ---
-    const addSvgToCanvas = (svgItem, nativeX = null, nativeY = null) => {
+    // --- PLACE SVG OR PNG ON IMAGE ---
+    const addAssetToCanvas = (assetItem, nativeX = null, nativeY = null) => {
         if (!baseImage) {
             return toast.error('Open a base image first.');
         }
 
         const defaultWidth = Math.round(baseImage.naturalWidth * 0.25);
-        const defaultHeight = Math.round(defaultWidth / (svgItem.aspectRatio || 1));
+        const defaultHeight = Math.round(defaultWidth / (assetItem.aspectRatio || 1));
 
         const x = nativeX !== null ? nativeX - defaultWidth / 2 : (baseImage.naturalWidth - defaultWidth) / 2;
         const y = nativeY !== null ? nativeY - defaultHeight / 2 : (baseImage.naturalHeight - defaultHeight) / 2;
 
         const newLayer = {
             id: `layer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            type: 'svg',
-            svgId: svgItem.id,
-            name: svgItem.name,
-            url: svgItem.url,
-            svgText: svgItem.svgText,
-            aspectRatio: svgItem.aspectRatio,
+            type: assetItem.type, // 'svg' or 'png'
+            assetId: assetItem.id,
+            name: assetItem.name,
+            url: assetItem.url,
+            svgText: assetItem.svgText || null,
+            aspectRatio: assetItem.aspectRatio,
             x,
             y,
             width: defaultWidth,
@@ -275,8 +306,8 @@ export default function AddFontTool() {
         setSelectedId(newLayer.id);
     };
 
-    const handleSidebarDragStart = (e, svgItem) => {
-        e.dataTransfer.setData('application/x-svg-id', svgItem.id);
+    const handleSidebarDragStart = (e, assetItem) => {
+        e.dataTransfer.setData('application/x-asset-id', assetItem.id);
         e.dataTransfer.effectAllowed = 'copy';
     };
 
@@ -303,13 +334,13 @@ export default function AddFontTool() {
             return;
         }
 
-        const svgId = e.dataTransfer.getData('application/x-svg-id');
-        if (!svgId) return;
+        const assetId = e.dataTransfer.getData('application/x-asset-id');
+        if (!assetId) return;
 
-        const svgItem = svgLibrary.find((s) => s.id === svgId);
-        if (!svgItem) return;
+        const assetItem = assetLibrary.find((a) => a.id === assetId);
+        if (!assetItem) return;
 
-        addSvgToCanvas(svgItem, dropDisplayX * scaleX, dropDisplayY * scaleY);
+        addAssetToCanvas(assetItem, dropDisplayX * scaleX, dropDisplayY * scaleY);
     };
 
     // --- POINTER INTERACTIONS (MOVE / RESIZE / ROTATE) ---
@@ -376,7 +407,7 @@ export default function AddFontTool() {
             if (state.corner.includes('s')) newH = Math.max(minSize, state.origH + localDy);
             if (state.corner.includes('n')) newH = Math.max(minSize, state.origH - localDy);
 
-            // SVGs: aspect-locked by default (Shift to stretch)
+            // SVGs & PNGs: aspect-locked by default (Shift to stretch)
             // Whiteboxes: free-resize by default (Shift to lock aspect)
             const lockAspect = state.layerType === 'box' ? e.shiftKey : !e.shiftKey;
 
@@ -425,7 +456,7 @@ export default function AddFontTool() {
             prev.map((l) => {
                 if (l.id !== selectedId) return l;
                 const updated = { ...l, ...patch };
-                if (patch.boldness !== undefined && l.type !== 'box') {
+                if (patch.boldness !== undefined && l.type === 'svg' && l.svgText) {
                     const newUrl = buildProcessedSvgUrl(l.svgText, patch.boldness);
                     if (newUrl) updated.url = newUrl;
                 }
@@ -497,6 +528,14 @@ export default function AddFontTool() {
                 if (layer.type === 'box') {
                     ctx.fillStyle = layer.color || '#ffffff';
                     ctx.fillRect(-layer.width / 2, -layer.height / 2, layer.width, layer.height);
+                } else if (layer.type === 'png') {
+                    const pngImg = await new Promise((resolve, reject) => {
+                        const img = new window.Image();
+                        img.onload = () => resolve(img);
+                        img.onerror = reject;
+                        img.src = layer.url;
+                    });
+                    ctx.drawImage(pngImg, -layer.width / 2, -layer.height / 2, layer.width, layer.height);
                 } else {
                     const sizedUrl = buildProcessedSvgUrl(
                         layer.svgText,
@@ -566,30 +605,30 @@ export default function AddFontTool() {
                                 <p className={styles.pageSubtitle}>
                                     {baseImage
                                         ? `Native Resolution: ${baseImage.naturalWidth} × ${baseImage.naturalHeight}px (Lossless)`
-                                        : 'Place, resize, and rotate SVGs & whiteboxes on any image with zero quality loss.'}
+                                        : 'Place, resize, and rotate SVGs, PNGs & whiteboxes on any image with zero quality loss.'}
                                 </p>
                             </div>
                         </div>
 
                         <div className={styles.headerActions}>
                             <input
-                                id="svg-multi-upload"
+                                id="asset-multi-upload"
                                 type="file"
-                                accept=".svg,image/svg+xml"
+                                accept=".svg,.png,image/svg+xml,image/png"
                                 multiple
                                 style={{ display: 'none' }}
                                 onChange={(e) => {
                                     if (e.target.files?.length) {
-                                        handleSvgUpload(e.target.files);
+                                        handleAssetUpload(e.target.files);
                                         e.target.value = null;
                                     }
                                 }}
                             />
                             <button
                                 className={styles.btnSecondary}
-                                onClick={() => document.getElementById('svg-multi-upload').click()}
+                                onClick={() => document.getElementById('asset-multi-upload').click()}
                             >
-                                <span className="material-icons-round">add_photo_alternate</span> Add SVGs
+                                <span className="material-icons-round">add_photo_alternate</span> Add SVGs / PNGs
                             </button>
 
                             {baseImage && (
@@ -610,7 +649,7 @@ export default function AddFontTool() {
                         </div>
                     </header>
 
-                    {/* FIXED-HEIGHT TOOLBAR (Always mounted so layout never shifts up/down) */}
+                    {/* FIXED-HEIGHT TOOLBAR */}
                     <div className={styles.layerToolbar}>
                         {/* ZOOM CONTROLS */}
                         <div className={styles.zoomControls}>
@@ -645,7 +684,7 @@ export default function AddFontTool() {
                             <div className={styles.selectedControls}>
                                 <span className={styles.toolbarLabel}>{selectedLayer.name}</span>
 
-                                {selectedLayer.type === 'box' ? (
+                                {selectedLayer.type === 'box' && (
                                     <div className={styles.toolbarGroup}>
                                         <label>Color</label>
                                         <input
@@ -655,7 +694,9 @@ export default function AddFontTool() {
                                             onChange={(e) => updateSelectedLayer({ color: e.target.value })}
                                         />
                                     </div>
-                                ) : (
+                                )}
+
+                                {selectedLayer.type === 'svg' && (
                                     <div className={styles.toolbarGroup}>
                                         <label>Bold</label>
                                         <input
@@ -719,53 +760,60 @@ export default function AddFontTool() {
                             </div>
                         ) : (
                             <span className={styles.toolbarPlaceholder}>
-                                Select an SVG or Whitebox to adjust properties • Hold Ctrl + Scroll to zoom
+                                Select an SVG, PNG, or Whitebox to adjust properties • Hold Ctrl + Scroll to zoom
                             </span>
                         )}
                     </div>
 
                     <div className={styles.workspaceGrid}>
-                        {/* LEFT SIDEBAR: SVG LIBRARY + WHITEBOXES */}
+                        {/* LEFT SIDEBAR: SVG/PNG LIBRARY + WHITEBOXES */}
                         <aside className={styles.sidebar}>
                             <div className={styles.sidebarHeader}>
-                                <h3>SVG Library ({svgLibrary.length})</h3>
+                                <h3>SVG / PNG Library ({assetLibrary.length})</h3>
                                 <button
                                     className={styles.addSmallBtn}
-                                    onClick={() => document.getElementById('svg-multi-upload').click()}
+                                    onClick={() => document.getElementById('asset-multi-upload').click()}
                                 >
                                     <span className="material-icons-round">add</span> Add
                                 </button>
                             </div>
 
-                            {svgLibrary.length === 0 ? (
+                            {assetLibrary.length === 0 ? (
                                 <div
                                     className={styles.sidebarEmpty}
-                                    onClick={() => document.getElementById('svg-multi-upload').click()}
+                                    onClick={() => document.getElementById('asset-multi-upload').click()}
                                 >
                                     <span className="material-icons-round">upload_file</span>
-                                    <p>Click &quot;Add SVGs&quot; to load multiple SVG files here.</p>
+                                    <p>Click &quot;Add&quot; to load multiple SVG or PNG files here.</p>
                                 </div>
                             ) : (
                                 <div className={styles.svgList}>
-                                    {svgLibrary.map((svg) => (
+                                    {assetLibrary.map((asset) => (
                                         <div
-                                            key={svg.id}
+                                            key={asset.id}
                                             className={styles.svgCard}
                                             draggable
-                                            onDragStart={(e) => handleSidebarDragStart(e, svg)}
-                                            onClick={() => addSvgToCanvas(svg)}
+                                            onDragStart={(e) => handleSidebarDragStart(e, asset)}
+                                            onClick={() => addAssetToCanvas(asset)}
                                             title="Drag onto image or click to place"
                                         >
                                             <div className={styles.svgThumb}>
-                                                <img src={svg.url} alt={svg.name} draggable={false} />
+                                                <span
+                                                    className={`${styles.assetBadge} ${
+                                                        asset.type === 'png' ? styles.badgePng : styles.badgeSvg
+                                                    }`}
+                                                >
+                                                    {asset.type.toUpperCase()}
+                                                </span>
+                                                <img src={asset.url} alt={asset.name} draggable={false} />
                                             </div>
-                                            <span className={styles.svgName}>{svg.name}</span>
+                                            <span className={styles.svgName}>{asset.name}</span>
                                         </div>
                                     ))}
                                 </div>
                             )}
 
-                            {/* WHITEBOX SECTION BELOW SVGS */}
+                            {/* WHITEBOX SECTION BELOW LIBRARY */}
                             <div className={styles.whiteboxSection}>
                                 <div className={styles.sidebarHeader}>
                                     <h3>Cover / Whitebox</h3>
@@ -786,7 +834,7 @@ export default function AddFontTool() {
                             </div>
 
                             <p className={styles.sidebarHint}>
-                                Drag any item onto the image or click to place. Use Forward/Backward to layer SVGs over whiteboxes.
+                                Drag any item onto the image or click to place. Use Forward/Backward to layer SVGs or PNGs over whiteboxes.
                             </p>
                         </aside>
 
