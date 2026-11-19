@@ -3,27 +3,17 @@ import Head from 'next/head';
 import { toast } from 'sonner';
 import styles from '../../styles/images/AddFont.module.css';
 
-// Injects explicit pixel width/height into an SVG string so the browser
-// rasterizes the vector at full native resolution on export (zero blur).
-function buildSizedSvgUrl(svgText, targetWidth, targetHeight) {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgText, 'image/svg+xml');
-    const svgEl = doc.querySelector('svg');
-    if (!svgEl) return null;
-
-    if (!svgEl.getAttribute('viewBox')) {
-        const w = parseFloat(svgEl.getAttribute('width')) || targetWidth;
-        const h = parseFloat(svgEl.getAttribute('height')) || targetHeight;
-        svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+function getSvgViewBox(svgEl) {
+    const viewBox = svgEl.getAttribute('viewBox');
+    if (viewBox) {
+        const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+        if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+            return { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
+        }
     }
-
-    svgEl.setAttribute('width', `${Math.max(1, Math.round(targetWidth))}`);
-    svgEl.setAttribute('height', `${Math.max(1, Math.round(targetHeight))}`);
-    svgEl.setAttribute('preserveAspectRatio', 'none');
-
-    const serialized = new XMLSerializer().serializeToString(svgEl);
-    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
-    return URL.createObjectURL(blob);
+    const w = parseFloat(svgEl.getAttribute('width')) || 100;
+    const h = parseFloat(svgEl.getAttribute('height')) || 100;
+    return { x: 0, y: 0, width: w, height: h };
 }
 
 function getSvgAspectRatio(svgText) {
@@ -31,60 +21,112 @@ function getSvgAspectRatio(svgText) {
     const doc = parser.parseFromString(svgText, 'image/svg+xml');
     const svgEl = doc.querySelector('svg');
     if (!svgEl) return 1;
+    const vb = getSvgViewBox(svgEl);
+    return vb.width / vb.height;
+}
 
-    const viewBox = svgEl.getAttribute('viewBox');
-    if (viewBox) {
-        const parts = viewBox.trim().split(/[\s,]+/).map(Number);
-        if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
-            return parts[2] / parts[3];
-        }
+// Generates a Blob URL for an SVG with optional boldness (stroke thickening)
+// and optional explicit pixel dimensions for lossless native-res export.
+function buildProcessedSvgUrl(svgText, boldness = 0, targetWidth = null, targetHeight = null) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgText, 'image/svg+xml');
+    const svgEl = doc.querySelector('svg');
+    if (!svgEl) return null;
+
+    const vb = getSvgViewBox(svgEl);
+    if (!svgEl.getAttribute('viewBox')) {
+        svgEl.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.width} ${vb.height}`);
     }
-    const w = parseFloat(svgEl.getAttribute('width'));
-    const h = parseFloat(svgEl.getAttribute('height'));
-    if (w > 0 && h > 0) return w / h;
-    return 1;
+
+    svgEl.setAttribute('overflow', 'visible');
+
+    if (boldness > 0) {
+        // Scale stroke width proportionally to the SVG's own coordinate system
+        const strokeWidth = (boldness * Math.max(vb.width, vb.height)) / 300;
+        const shapes = svgEl.querySelectorAll('path, text, tspan, rect, circle, ellipse, polygon, polyline');
+        shapes.forEach((el) => {
+            const fill = el.getAttribute('fill');
+            if (fill === 'none') return;
+            const strokeColor = el.getAttribute('stroke') || fill || '#000000';
+            el.setAttribute('stroke', strokeColor);
+            el.setAttribute('stroke-width', `${strokeWidth}`);
+            el.setAttribute('stroke-linejoin', 'round');
+            el.setAttribute('stroke-linecap', 'round');
+            el.setAttribute('paint-order', 'stroke fill');
+        });
+    }
+
+    if (targetWidth && targetHeight) {
+        svgEl.setAttribute('width', `${Math.max(1, Math.round(targetWidth))}`);
+        svgEl.setAttribute('height', `${Math.max(1, Math.round(targetHeight))}`);
+        svgEl.setAttribute('preserveAspectRatio', 'none');
+    }
+
+    const serialized = new XMLSerializer().serializeToString(svgEl);
+    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+    return URL.createObjectURL(blob);
 }
 
 export default function AddFontTool() {
-    // Base Image State (stored at full native resolution)
     const [baseImage, setBaseImage] = useState(null); // { url, name, naturalWidth, naturalHeight }
-    const [displaySize, setDisplaySize] = useState({ width: 0, height: 0 });
+    const [fitSize, setFitSize] = useState({ width: 0, height: 0 });
+    const [zoom, setZoom] = useState(1);
     const [isDraggingBase, setIsDraggingBase] = useState(false);
 
-    // Uploaded SVG Library (Sidebar)
     const [svgLibrary, setSvgLibrary] = useState([]); // [{ id, name, url, svgText, aspectRatio }]
-
-    // Placed SVG Layers on the Image (all coordinates in NATIVE image pixels)
-    const [layers, setLayers] = useState([]); // [{ id, svgId, name, url, svgText, x, y, width, height, rotation, opacity }]
+    const [layers, setLayers] = useState([]); // [{ id, svgId, name, url, svgText, x, y, width, height, rotation, opacity, boldness }]
     const [selectedId, setSelectedId] = useState(null);
     const [isExporting, setIsExporting] = useState(false);
 
+    const viewportRef = useRef(null);
     const stageRef = useRef(null);
-    const baseImgRef = useRef(null);
     const dragStateRef = useRef(null);
 
     const selectedLayer = layers.find((l) => l.id === selectedId) || null;
 
-    // Scale factor between displayed image and native image pixels
-    const scaleX = baseImage && displaySize.width > 0 ? baseImage.naturalWidth / displaySize.width : 1;
-    const scaleY = baseImage && displaySize.height > 0 ? baseImage.naturalHeight / displaySize.height : 1;
+    // Exact rendered dimensions of the stage at current zoom
+    const displayWidth = fitSize.width * zoom;
+    const displayHeight = fitSize.height * zoom;
 
-    // Keep displaySize synced with responsive layout / window resize
-    const updateDisplaySize = useCallback(() => {
-        if (baseImgRef.current) {
-            const rect = baseImgRef.current.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                setDisplaySize({ width: rect.width, height: rect.height });
-            }
-        }
-    }, []);
+    const scaleX = baseImage && displayWidth > 0 ? baseImage.naturalWidth / displayWidth : 1;
+    const scaleY = baseImage && displayHeight > 0 ? baseImage.naturalHeight / displayHeight : 1;
+
+    // Compute initial "Fit to Viewport" size when base image loads or window resizes
+    const computeFitSize = useCallback(() => {
+        if (!baseImage || !viewportRef.current) return;
+        const rect = viewportRef.current.getBoundingClientRect();
+        const maxW = Math.max(200, rect.width - 48);
+        const maxH = Math.max(200, rect.height - 48);
+        const ratio = Math.min(maxW / baseImage.naturalWidth, maxH / baseImage.naturalHeight, 1);
+        setFitSize({
+            width: Math.round(baseImage.naturalWidth * ratio),
+            height: Math.round(baseImage.naturalHeight * ratio),
+        });
+    }, [baseImage]);
 
     useEffect(() => {
-        window.addEventListener('resize', updateDisplaySize);
-        return () => window.removeEventListener('resize', updateDisplaySize);
-    }, [updateDisplaySize]);
+        computeFitSize();
+        window.addEventListener('resize', computeFitSize);
+        return () => window.removeEventListener('resize', computeFitSize);
+    }, [computeFitSize]);
 
-    // Keyboard shortcuts for selected layer (Delete + Arrow nudging)
+    // Ctrl + Mouse Wheel Zoom inside the canvas viewport
+    useEffect(() => {
+        const vp = viewportRef.current;
+        if (!vp || !baseImage) return;
+
+        const handleWheel = (e) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.15 : -0.15;
+            setZoom((z) => Math.min(4, Math.max(0.25, Number((z + delta).toFixed(2)))));
+        };
+
+        vp.addEventListener('wheel', handleWheel, { passive: false });
+        return () => vp.removeEventListener('wheel', handleWheel);
+    }, [baseImage]);
+
+    // Keyboard shortcuts (Delete + Arrow nudging)
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (!selectedId) return;
@@ -133,6 +175,7 @@ export default function AddFontTool() {
                 naturalWidth: img.naturalWidth,
                 naturalHeight: img.naturalHeight,
             });
+            setZoom(1);
             setLayers([]);
             setSelectedId(null);
             toast.success(`Loaded ${img.naturalWidth} × ${img.naturalHeight}px image`);
@@ -177,7 +220,6 @@ export default function AddFontTool() {
             return toast.error('Open a base image first.');
         }
 
-        // Default width = 25% of base image width, preserving SVG aspect ratio
         const defaultWidth = Math.round(baseImage.naturalWidth * 0.25);
         const defaultHeight = Math.round(defaultWidth / (svgItem.aspectRatio || 1));
 
@@ -197,13 +239,13 @@ export default function AddFontTool() {
             height: defaultHeight,
             rotation: 0,
             opacity: 1,
+            boldness: 0,
         };
 
         setLayers((prev) => [...prev, newLayer]);
         setSelectedId(newLayer.id);
     };
 
-    // Drag from Sidebar -> Drop on Image Stage
     const handleSidebarDragStart = (e, svgItem) => {
         e.dataTransfer.setData('application/x-svg-id', svgItem.id);
         e.dataTransfer.effectAllowed = 'copy';
@@ -276,7 +318,6 @@ export default function AddFontTool() {
                 )
             );
         } else if (state.mode === 'resize') {
-            // Project delta onto the layer's local rotated axes
             const rad = (-state.origRotation * Math.PI) / 180;
             const localDx = dxNative * Math.cos(rad) - dyNative * Math.sin(rad);
             const localDy = dxNative * Math.sin(rad) + dyNative * Math.cos(rad);
@@ -293,7 +334,6 @@ export default function AddFontTool() {
             if (state.corner.includes('s')) newH = Math.max(minSize, state.origH + localDy);
             if (state.corner.includes('n')) newH = Math.max(minSize, state.origH - localDy);
 
-            // Keep aspect ratio locked unless Shift is held
             if (!e.shiftKey) {
                 if (Math.abs(localDx) >= Math.abs(localDy)) {
                     newH = newW / state.aspectRatio;
@@ -318,7 +358,6 @@ export default function AddFontTool() {
                 e.clientX - state.centerDisplayX
             );
             let deg = state.origRotation + ((currentAngle - state.startAngle) * 180) / Math.PI;
-            // Snap to 15-degree increments when holding Shift
             if (e.shiftKey) deg = Math.round(deg / 15) * 15;
 
             setLayers((prev) =>
@@ -336,7 +375,18 @@ export default function AddFontTool() {
     // --- LAYER ACTIONS ---
     const updateSelectedLayer = (patch) => {
         if (!selectedId) return;
-        setLayers((prev) => prev.map((l) => (l.id === selectedId ? { ...l, ...patch } : l)));
+        setLayers((prev) =>
+            prev.map((l) => {
+                if (l.id !== selectedId) return l;
+                const updated = { ...l, ...patch };
+                // Rebuild live preview SVG URL when boldness changes
+                if (patch.boldness !== undefined) {
+                    const newUrl = buildProcessedSvgUrl(l.svgText, patch.boldness);
+                    if (newUrl) updated.url = newUrl;
+                }
+                return updated;
+            })
+        );
     };
 
     const duplicateSelected = () => {
@@ -385,7 +435,6 @@ export default function AddFontTool() {
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
 
-            // 1. Draw base image at 1:1 original resolution
             const baseImgEl = await new Promise((resolve, reject) => {
                 const img = new window.Image();
                 img.onload = () => resolve(img);
@@ -394,9 +443,13 @@ export default function AddFontTool() {
             });
             ctx.drawImage(baseImgEl, 0, 0, baseImage.naturalWidth, baseImage.naturalHeight);
 
-            // 2. Draw each SVG re-rasterized at its exact native pixel dimensions
             for (const layer of layers) {
-                const sizedUrl = buildSizedSvgUrl(layer.svgText, layer.width, layer.height);
+                const sizedUrl = buildProcessedSvgUrl(
+                    layer.svgText,
+                    layer.boldness || 0,
+                    layer.width,
+                    layer.height
+                );
                 const svgImg = await new Promise((resolve, reject) => {
                     const img = new window.Image();
                     img.onload = () => resolve(img);
@@ -414,7 +467,6 @@ export default function AddFontTool() {
                 if (sizedUrl) URL.revokeObjectURL(sizedUrl);
             }
 
-            // 3. Export as lossless PNG
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
             const downloadUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -438,6 +490,7 @@ export default function AddFontTool() {
         setBaseImage(null);
         setLayers([]);
         setSelectedId(null);
+        setZoom(1);
     };
 
     return (
@@ -507,51 +560,107 @@ export default function AddFontTool() {
                         </div>
                     </header>
 
-                    {/* SELECTED LAYER TOOLBAR */}
-                    {selectedLayer && (
-                        <div className={styles.layerToolbar}>
-                            <span className={styles.toolbarLabel}>{selectedLayer.name}</span>
-
-                            <div className={styles.toolbarGroup}>
-                                <label>Opacity</label>
-                                <input
-                                    type="range"
-                                    min="0.1"
-                                    max="1"
-                                    step="0.05"
-                                    value={selectedLayer.opacity}
-                                    onChange={(e) => updateSelectedLayer({ opacity: parseFloat(e.target.value) })}
-                                />
-                                <span>{Math.round(selectedLayer.opacity * 100)}%</span>
-                            </div>
-
-                            <div className={styles.toolbarGroup}>
-                                <label>Rotate</label>
-                                <input
-                                    type="number"
-                                    className={styles.numberInput}
-                                    value={Math.round(selectedLayer.rotation)}
-                                    onChange={(e) => updateSelectedLayer({ rotation: Number(e.target.value) || 0 })}
-                                />
-                                <span>°</span>
-                            </div>
-
-                            <div className={styles.toolbarActions}>
-                                <button title="Bring Forward" onClick={() => moveLayerOrder('up')}>
-                                    <span className="material-icons-round">flip_to_front</span>
-                                </button>
-                                <button title="Send Backward" onClick={() => moveLayerOrder('down')}>
-                                    <span className="material-icons-round">flip_to_back</span>
-                                </button>
-                                <button title="Duplicate" onClick={duplicateSelected}>
-                                    <span className="material-icons-round">content_copy</span>
-                                </button>
-                                <button title="Delete" className={styles.btnDangerIcon} onClick={deleteSelected}>
-                                    <span className="material-icons-round">delete</span>
-                                </button>
-                            </div>
+                    {/* FIXED-HEIGHT TOOLBAR (Always mounted so layout never shifts up/down) */}
+                    <div className={styles.layerToolbar}>
+                        {/* ZOOM CONTROLS */}
+                        <div className={styles.zoomControls}>
+                            <button
+                                title="Zoom Out"
+                                disabled={!baseImage}
+                                onClick={() => setZoom((z) => Math.max(0.25, Number((z - 0.25).toFixed(2))))}
+                            >
+                                <span className="material-icons-round">zoom_out</span>
+                            </button>
+                            <span className={styles.zoomReadout}>{Math.round(zoom * 100)}%</span>
+                            <button
+                                title="Zoom In"
+                                disabled={!baseImage}
+                                onClick={() => setZoom((z) => Math.min(4, Number((z + 0.25).toFixed(2))))}
+                            >
+                                <span className="material-icons-round">zoom_in</span>
+                            </button>
+                            <button
+                                className={styles.fitBtn}
+                                title="Fit to Screen"
+                                disabled={!baseImage}
+                                onClick={() => setZoom(1)}
+                            >
+                                Fit
+                            </button>
                         </div>
-                    )}
+
+                        <div className={styles.toolbarDivider} />
+
+                        {selectedLayer ? (
+                            <div className={styles.selectedControls}>
+                                <span className={styles.toolbarLabel}>{selectedLayer.name}</span>
+
+                                <div className={styles.toolbarGroup}>
+                                    <label>Bold</label>
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="10"
+                                        step="0.5"
+                                        value={selectedLayer.boldness || 0}
+                                        onChange={(e) =>
+                                            updateSelectedLayer({ boldness: parseFloat(e.target.value) })
+                                        }
+                                    />
+                                    <span className={styles.rangeVal}>{selectedLayer.boldness || 0}</span>
+                                </div>
+
+                                <div className={styles.toolbarGroup}>
+                                    <label>Opacity</label>
+                                    <input
+                                        type="range"
+                                        min="0.1"
+                                        max="1"
+                                        step="0.05"
+                                        value={selectedLayer.opacity}
+                                        onChange={(e) =>
+                                            updateSelectedLayer({ opacity: parseFloat(e.target.value) })
+                                        }
+                                    />
+                                    <span className={styles.rangeVal}>
+                                        {Math.round(selectedLayer.opacity * 100)}%
+                                    </span>
+                                </div>
+
+                                <div className={styles.toolbarGroup}>
+                                    <label>Rotate</label>
+                                    <input
+                                        type="number"
+                                        className={styles.numberInput}
+                                        value={Math.round(selectedLayer.rotation)}
+                                        onChange={(e) =>
+                                            updateSelectedLayer({ rotation: Number(e.target.value) || 0 })
+                                        }
+                                    />
+                                    <span>°</span>
+                                </div>
+
+                                <div className={styles.toolbarActions}>
+                                    <button title="Bring Forward" onClick={() => moveLayerOrder('up')}>
+                                        <span className="material-icons-round">flip_to_front</span>
+                                    </button>
+                                    <button title="Send Backward" onClick={() => moveLayerOrder('down')}>
+                                        <span className="material-icons-round">flip_to_back</span>
+                                    </button>
+                                    <button title="Duplicate" onClick={duplicateSelected}>
+                                        <span className="material-icons-round">content_copy</span>
+                                    </button>
+                                    <button title="Delete" className={styles.btnDangerIcon} onClick={deleteSelected}>
+                                        <span className="material-icons-round">delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <span className={styles.toolbarPlaceholder}>
+                                Select an SVG on the image to adjust boldness, opacity, or rotation • Hold Ctrl + Scroll to zoom
+                            </span>
+                        )}
+                    </div>
 
                     <div className={styles.workspaceGrid}>
                         {/* LEFT SIDEBAR: SVG LIBRARY */}
@@ -639,79 +748,82 @@ export default function AddFontTool() {
                                 </div>
                             ) : (
                                 <div
-                                    className={styles.stageWrapper}
+                                    ref={viewportRef}
+                                    className={styles.stageViewport}
                                     onPointerDown={() => setSelectedId(null)}
                                 >
-                                    <div
-                                        ref={stageRef}
-                                        className={styles.stage}
-                                        onDragOver={handleStageDragOver}
-                                        onDrop={handleStageDrop}
-                                    >
-                                        <img
-                                            ref={baseImgRef}
-                                            src={baseImage.url}
-                                            alt="Base"
-                                            className={styles.baseImage}
-                                            onLoad={updateDisplaySize}
-                                            draggable={false}
-                                        />
+                                    <div className={styles.stageCenter}>
+                                        <div
+                                            ref={stageRef}
+                                            className={styles.stage}
+                                            style={{
+                                                width: displayWidth > 0 ? `${displayWidth}px` : 'auto',
+                                                height: displayHeight > 0 ? `${displayHeight}px` : 'auto',
+                                            }}
+                                            onDragOver={handleStageDragOver}
+                                            onDrop={handleStageDrop}
+                                        >
+                                            <img
+                                                src={baseImage.url}
+                                                alt="Base"
+                                                className={styles.baseImage}
+                                                draggable={false}
+                                            />
 
-                                        {displaySize.width > 0 &&
-                                            layers.map((layer) => {
-                                                const isSelected = layer.id === selectedId;
-                                                const dispX = layer.x / scaleX;
-                                                const dispY = layer.y / scaleY;
-                                                const dispW = layer.width / scaleX;
-                                                const dispH = layer.height / scaleY;
+                                            {displayWidth > 0 &&
+                                                layers.map((layer) => {
+                                                    const isSelected = layer.id === selectedId;
+                                                    const dispX = layer.x / scaleX;
+                                                    const dispY = layer.y / scaleY;
+                                                    const dispW = layer.width / scaleX;
+                                                    const dispH = layer.height / scaleY;
 
-                                                return (
-                                                    <div
-                                                        key={layer.id}
-                                                        className={`${styles.svgLayer} ${isSelected ? styles.svgLayerSelected : ''}`}
-                                                        style={{
-                                                            left: `${dispX}px`,
-                                                            top: `${dispY}px`,
-                                                            width: `${dispW}px`,
-                                                            height: `${dispH}px`,
-                                                            transform: `rotate(${layer.rotation}deg)`,
-                                                            opacity: layer.opacity,
-                                                        }}
-                                                        onPointerDown={(e) => startInteraction(e, layer, 'move')}
-                                                    >
-                                                        <img
-                                                            src={layer.url}
-                                                            alt={layer.name}
-                                                            className={styles.svgLayerImg}
-                                                            draggable={false}
-                                                        />
+                                                    return (
+                                                        <div
+                                                            key={layer.id}
+                                                            className={`${styles.svgLayer} ${isSelected ? styles.svgLayerSelected : ''}`}
+                                                            style={{
+                                                                left: `${dispX}px`,
+                                                                top: `${dispY}px`,
+                                                                width: `${dispW}px`,
+                                                                height: `${dispH}px`,
+                                                                transform: `rotate(${layer.rotation}deg)`,
+                                                                opacity: layer.opacity,
+                                                            }}
+                                                            onPointerDown={(e) => startInteraction(e, layer, 'move')}
+                                                        >
+                                                            <img
+                                                                src={layer.url}
+                                                                alt={layer.name}
+                                                                className={styles.svgLayerImg}
+                                                                draggable={false}
+                                                            />
 
-                                                        {isSelected && (
-                                                            <>
-                                                                {/* Rotation Handle */}
-                                                                <div
-                                                                    className={styles.rotateHandle}
-                                                                    title="Drag to rotate (Shift snaps 15°)"
-                                                                    onPointerDown={(e) => startInteraction(e, layer, 'rotate')}
-                                                                >
-                                                                    <span className="material-icons-round">refresh</span>
-                                                                </div>
-
-                                                                {/* 4 Corner Resize Handles */}
-                                                                {['nw', 'ne', 'sw', 'se'].map((corner) => (
+                                                            {isSelected && (
+                                                                <>
                                                                     <div
-                                                                        key={corner}
-                                                                        className={`${styles.resizeHandle} ${styles[`handle_${corner}`]}`}
-                                                                        onPointerDown={(e) =>
-                                                                            startInteraction(e, layer, 'resize', corner)
-                                                                        }
-                                                                    />
-                                                                ))}
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
+                                                                        className={styles.rotateHandle}
+                                                                        title="Drag to rotate (Shift snaps 15°)"
+                                                                        onPointerDown={(e) => startInteraction(e, layer, 'rotate')}
+                                                                    >
+                                                                        <span className="material-icons-round">refresh</span>
+                                                                    </div>
+
+                                                                    {['nw', 'ne', 'sw', 'se'].map((corner) => (
+                                                                        <div
+                                                                            key={corner}
+                                                                            className={`${styles.resizeHandle} ${styles[`handle_${corner}`]}`}
+                                                                            onPointerDown={(e) =>
+                                                                                startInteraction(e, layer, 'resize', corner)
+                                                                            }
+                                                                        />
+                                                                    ))}
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
                                     </div>
                                 </div>
                             )}
