@@ -503,3 +503,70 @@
 .rotateHandle:active {
     cursor: grabbing;
 }
+/* ======== WHITEBOX SECTION & COLOR PICKER ======== */
+.colorInput {
+    width: 32px;
+    height: 28px;
+    padding: 2px;
+    border-radius: 6px;
+    border: 1px solid var(--border-hard);
+    background: var(--input-bg);
+    cursor: pointer;
+}
+
+.whiteboxSection {
+    border-top: 1px solid var(--border-hard);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.whiteboxBtn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-hard);
+    background: var(--input-bg);
+    cursor: grab;
+    transition: 0.15s;
+}
+
+.whiteboxBtn:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.whiteboxBtn:active {
+    cursor: grabbing;
+}
+
+.whiteboxBtn strong {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-main);
+}
+
+.whiteboxBtn span {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.whiteboxPreview {
+    width: 34px;
+    height: 24px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 5px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.boxLayerFill {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
