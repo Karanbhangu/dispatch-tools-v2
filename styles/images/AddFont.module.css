@@ -570,3 +570,31 @@
     height: 100%;
     pointer-events: none;
 }
+
+/* ======== SVG / PNG BADGES ======== */
+.svgThumb {
+    position: relative;
+}
+
+.assetBadge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.badgeSvg {
+    background: rgba(245, 158, 11, 0.9);
+    color: #ffffff;
+}
+
+.badgePng {
+    background: rgba(16, 185, 129, 0.9);
+    color: #ffffff;
+}
