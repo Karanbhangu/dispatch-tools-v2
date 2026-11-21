@@ -598,3 +598,120 @@
     background: rgba(16, 185, 129, 0.9);
     color: #ffffff;
 }
+
+/* ======== SCROLL-SAFE ZOOM CENTERING (FIXES CUTOFF) ======== */
+.stageCenter {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    height: max-content;
+    min-height: 100%;
+    padding: 40px;
+    box-sizing: border-box;
+}
+
+.stage {
+    position: relative;
+    margin: auto;
+    flex-shrink: 0;
+    line-height: 0;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+}
+
+.baseImageClip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.baseImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: center center;
+    pointer-events: none;
+}
+
+.alignGridOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(to right, rgba(6, 182, 212, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.35) 1px, transparent 1px);
+    background-size: 48px 48px;
+    z-index: 5;
+}
+
+/* ======== PRECISION MAIN IMAGE ROTATION BAR ======== */
+.baseRotateBar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+    margin-bottom: 18px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-hard);
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+}
+
+.baseRotateLabel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+}
+
+.baseRotateLabel .material-icons-round {
+    font-size: 18px;
+    color: #f59e0b;
+}
+
+.precisionSlider {
+    flex: 1;
+    min-width: 180px;
+    accent-color: #f59e0b;
+    cursor: pointer;
+}
+
+.baseRotateControls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.degUnit {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+.baseRotateControls button {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hard);
+    background: var(--input-bg);
+    color: var(--text-main);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.baseRotateControls button:hover:not(:disabled) {
+    border-color: #f59e0b;
+    color: #f59e0b;
+}
+
+.baseRotateControls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
